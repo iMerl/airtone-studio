@@ -1,0 +1,227 @@
+import React from "react";
+import { useSettings } from "@/contexts/SettingsContext";
+import { useTheme } from "@/contexts/ThemeContext";
+import { useApiKey } from "@/contexts/ApiKeyContext";
+import { useToast } from "@/components/ui/toast";
+import { FACTORY_SETTINGS } from "@airtone/shared";
+import { SliderWithNumber } from "@/components/common/SliderWithNumber";
+
+const TABS = [
+  { key: "dirs",   label_zh: "目录" },
+  { key: "engine", label_zh: "引擎" },
+  { key: "ui",     label_zh: "外观" },
+  { key: "notify", label_zh: "通知" },
+  { key: "data",   label_zh: "数据" },
+  { key: "about",  label_zh: "关于" },
+] as const;
+type TabKey = typeof TABS[number]["key"];
+
+export function SettingsPage(): React.ReactElement {
+  const [tab, setTab] = React.useState<TabKey>("dirs");
+  const { settings, loading, patch, reset } = useSettings();
+  const { theme, accent, setTheme, setAccent, scale, setScale } = useTheme();
+  const { apiKey, setApiKey } = useApiKey();
+  const toast = useToast();
+
+  if (loading || !settings) return <div className="mx-auto max-w-5xl px-6 py-10 text-sm" style={{ color: "var(--fg-muted)" }}>加载中...</div>;
+
+  return (
+    <div className="mx-auto max-w-5xl px-6 py-8 space-y-6">
+      <header className="flex flex-col gap-1">
+        <span className="font-mono text-[10px] uppercase tracking-[0.22em]" style={{ color: "var(--fg-muted)" }}>SETTINGS · 偏好设置</span>
+        <h1 className="text-3xl font-light tracking-tight" style={{ color: "var(--fg-primary)" }}>工作站设置</h1>
+        <p className="text-sm" style={{ color: "var(--fg-secondary)" }}>所有变更即时保存，单用户模式下不需要登录。</p>
+      </header>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <nav className="lg:col-span-3 panel p-2 h-max">
+          {TABS.map(t => (
+            <button key={t.key} onClick={() => setTab(t.key)}
+              className={["flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-sm transition-colors",
+                tab === t.key ? "text-[var(--fg-primary)] bg-[var(--accent-weak)] border-l-2 border-[var(--accent)]" : "text-[var(--fg-secondary)]"].join(" ")}>
+              <span className="label-mono">{t.key}</span>
+              <span className="ml-auto">{t.label_zh}</span>
+            </button>
+          ))}
+        </nav>
+
+        <section className="lg:col-span-9 panel p-6 space-y-6">
+          {tab === "dirs" && (
+            <Group title_en="DIRECTORIES" title_zh="目录配置">
+              <TextRow label_en="DATA DIR" label_zh="数据存储目录" value={settings.data_dir} onChange={v => patch({ data_dir: v })} />
+              <TextRow label_en="UPLOAD DIR" label_zh="上传临时目录" value={settings.upload_dir} onChange={v => patch({ upload_dir: v })} />
+              <TextRow label_en="PROJECT ROOT" label_zh="工程根目录" value={settings.project_root} onChange={v => patch({ project_root: v })} />
+              <TextRow label_en="DEFAULT EXPORT" label_zh="默认导出目录" value={settings.default_export_dir} onChange={v => patch({ default_export_dir: v })} />
+              <TextRow label_en="BACKUP DIR" label_zh="备份目录" value={settings.backup_dir} onChange={v => patch({ backup_dir: v })} />
+            </Group>
+          )}
+
+          {tab === "engine" && (
+            <Group title_en="DSP ENGINE" title_zh="DSP 引擎配置">
+              <SelectRow label_en="ENGINE" label_zh="默认引擎" value={settings.dsp_engine} options={["ffmpeg", "native"]} onChange={v => patch({ dsp_engine: v as any })} hint={settings.dsp_engine === "native" ? "P1 阶段可用，当前会自动回退 ffmpeg" : "P0 默认 · 100% 稳定兜底"} />
+              <SliderWithNumber label_en="FFMPEG CONCURRENCY" label_zh="最大并发任务" value={settings.ffmpeg_concurrency} min={1} max={16} step={1} onCommit={v => patch({ ffmpeg_concurrency: v })} unit="条" />
+              <SliderWithNumber label_en="LOUDNORM PASS 2 WINDOW" label_zh="Loudnorm 二阶段滑窗数" value={settings.loudnorm_pass_2_windows} min={1} max={15} step={1} onCommit={v => patch({ loudnorm_pass_2_windows: v })} />
+              <SliderWithNumber label_en="DE-ESSER FREQ" label_zh="齿音消除中心频率" value={settings.deesser_freq_hz} min={2000} max={20000} step={100} onCommit={v => patch({ deesser_freq_hz: v })} unit="Hz" />
+              <div className="mt-2 rounded-md border p-4" style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-secondary)" }}>
+                <div className="flex items-center justify-between mb-1">
+                  <div>
+                    <div className="text-sm font-medium" style={{ color: "var(--fg-primary)" }}>内网 API Key 保护（可选）</div>
+                    <div className="font-mono text-[10px] uppercase tracking-widest" style={{ color: "var(--fg-muted)" }}>留空 = 单机零登录免校验 · 设置后所有 HTTP/WS 请求必须带 X-API-KEY Header 或 query</div>
+                  </div>
+                </div>
+                <div className="mt-2 flex items-center gap-2">
+                  <input value={apiKey} onChange={e => setApiKey(e.target.value)}
+                    placeholder="输入一串随机密钥（建议 > 24 字符）"
+                    className="flex-1 rounded-md border px-3 py-2 bg-[var(--bg-primary)] outline-none text-sm"
+                    style={{ borderColor: "var(--border-primary)", color: "var(--fg-primary)" }} />
+                  <button className="btn-ghost" onClick={() => patch({ api_key_protect: apiKey }).then(() => toast.success({ title: "已保存内网 API Key" }))}>保存到服务端</button>
+                </div>
+              </div>
+            </Group>
+          )}
+
+          {tab === "ui" && (
+            <Group title_en="APPEARANCE" title_zh="外观 & 主题">
+              <SelectRow label_en="UI THEME" label_zh="主题" value={theme} options={["sony-industrial", "dark", "light"]} onChange={v => setTheme(v as any)} />
+              <div>
+                <div className="label-mono">ACCENT · 品牌强调色</div>
+                <div className="text-sm mt-0.5 mb-2" style={{ color: "var(--fg-secondary)" }}>与 Melosian 品牌联动默认选用琥珀金。</div>
+                <div className="flex items-center gap-2 flex-wrap">
+                  {([["amber", "#f59e0b"], ["cobalt", "#3b82f6"], ["emerald", "#10b981"], ["rose", "#f43f5e"]] as const).map(([k, c]) => (
+                    <button key={k} onClick={() => setAccent(k as any)}
+                      className="flex items-center gap-2 rounded-md border px-3 py-2 text-xs"
+                      style={{ borderColor: accent === k ? c : "var(--border-primary)", backgroundColor: accent === k ? `${c}22` : "var(--bg-secondary)" }}>
+                      <span className="h-4 w-4 rounded-full" style={{ backgroundColor: c }} />
+                      <span style={{ color: accent === k ? c : "var(--fg-primary)" }}>{k.toUpperCase()}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <SliderWithNumber label_en="UI SCALE" label_zh="界面缩放倍率" value={scale} min={0.8} max={1.5} step={0.05} onCommit={v => setScale(v)} unit="x" />
+              <SelectRow label_en="LANGUAGE" label_zh="界面语言" value={settings.language} options={["zh", "en", "ja"]} onChange={v => patch({ language: v as any })} />
+              <SelectRow label_en="DEFAULT MASTERING PRESET" label_zh="默认母带预设" value={settings.default_mastering_preset} options={["default", "pop_bright", "hiphop_punch", "warm_vintage", "vocal_focus", "punch_drums"]} onChange={v => patch({ default_mastering_preset: v })} />
+              <SelectRow label_en="DEFAULT AEROTONE PRESET" label_zh="默认 AeroTone 预设" value={settings.default_aerotone_preset} options={["default_clarity", "warm_retro", "modern_mid", "bass_focus", "vocal_lucidity", "broadcast_smart"]} onChange={v => patch({ default_aerotone_preset: v })} />
+            </Group>
+          )}
+
+          {tab === "notify" && (
+            <Group title_en="NOTIFICATIONS" title_zh="通知">
+              <SwitchRow label_en="NOTIFY ON TASK" label_zh="任务完成时提示" desc="浏览器系统级 Notification" value={settings.notify_on_task} onToggle={v => patch({ notify_on_task: v })} />
+              <SwitchRow label_en="NOTIFY ON ERROR" label_zh="任务失败时提示" desc="优先系统弹窗 + 声音" value={settings.notify_on_error} onToggle={v => patch({ notify_on_error: v })} />
+              <SwitchRow label_en="NOTIFY SOUND" label_zh="提示音效" desc="完成/失败时播放系统提示音" value={settings.notify_sound} onToggle={v => patch({ notify_sound: v })} />
+              <SwitchRow label_en="PREVIEW SOUND" label_zh="播放预览试听" desc="导出完成点击即播放" value={settings.enable_preview_sound} onToggle={v => patch({ enable_preview_sound: v })} />
+              <SwitchRow label_en="VISUAL GLOW" label_zh="呼吸光晕动效" desc="主按钮 / 激活状态启用辉光" value={settings.enable_visual_glow} onToggle={v => patch({ enable_visual_glow: v })} />
+            </Group>
+          )}
+
+          {tab === "data" && (
+            <Group title_en="DATA" title_zh="数据维护">
+              <SliderWithNumber label_en="DATA RETENTION" label_zh="任务历史保留天数" value={settings.data_retention_days} min={-1} max={3650} step={1} onCommit={v => patch({ data_retention_days: v })} unit="天" />
+              <div className="panel p-4" style={{ backgroundColor: "var(--bg-primary)" }}>
+                <div className="label-mono">READONLY · 运行时只读项</div>
+                <div className="mt-3 space-y-2 text-xs font-mono" style={{ color: "var(--fg-secondary)" }}>
+                  <Row k="DB PATH" v={settings.db_path} />
+                  <Row k="APP VERSION" v={settings.app_version} />
+                  <Row k="FFMPEG PATH" v={settings.ffmpeg_path || "(依赖 ffmpeg-static)"} />
+                  <Row k="FFPROBE PATH" v={settings.ffprobe_path || "(依赖 ffprobe-static)"} />
+                  <Row k="BUILD TIME" v={settings.build_timestamp || "(构建时注入)"} />
+                </div>
+              </div>
+              <div className="flex items-center justify-between panel p-4" style={{ backgroundColor: "var(--bg-primary)" }}>
+                <div>
+                  <div className="text-sm font-medium" style={{ color: "var(--fg-primary)" }}>重置全部设置为出厂</div>
+                  <div className="font-mono text-[10px] uppercase tracking-widest" style={{ color: "var(--fg-muted)" }}>会从 setting_kv 表删除所有条目并重新 Seed</div>
+                </div>
+                <button className="btn-ghost" onClick={() => reset().then(() => toast.success({ title: "已重置为出厂设置" }))}>重置</button>
+              </div>
+            </Group>
+          )}
+
+          {tab === "about" && (
+            <Group title_en="ABOUT AIRTONES STUDIO" title_zh="关于工作站">
+              <div className="panel p-5" style={{ backgroundColor: "var(--bg-primary)" }}>
+                <div className="text-sm leading-relaxed space-y-3" style={{ color: "var(--fg-secondary)" }}>
+                  <p>版本：<b style={{color: "var(--fg-primary)"}}>v{settings.app_version || "0.1.0"}</b>（<span className="chip chip-accent">单机零登录版</span>）</p>
+                  <p>技术栈：NestJS 11 + Fastify + BullMQ + TypeORM SQLite · Vite 6 + React 19 + Tailwind + Radix + Framer Motion + lucide-react</p>
+                  <p>品牌强调色：Amber #f59e0b · <span className="chip chip-accent">Melosian Sony Industrial 风格联动</span></p>
+                  <p>打包：@yao-pkg/pkg 单二进制（Windows/macOS/Linux）双击自动开浏览器访问 127.0.0.1:4000 · 或内网工作室 Docker Compose 部署</p>
+                  <p className="pt-2 border-t" style={{ borderColor: "var(--border-primary)" }}>出厂默认设置：</p>
+                  <pre className="font-mono text-[11px] rounded-md border p-3 overflow-x-auto" style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-secondary)" }}>
+{JSON.stringify(FACTORY_SETTINGS, null, 2)}
+                  </pre>
+                </div>
+              </div>
+            </Group>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}
+
+function Group({ title_en, title_zh, children }: { title_en: string; title_zh: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <div className="mb-3">
+        <div className="label-mono">{title_en}</div>
+        <div className="text-lg font-medium" style={{ color: "var(--fg-primary)" }}>{title_zh}</div>
+      </div>
+      <div className="space-y-3">{children}</div>
+    </div>
+  );
+}
+
+function TextRow({ label_en, label_zh, value, onChange }: { label_en: string; label_zh: string; value: string; onChange: (v: string) => void }) {
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-center">
+      <div>
+        <div className="label-mono">{label_en}</div>
+        <div className="text-sm" style={{ color: "var(--fg-secondary)" }}>{label_zh}</div>
+      </div>
+      <input value={value} onChange={e => onChange(e.target.value)}
+        className="md:col-span-2 rounded-md border px-3 py-2 bg-[var(--bg-primary)] outline-none text-sm"
+        style={{ borderColor: "var(--border-primary)", color: "var(--fg-primary)" }} />
+    </div>
+  );
+}
+
+function SelectRow({ label_en, label_zh, value, options, onChange, hint }: { label_en: string; label_zh: string; value: string; options: string[]; onChange: (v: string) => void; hint?: string }) {
+  return (
+    <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-center">
+      <div>
+        <div className="label-mono">{label_en}</div>
+        <div className="text-sm" style={{ color: "var(--fg-secondary)" }}>{label_zh}</div>
+        {hint && <div className="font-mono text-[10px] uppercase tracking-widest mt-0.5" style={{ color: "var(--fg-muted)" }}>{hint}</div>}
+      </div>
+      <select value={value} onChange={e => onChange(e.target.value)}
+        className="md:col-span-2 rounded-md border px-3 py-2 bg-[var(--bg-primary)] outline-none text-sm"
+        style={{ borderColor: "var(--border-primary)", color: "var(--fg-primary)" }}>
+        {options.map(o => <option key={o} value={o}>{o.toUpperCase()}</option>)}
+      </select>
+    </div>
+  );
+}
+
+function SwitchRow({ label_en, label_zh, desc, value, onToggle }: { label_en: string; label_zh: string; desc?: string; value: boolean; onToggle: (v: boolean) => void }) {
+  return (
+    <div className="flex items-center justify-between rounded-md border px-4 py-3" style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-primary)" }}>
+      <div>
+        <div className="text-sm font-medium" style={{ color: "var(--fg-primary)" }}>{label_zh}</div>
+        {desc && <div className="font-mono text-[10px] uppercase tracking-widest mt-0.5" style={{ color: "var(--fg-muted)" }}>{label_en} · {desc}</div>}
+      </div>
+      <button role="switch" aria-checked={value} onClick={() => onToggle(!value)}
+        className={["relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors", value ? "bg-[var(--accent)]" : "bg-[var(--bg-elevated)]"].join(" ")}>
+        <span className={["pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform", value ? "translate-x-5" : "translate-x-0"].join(" ")} />
+      </button>
+    </div>
+  );
+}
+
+function Row({ k, v }: { k: string; v: string }) {
+  return (
+    <div className="flex items-center justify-between">
+      <span>{k}</span>
+      <span className="truncate max-w-[60%]" style={{ color: "var(--fg-primary)" }}>{v}</span>
+    </div>
+  );
+}

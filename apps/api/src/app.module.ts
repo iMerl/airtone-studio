@@ -1,0 +1,80 @@
+import { Module, OnModuleDestroy } from "@nestjs/common";
+import { APP_GUARD } from "@nestjs/core";
+import { TypeOrmModule } from "@nestjs/typeorm";
+import { BullModule } from "@nestjs/bullmq";
+import * as os from "os";
+import * as path from "path";
+import * as BullMQ from "bullmq";
+import RedisMockCtor = require("ioredis-mock");
+import { DATA_SOURCE_OPTIONS } from "./database/data-source";
+import { TaskEntity, TemplateEntity, IrAssetEntity, SettingKVEntity } from "./database/entities/all-entities";
+import { SimpleApiKeyGuard } from "./common/guards/simple-api-key.guard";
+import { SettingsModule } from "./modules/settings/settings.module";
+import { DiagnosticsModule } from "./modules/diagnostics/diagnostics.module";
+import { RealtimeModule } from "./modules/realtime/realtime.module";
+import { QueueModule } from "./modules/queue/queue.module";
+import { MasteringModule } from "./modules/mastering/mastering.module";
+import { AeroToneModule } from "./modules/aerotone/aerotone.module";
+import { TasksModule } from "./modules/tasks/tasks.module";
+import { TemplatesModule } from "./modules/templates/templates.module";
+import { UploadModule } from "./modules/upload/upload.module";
+
+const bullmqMode = process.env.BULLMQ_MODE || "memory";
+
+type MemoryRedisConn = BullMQ.ConnectionOptions & { disconnect?: () => void };
+let sharedRedisMock: MemoryRedisConn | undefined;
+function getMemoryConnection(): MemoryRedisConn {
+  if (!sharedRedisMock) {
+    sharedRedisMock = new RedisMockCtor() as MemoryRedisConn;
+  }
+  return sharedRedisMock;
+}
+
+const bullRootConfig = bullmqMode === "redis"
+  ? {
+      connection: {
+        host: (process.env.BULLMQ_REDIS_URL ?? "redis://127.0.0.1:6379").replace("redis://", "").split(":")[0],
+        port: Number((process.env.BULLMQ_REDIS_URL ?? "redis://127.0.0.1:6379").replace("redis://", "").split(":")[1] ?? "6379"),
+      } as BullMQ.ConnectionOptions,
+      sharedConnection: true,
+    }
+  : ({
+      connection: getMemoryConnection(),
+      sharedConnection: true,
+    } as const);
+
+@Module({
+  imports: [
+    TypeOrmModule.forRoot(DATA_SOURCE_OPTIONS),
+    TypeOrmModule.forFeature([TaskEntity, TemplateEntity, IrAssetEntity, SettingKVEntity]),
+    BullModule.forRoot(bullRootConfig),
+    BullModule.registerQueue(
+      { name: "mastering" },
+      { name: "aerotone" },
+      { name: "stem" },
+      { name: "vocal_enhance" },
+    ),
+    QueueModule,
+    SettingsModule,
+    DiagnosticsModule,
+    RealtimeModule,
+    MasteringModule,
+    AeroToneModule,
+    TasksModule,
+    TemplatesModule,
+    UploadModule,
+  ],
+  controllers: [],
+  providers: [
+    {
+      provide: APP_GUARD,
+      useClass: SimpleApiKeyGuard,
+    },
+  ],
+})
+export class AppModule implements OnModuleDestroy {
+  onModuleDestroy() {
+    try { (sharedRedisMock as any)?.disconnect?.(); } catch (_) {}
+    sharedRedisMock = undefined;
+  }
+}

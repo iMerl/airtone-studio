@@ -1,0 +1,76 @@
+import "reflect-metadata";
+import { NestFactory } from "@nestjs/core";
+import { FastifyAdapter, NestFastifyApplication } from "@nestjs/platform-fastify";
+import { Logger } from "@nestjs/common";
+import * as dotenv from "dotenv";
+import * as path from "path";
+import fastifyCors from "@fastify/cors";
+import fastifyMultipart from "@fastify/multipart";
+import fastifyStatic from "@fastify/static";
+import { AppModule } from "./app.module";
+import * as fs from "fs";
+import * as os from "os";
+
+dotenv.config({ path: path.resolve(process.cwd(), ".env") });
+dotenv.config({ path: path.resolve(process.cwd(), ".env.local") });
+
+const logger = new Logger("Bootstrap");
+
+export function expandPath(p: string): string {
+  return p
+    .replace(/\{HOME\}/g, os.homedir())
+    .replace(/\{AIRTONE_HOME\}/g, process.env.AIRTONE_DATA_DIR ?? path.join(os.homedir(), ".airtone-studio", "data"))
+    .replace(/\{USER\}/g, process.env.USER ?? "user")
+    .replace(/\{PROJECT\}/g, "default");
+}
+
+function ensureDataDirs() {
+  const dirs = [
+    process.env.AIRTONE_DATA_DIR ?? "{HOME}/.airtone-studio/data",
+    process.env.AIRTONE_UPLOAD_DIR ?? "{HOME}/.airtone-studio/uploads",
+    process.env.AIRTONE_PROJECT_ROOT ?? "{HOME}/.airtone-studio/projects",
+    process.env.AIRTONE_EXPORT_DIR ?? "{HOME}/.airtone-studio/exports",
+    process.env.AIRTONE_BACKUP_DIR ?? "{HOME}/.airtone-studio/backups",
+  ].map(expandPath);
+  for (const d of dirs) if (!fs.existsSync(d)) fs.mkdirSync(d, { recursive: true });
+}
+
+async function bootstrap() {
+  ensureDataDirs();
+  const app = await NestFactory.create<NestFastifyApplication>(AppModule, new FastifyAdapter({ logger: false }), { bufferLogs: false, abortOnError: false });
+
+  const port = Number(process.env.PORT ?? 4000);
+  const host = process.env.HOST ?? "0.0.0.0";
+  const cors = (process.env.CORS_ORIGIN ?? "http://127.0.0.1:4001,http://localhost:4001,http://127.0.0.1:4000,http://localhost:4000").split(",").map(s => s.trim()).filter(Boolean);
+
+  await app.register(fastifyCors as any, {
+    origin: cors,
+    credentials: true,
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization", "X-API-KEY", "Accept", "Range"],
+    maxAge: 86400,
+  });
+  await app.register(fastifyMultipart as any, { limits: { fileSize: 2 * 1024 * 1024 * 1024 } });
+  await app.register(fastifyStatic as any, {
+    root: expandPath(process.env.AIRTONE_EXPORT_DIR ?? "{HOME}/.airtone-studio/exports"),
+    prefix: "/static/",
+    decorateReply: false,
+  });
+
+  app.setGlobalPrefix("api");
+  app.enableShutdownHooks();
+
+  await app.listen(port, host);
+  logger.log(`AirTone Studio API listening on http://${host}:${port} · data dir = ${expandPath(process.env.AIRTONE_DATA_DIR ?? "{HOME}/.airtone-studio/data")}`);
+  if (!process.env.AIRTONE_API_KEY) {
+    logger.warn("AIRTONE_API_KEY 未设置 → HTTP/WS 接口全局免鉴权（单机模式）");
+  }
+}
+
+bootstrap().catch(e => {
+  const msg = "[FATAL] Bootstrap failed: " + (e instanceof Error ? e.stack : String(e));
+  // eslint-disable-next-line no-console
+  console.error(msg);
+  try { fs.appendFileSync(path.join(os.tmpdir(), "airtone-bootstrap-fail.log"), msg + "\n"); } catch (_) {}
+  process.exit(1);
+});

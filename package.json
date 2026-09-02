@@ -1,0 +1,27 @@
+{
+  "name": "airtone-studio",
+  "private": true,
+  "version": "0.1.0",
+  "description": "AirTone Studio - 单机版流媒体母带 & AeroTone 音色增强工作站（全 TS · B/S 架构）",
+  "packageManager": "pnpm@9.15.0",
+  "engines": {
+    "node": ">=22.0.0",
+    "pnpm": ">=9.5.0"
+  },
+  "scripts": {
+    "build": "turbo run build",
+    "dev": "turbo run dev --parallel --filter=@airtone/api... --filter=@airtone/web...",
+    "dev:api": "turbo run dev --filter=@airtone/api",
+    "dev:web": "turbo run dev --filter=@airtone/web",
+    "dev:worker": "turbo run dev --filter=@airtone/worker",
+    "lint": "turbo run lint",
+    "typecheck": "turbo run typecheck",
+    "clean": "turbo run clean && rm -rf node_modules",
+    "selftest": "pnpm --filter @airtone/api run selftest"
+  },
+  "devDependencies": {
+    "turbo": "^2.4.4",
+    "typescript": "^5.7.2",
+    "@types/node": "^22.10.2"
+  }
+}

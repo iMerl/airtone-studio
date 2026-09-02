@@ -1,0 +1,99 @@
+import { Logger } from "@nestjs/common";
+import { InjectRepository } from "@nestjs/typeorm";
+import { Repository } from "typeorm";
+import { Job } from "bullmq";
+import { WorkerHost } from "@nestjs/bullmq";
+import { TaskEntity } from "../../database/entities/all-entities";
+import { TaskProgressGateway } from "../realtime/task-progress.gateway";
+import type { WSMessage } from "@airtone/shared";
+
+export interface DspStep {
+  key: string;
+  label: string;
+  progressStart: number;
+  progressEnd: number;
+}
+
+export abstract class BaseDspProcessor<TPayload extends object> extends WorkerHost {
+  protected abstract readonly logger: Logger;
+  protected abstract readonly steps: DspStep[];
+
+  constructor(
+    @InjectRepository(TaskEntity) protected readonly tasksRepo: Repository<TaskEntity>,
+    protected readonly gateway: TaskProgressGateway,
+  ) {
+    super();
+  }
+
+  protected async runJob(job: Job, handler: (ctx: ProcessingContext) => Promise<{ outputs: Record<string, string>; reports: Record<string, unknown>; durationSec: number | null }>) {
+    const ctx: ProcessingContext = {
+      job,
+      taskId: job.data.taskId,
+      input: job.data.input_object_key as string,
+      outputDir: job.data.output_dir_abs as string | undefined ?? undefined,
+      payload: job.data.payload as TPayload,
+      outputFormats: job.data.output_formats ?? [],
+    };
+    const task = await this.tasksRepo.findOne({ where: { id: ctx.taskId } });
+    if (!task) throw new Error(`task ${ctx.taskId} not found`);
+
+    task.status = "processing";
+    task.started_at = new Date();
+    task.current_step = this.steps[0]?.key ?? "processing";
+    task.progress = 0;
+    await this.tasksRepo.save(task);
+    this.pushProgress(ctx.taskId, 0, 0, this.steps[0]);
+
+    try {
+      const result = await handler(ctx);
+      task.status = "completed";
+      task.progress = 100;
+      task.current_step = "completed";
+      task.finished_at = new Date();
+      task.outputs = result.outputs;
+      task.reports = result.reports;
+      task.duration_sec = result.durationSec;
+      task.duration_fmt = result.durationSec != null ? fmtDur(result.durationSec) : null;
+      await this.tasksRepo.save(task);
+      this.gateway?.push(ctx.taskId, "completed", {
+        outputUrls: result.outputs as Record<string, string>,
+        report: result.reports as Record<string, unknown>,
+      });
+      this.logger.log(`[${ctx.taskId}] 处理完成`);
+    } catch (e: any) {
+      task.status = "failed";
+      task.error_code = (e?.code as string) ?? "DSP_FAILED";
+      task.error_message = e?.message ?? "unknown";
+      task.finished_at = new Date();
+      task.current_step = "failed";
+      await this.tasksRepo.save(task);
+      this.gateway?.push(ctx.taskId, "failed", {
+        errorCode: (e?.code as string) ?? "DSP_FAILED",
+        errorMessage: e?.message ?? "unknown",
+      });
+      this.logger.error(`[${ctx.taskId}] 处理失败`, e?.stack ?? String(e));
+      throw e;
+    }
+  }
+
+  protected pushProgress(taskId: string, idx: number, progressInStepPct: number, step?: DspStep) {
+    const s = step ?? this.steps[idx] ?? this.steps[this.steps.length - 1];
+    if (!s) return;
+    const total = s.progressStart + Math.min(1, Math.max(0, progressInStepPct / 100)) * (s.progressEnd - s.progressStart);
+    this.gateway?.push(taskId, "progress", { progress: total, step: s.key, idx, total: this.steps.length });
+  }
+}
+
+export interface ProcessingContext<TPayload extends object = any> {
+  job: Job;
+  taskId: string;
+  input: string;
+  outputDir?: string;
+  payload: TPayload;
+  outputFormats: string[];
+}
+
+function fmtDur(s: number): string {
+  const m = Math.floor(s / 60); const r = Math.floor(s % 60);
+  return `${m}:${String(r).padStart(2, "0")}`;
+}

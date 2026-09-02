@@ -1,0 +1,60 @@
+import { z } from "zod";
+export const MASTERING_PLATFORM_TARGETS = [
+    { key: "spotify", name: "Spotify", target_lufs: -14, ceiling: -1.0, channel_count: 2 },
+    { key: "apple", name: "Apple Music", target_lufs: -16, ceiling: -1.0, channel_count: 2 },
+    { key: "youtube", name: "YouTube", target_lufs: -14, ceiling: -1.0, channel_count: 2 },
+    { key: "tiktok", name: "短视频 (抖音/视频号)", target_lufs: -14, ceiling: -0.8, channel_count: 2 },
+    { key: "broadcast", name: "广播电视 EBU R128", target_lufs: -23, ceiling: -1.0, channel_count: 2 },
+    { key: "podcast", name: "播客 (Audible)", target_lufs: -16, ceiling: -1.0, channel_count: 1 },
+    { key: "custom", name: "自定义", target_lufs: -14, ceiling: -1.0, channel_count: 2 },
+];
+export const MASTERING_PRESET_LIST = [
+    "default", "pop_bright", "hiphop_punch", "warm_vintage",
+    "vocal_focus", "punch_drums", "cinematic_huge", "classical_balance",
+];
+export const SMART_MASTERING_PAYLOAD_SCHEMA = z.object({
+    preset: z.enum(MASTERING_PRESET_LIST).default("default"),
+    air_db: z.number().min(0).max(5).default(1.5),
+    dynamic_amount: z.number().min(0).max(100).default(50),
+    makeup_gain_db: z.number().min(0).max(6).default(1.5),
+    target_lufs: z.number().min(-24).max(-5).default(-14),
+    ceiling_db: z.number().min(-2).max(-0.1).default(-1.0),
+    eq_low_shelf_db: z.number().min(-6).max(6).default(0.0),
+    eq_mid_peak_db: z.number().min(-6).max(6).default(0.0),
+    eq_high_shelf_db: z.number().min(-6).max(6).default(0.5),
+    enable_deesser: z.boolean().default(true),
+    enable_sheet_music: z.boolean().default(false),
+});
+export const EXPORT_FORMAT_SCHEMA = z.enum([
+    "mp3_320", "mp3_V0", "aac_256",
+    "wav_16_44k", "wav_24_48k", "wav_24_96k",
+    "flac_16_44k", "flac_24_96k",
+    "stem_zip",
+]);
+export const CREATE_MASTERING_BODY_SCHEMA = z.object({
+    title: z.string().min(1).max(255),
+    input_object_key: z.string().min(1).max(512),
+    output_formats: z.array(EXPORT_FORMAT_SCHEMA).min(1).default(["mp3_320", "wav_16_44k"]),
+    payload: SMART_MASTERING_PAYLOAD_SCHEMA,
+});
+export const LOUDNESS_REPORT_PER_PLATFORM_SCHEMA = z.object({
+    platform: z.string(),
+    integrated_lufs: z.number().nullable(),
+    lra: z.number().nullable(),
+    true_peak_db: z.number().nullable(),
+    passed: z.boolean(),
+});
+export const LOUDNESS_REPORT_SCHEMA = z.object({
+    input_duration_sec: z.number(),
+    output_duration_sec: z.number(),
+    integrated_lufs: z.number(),
+    lra_lu: z.number(),
+    true_peak_db: z.number(),
+    per_platform: z.array(LOUDNESS_REPORT_PER_PLATFORM_SCHEMA),
+    sheet_music_pdf_path: z.string().optional(),
+    sheet_music_mid_path: z.string().optional(),
+    processing_wall_ms: z.number(),
+    engine: z.enum(["ffmpeg", "native"]),
+    md5_output: z.string().optional(),
+});
+//# sourceMappingURL=mastering.dto.js.map
