@@ -1,93 +1,198 @@
 # AirTone Studio
 
+> **单机 / 内网版音频处理工作站** — 流媒体母带 & AeroTone 音色增强引擎
 
+![Architecture](https://img.shields.io/badge/architecture-B%2FS-amber)
+![Stack](https://img.shields.io/badge/stack-TypeScript-amber)
+![License](https://img.shields.io/badge/license-Internal-amber)
 
-## Getting started
+---
 
-To make it easy for you to get started with GitLab, here's a list of recommended next steps.
+## 项目定位
 
-Already a pro? Just edit this README.md and make it your own. Want to make it easy? [Use the template at the bottom](#editing-this-readme)!
+AirTone Studio 是面向 AIGC 创作者的单机/内网音频处理平台，提供从音视频上传、母带处理（Mastering）、AeroTone 音色增强到成品导出的完整生产流。基于 B/S 架构，既可本地单机运行，也可部署于内网多端协作。
 
-## Add your files
+---
 
-- [ ] [Create](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#create-a-file) or [upload](https://docs.gitlab.com/ee/user/project/repository/web_editor.html#upload-a-file) files
-- [ ] [Add files using the command line](https://docs.gitlab.com/topics/git/add_files/#add-files-to-a-git-repository) or push an existing Git repository with the following command:
+## 技术栈
+
+| 层级 | 技术选型 |
+|------|----------|
+| **后端框架** | NestJS 11 + Fastify |
+| **前端框架** | React 19 + Vite 6 |
+| **样式体系** | Tailwind CSS v4 · Radix UI · Framer Motion |
+| **类型共享** | Zod DTO · `@airtone/shared` |
+| **任务调度** | BullMQ（`memory` 模式 · ioredis-mock polyfill） |
+| **持久化** | SQLite · TypeORM |
+| **DSP 引擎** | FFmpeg（fluent-ffmpeg） |
+| **实时通信** | WebSocket（Socket.IO） |
+| **构建编排** | Turborepo · pnpm workspaces |
+| **桌面分发** | `@yao-pkg/pkg` 单二进制打包 |
+
+> **设计风格**：Sony Industrial · 琥珀金主题色 `#f59e0b`
+
+---
+
+## 环境要求
+
+| 依赖 | 最低版本 |
+|------|----------|
+| Node.js | `>= 22.0.0` |
+| pnpm | `>= 9.5.0` |
+| FFmpeg | 系统 PATH 或通过 `.env` 显式指定 |
+
+---
+
+## Monorepo 结构
 
 ```
-cd existing_repo
-git remote add origin http://code.imerl.com/tools/airtone-studio.git
-git branch -M main
-git push -uf origin main
+airtone-studio/
+├── apps/
+│   ├── api/              # NestJS 后端（端口 4000）
+│   └── web/              # React 前端（端口 4001）
+├── packages/
+│   └── shared/           # Zod DTO · 前后端类型共享
+├── docs/                 # PRD · 技术架构文档
+├── package.json
+├── pnpm-workspace.yaml
+├── turbo.json
+└── tsconfig.base.json
 ```
 
-## Integrate with your tools
+---
 
-- [ ] [Set up project integrations](http://code.imerl.com/tools/airtone-studio/-/settings/integrations)
+## 快速开始
 
-## Collaborate with your team
+### 1. 安装依赖
 
-- [ ] [Invite team members and collaborators](https://docs.gitlab.com/ee/user/project/members/)
-- [ ] [Create a new merge request](https://docs.gitlab.com/ee/user/project/merge_requests/creating_merge_requests.html)
-- [ ] [Automatically close issues from merge requests](https://docs.gitlab.com/ee/user/project/issues/managing_issues.html#closing-issues-automatically)
-- [ ] [Enable merge request approvals](https://docs.gitlab.com/ee/user/project/merge_requests/approvals/)
-- [ ] [Set auto-merge](https://docs.gitlab.com/user/project/merge_requests/auto_merge/)
+```bash
+pnpm install
+```
 
-## Test and Deploy
+### 2. 配置环境变量
 
-Use the built-in continuous integration in GitLab.
+```bash
+cp apps/api/.env.example apps/api/.env
+```
 
-- [ ] [Get started with GitLab CI/CD](https://docs.gitlab.com/ee/ci/quick_start/)
-- [ ] [Analyze your code for known vulnerabilities with Static Application Security Testing (SAST)](https://docs.gitlab.com/ee/user/application_security/sast/)
-- [ ] [Deploy to Kubernetes, Amazon EC2, or Amazon ECS using Auto Deploy](https://docs.gitlab.com/ee/topics/autodevops/requirements.html)
-- [ ] [Use pull-based deployments for improved Kubernetes management](https://docs.gitlab.com/ee/user/clusters/agent/)
-- [ ] [Set up protected environments](https://docs.gitlab.com/ee/ci/environments/protected_environments.html)
+关键配置项（详见 [.env.example](apps/api/.env.example)）：
 
-***
+| 变量 | 说明 | 默认值 |
+|------|------|--------|
+| `PORT` | API 服务端口 | `4000` |
+| `AIRTONE_DATA_DIR` | 数据根目录 | `~/.airtone-studio/data` |
+| `BULLMQ_MODE` | 队列模式：`memory` / `redis` | `memory` |
+| `AIRTONE_API_KEY` | 内网 API Key（留空=免校验） | — |
+| `FFMPEG_PATH` | FFmpeg 可执行路径（留空=PATH 查找） | — |
 
-# Editing this README
+### 3. 启动开发环境
 
-When you're ready to make this README your own, just edit this file and use the handy template below (or feel free to structure it however you want - this is just a starting point!). Thanks to [makeareadme.com](https://www.makeareadme.com/) for this template.
+**全栈并行开发**：
 
-## Suggestions for a good README
+```bash
+pnpm dev
+```
 
-Every project is different, so consider which of these sections apply to yours. The sections used in the template are suggestions for most open source projects. Also keep in mind that while a README can be too long and detailed, too long is better than too short. If you think your README is too long, consider utilizing another form of documentation rather than cutting out information.
+**单独启动**：
 
-## Name
-Choose a self-explaining name for your project.
+```bash
+# 仅后端（含 DB 迁移自动执行）
+pnpm dev:api
 
-## Description
-Let people know what your project can do specifically. Provide context and add a link to any reference visitors might be unfamiliar with. A list of Features or a Background subsection can also be added here. If there are alternatives to your project, this is a good place to list differentiating factors.
+# 仅前端
+pnpm dev:web
+```
 
-## Badges
-On some READMEs, you may see small images that convey metadata, such as whether or not all the tests are passing for the project. You can use Shields to add some to your README. Many services also have instructions for adding a badge.
+启动后访问：
+- Web UI：`http://127.0.0.1:4001`
+- API Docs：`http://127.0.0.1:4000/api`
+- WebSocket：`ws://127.0.0.1:4000/task-progress`
 
-## Visuals
-Depending on what you are making, it can be a good idea to include screenshots or even a video (you'll frequently see GIFs rather than actual videos). Tools like ttygif can help, but check out Asciinema for a more sophisticated method.
+---
 
-## Installation
-Within a particular ecosystem, there may be a common way of installing things, such as using Yarn, NuGet, or Homebrew. However, consider the possibility that whoever is reading your README is a novice and would like more guidance. Listing specific steps helps remove ambiguity and gets people to using your project as quickly as possible. If it only runs in a specific context like a particular programming language version or operating system or has dependencies that have to be installed manually, also add a Requirements subsection.
+## 核心模块
 
-## Usage
-Use examples liberally, and show the expected output if you can. It's helpful to have inline the smallest example of usage that you can demonstrate, while providing links to more sophisticated examples if they are too long to reasonably include in the README.
+### Mastering — 母带处理
 
-## Support
-Tell people where they can go to for help. It can be any combination of an issue tracker, a chat room, an email address, etc.
+基于 FFmpeg 的确定性母带链路：EQ → 压缩 → 响度标准化（EBU R128）→ True Peak 限幅。处理任务经 BullMQ 异步调度，进度通过 WebSocket 实时推送。
 
-## Roadmap
-If you have ideas for releases in the future, it is a good idea to list them in the README.
+- 模块：[apps/api/src/modules/mastering](apps/api/src/modules/mastering)
+- Processor：[mastering.processor.ts](apps/api/src/modules/mastering/processors/mastering.processor.ts)
 
-## Contributing
-State if you are open to contributions and what your requirements are for accepting them.
+### AeroTone — 音色增强
 
-For people who want to make changes to your project, it's helpful to have some documentation on how to get started. Perhaps there is a script that they should run or some environment variables that they need to set. Make these steps explicit. These instructions could also be useful to your future self.
+AeroTone 专有 DSP 算法链路，独立队列处理。
 
-You can also document commands to lint the code or run tests. These steps help to ensure high code quality and reduce the likelihood that the changes inadvertently break something. Having instructions for running tests is especially helpful if it requires external setup, such as starting a Selenium server for testing in a browser.
+- 模块：[apps/api/src/modules/aerotone](apps/api/src/modules/aerotone)
 
-## Authors and acknowledgment
-Show your appreciation to those who have contributed to the project.
+### Diagnostics — 诊断自检
 
-## License
-For open source projects, say how it is licensed.
+确定性音频处理链校验：使用固定 `seed=12345` 生成白噪声，对比 MD5 锚点验证 DSP 链路一致性。
 
-## Project status
-If you have run out of energy or time for your project, put a note at the top of the README saying that development has slowed down or stopped completely. Someone may choose to fork your project or volunteer to step in as a maintainer or owner, allowing your project to keep going. You can also make an explicit request for maintainers.
+```bash
+# 启动 API 后执行自检
+pnpm selftest
+```
+
+- Service：[diagnostics.service.ts](apps/api/src/modules/diagnostics/diagnostics.service.ts)
+
+### Queue — 任务调度
+
+BullMQ Worker 统一封装。**单机模式**通过 `ioredis-mock` + `bzpopmin/bzpopmax` polyfill 实现零外部依赖运行。
+
+- Base：[base-dsp.processor.ts](apps/api/src/modules/queue/base-dsp.processor.ts)
+
+---
+
+## 常用命令
+
+```bash
+# 全量构建（含 shared → api → web）
+pnpm build
+
+# 类型检查
+pnpm typecheck
+
+# 代码检查
+pnpm lint
+
+# 数据库迁移
+pnpm --filter @airtone/api run migration:generate -- src/database/migrations/<Name>
+pnpm --filter @airtone/api run migration:run
+pnpm --filter @airtone/api run migration:revert
+
+# 清理产物
+pnpm clean
+```
+
+---
+
+## 架构约束
+
+| 约束 | 说明 |
+|------|------|
+| **单用户模式** | 免登录，可选 `SimpleApiKeyGuard` 内网保护 |
+| **DTO 零成本共享** | 前后端类型通过 `@airtone/shared` 的 Zod Schema 统一推导 |
+| **确定性 DSP** | 相同输入必须产出相同 MD5，用于 selftest 锚点 |
+| **无 Redis 单机运行** | `BULLMQ_MODE=memory` 时依赖 ioredis-mock polyfill |
+| **TypeORM 仅扫描 .js** | 运行时迁移文件限定 `.js`，避免 dist 残留源码触发 SyntaxError |
+
+---
+
+## 打包与分发
+
+桌面端采用 `@yao-pkg/pkg` 将后端 + 前端静态资源 + Node 运行时打包为**单二进制可执行文件**，配套 macOS 签名、公证脚本（详见内部部署文档）。
+
+---
+
+## 文档索引
+
+| 文档 | 路径 |
+|------|------|
+| 产品需求文档 | [docs/AirTone-Studio-PRD-v2.0.md](docs/AirTone-Studio-PRD-v2.0.md) |
+| 技术架构文档 | [docs/AirTone-Studio-Tech-Arch-v2.0.md](docs/AirTone-Studio-Tech-Arch-v2.0.md) |
+| P1 执行计划 | [.trae/documents/p1-ffmpeg-dsp-and-selftest-plan.md](.trae/documents/p1-ffmpeg-dsp-and-selftest-plan.md) |
+
+---
+
+© AirTone Studio · Internal Use Only

@@ -25,7 +25,25 @@ type MemoryRedisConn = BullMQ.ConnectionOptions & { disconnect?: () => void };
 let sharedRedisMock: MemoryRedisConn | undefined;
 function getMemoryConnection(): MemoryRedisConn {
   if (!sharedRedisMock) {
-    sharedRedisMock = new RedisMockCtor() as MemoryRedisConn;
+    const mock = new RedisMockCtor() as any;
+    const origEmit = mock.emit.bind(mock);
+    let connectedEmitted = false;
+    mock.emit = (ev: string, ...args: any[]) => {
+      if (ev === "end" && !connectedEmitted) {
+        connectedEmitted = true;
+        setImmediate(() => origEmit("ready"));
+        return true;
+      }
+      if (ev === "error") {
+        return true;
+      }
+      return origEmit(ev, ...args);
+    };
+    mock.status = "ready";
+    mock.disconnect = () => {
+      try { mock.removeAllListeners?.(); } catch {}
+    };
+    sharedRedisMock = mock as MemoryRedisConn;
   }
   return sharedRedisMock;
 }

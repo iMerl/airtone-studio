@@ -1,5 +1,7 @@
 import { Injectable, Logger, OnModuleInit } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
+import { InjectQueue } from "@nestjs/bullmq";
+import { Queue } from "bullmq";
 import { Repository } from "typeorm";
 import * as crypto from "node:crypto";
 import * as fs from "fs/promises";
@@ -16,11 +18,14 @@ export const SELFTEST_ANCHORS: Readonly<{ mastering_md5: string; aerotone_md5: s
 
 export interface SelftestRO {
   ok: boolean;
+  error_code?: string;
+  error_message?: string;
   durations_ms: { mastering: number; aerotone: number; total: number };
   anchors: {
     mastering: { actual: string; expected: string; match: boolean };
     aerotone: { actual: string; expected: string; match: boolean };
   };
+  task_ids?: { mastering: string | null; aerotone: string | null };
   description: string;
   generated_at: string;
   skipped: boolean;
@@ -33,15 +38,25 @@ export class DiagnosticsService implements OnModuleInit {
   private static readonly SEED = 12345;
   private static readonly SAMPLE_RATE = 44100;
   private static readonly DURATION_SEC = 1;
+  private static readonly POLL_TIMEOUT_MS = 180_000;
+  private static readonly POLL_INTERVAL_MS = 1_000;
 
   private dataDir: string = "";
+  private exportDir: string = "";
+  private uploadDir: string = "";
 
   constructor(
     @InjectRepository(TaskEntity) private readonly tasksRepo: Repository<TaskEntity>,
+    @InjectQueue("mastering") private readonly mq: Queue,
+    @InjectQueue("aerotone") private readonly aq: Queue,
   ) {}
 
   onModuleInit() {
     this.dataDir = (process.env.AIRTONE_DATA_DIR ?? path.join(os.homedir(), ".airtone-studio", "data"))
+      .replace(/\{HOME\}/g, os.homedir());
+    this.exportDir = (process.env.AIRTONE_EXPORT_DIR ?? path.join(os.homedir(), ".airtone-studio", "exports"))
+      .replace(/\{HOME\}/g, os.homedir());
+    this.uploadDir = (process.env.AIRTONE_UPLOAD_DIR ?? path.join(os.homedir(), ".airtone-studio", "uploads"))
       .replace(/\{HOME\}/g, os.homedir());
   }
 
@@ -55,7 +70,6 @@ export class DiagnosticsService implements OnModuleInit {
       await this.generateDeterministicWhiteNoiseWav(dry);
 
       if (opts.skipQueue) {
-        // skipQueue 模式：直接计算 dry.wav 的 md5 作为快速健康检查（P0 首通场景）
         const quickMd5 = await this.md5File(dry);
         return {
           ok: true,
@@ -71,17 +85,119 @@ export class DiagnosticsService implements OnModuleInit {
         };
       }
 
+      await fs.mkdir(this.uploadDir, { recursive: true });
+      await fs.mkdir(this.exportDir, { recursive: true });
+
+      const masteringPayload = SMART_MASTERING_PAYLOAD_SCHEMA.parse({});
+      const aerotonePayload = AEROTONE_PAYLOAD_SCHEMA.parse({});
+
+      const masteringOutDir = path.join(this.exportDir, `selftest-mastering-${Date.now()}-${crypto.randomUUID().slice(0, 6)}`);
+      const aerotoneOutDir = path.join(this.exportDir, `selftest-aerotone-${Date.now()}-${crypto.randomUUID().slice(0, 6)}`);
+      await fs.mkdir(masteringOutDir, { recursive: true });
+      await fs.mkdir(aerotoneOutDir, { recursive: true });
+
+      const mTask = await this.tasksRepo.save(this.tasksRepo.create({
+        module: "smart_mastering",
+        title: "[selftest] Smart Mastering",
+        status: "queued",
+        progress: 0,
+        current_step: "queued",
+        input_object_key: dry,
+        output_dir_abs: masteringOutDir,
+        payload_json: masteringPayload as any,
+        queue_mode: process.env.BULLMQ_MODE === "redis" ? "redis" : "memory",
+      }));
+      const aTask = await this.tasksRepo.save(this.tasksRepo.create({
+        module: "aerotone",
+        title: "[selftest] AeroTone",
+        status: "queued",
+        progress: 0,
+        current_step: "queued",
+        input_object_key: dry,
+        output_dir_abs: aerotoneOutDir,
+        payload_json: aerotonePayload as any,
+        queue_mode: process.env.BULLMQ_MODE === "redis" ? "redis" : "memory",
+      }));
+
+      await this.mq.add(`task-${mTask.id}`, {
+        taskId: mTask.id,
+        module: "smart_mastering",
+        input_object_key: dry,
+        output_dir_abs: masteringOutDir,
+        payload: masteringPayload,
+        output_formats: ["wav_16_44k"],
+      }, { removeOnComplete: true, removeOnFail: 100 });
+      await this.aq.add(`task-${aTask.id}`, {
+        taskId: aTask.id,
+        module: "aerotone",
+        input_object_key: dry,
+        output_dir_abs: aerotoneOutDir,
+        payload: aerotonePayload,
+        output_formats: ["wav_16_44k"],
+        stats_enable: true,
+      }, { removeOnComplete: true, removeOnFail: 100 });
+
+      const [mFinal, aFinal] = await Promise.all([
+        this.pollUntilCompleted(mTask.id, DiagnosticsService.POLL_TIMEOUT_MS),
+        this.pollUntilCompleted(aTask.id, DiagnosticsService.POLL_TIMEOUT_MS),
+      ]);
+
+      const masteringDurMs = mFinal.finished_at && mFinal.started_at
+        ? mFinal.finished_at.getTime() - mFinal.started_at.getTime() : 0;
+      const aerotoneDurMs = aFinal.finished_at && aFinal.started_at
+        ? aFinal.finished_at.getTime() - aFinal.started_at.getTime() : 0;
+
+      if (mFinal.status === "failed" || aFinal.status === "failed") {
+        const failed = mFinal.status === "failed" ? mFinal : aFinal;
+        return {
+          ok: false,
+          error_code: failed.error_code ?? "SELFTEST_TASK_FAILED",
+          error_message: failed.error_message ?? `selftest task ${failed.id} failed with status ${failed.status}`,
+          durations_ms: { mastering: masteringDurMs, aerotone: aerotoneDurMs, total: Date.now() - t0 },
+          anchors: {
+            mastering: { actual: this.md5FromReports(mFinal.reports), expected: SELFTEST_ANCHORS.mastering_md5, match: false },
+            aerotone:  { actual: this.md5FromReports(aFinal.reports), expected: SELFTEST_ANCHORS.aerotone_md5,  match: false },
+          },
+          task_ids: { mastering: mFinal.id, aerotone: aFinal.id },
+          description: SELFTEST_ANCHORS.description,
+          generated_at: new Date().toISOString(),
+          skipped: false,
+        };
+      }
+
+      if (mFinal.status !== "completed" || aFinal.status !== "completed") {
+        return {
+          ok: false,
+          error_code: "SELFTEST_TIMEOUT",
+          error_message: `one or both tasks did not reach completed within ${DiagnosticsService.POLL_TIMEOUT_MS}ms (m=${mFinal.status}, a=${aFinal.status})`,
+          durations_ms: { mastering: masteringDurMs, aerotone: aerotoneDurMs, total: Date.now() - t0 },
+          anchors: {
+            mastering: { actual: this.md5FromReports(mFinal.reports), expected: SELFTEST_ANCHORS.mastering_md5, match: false },
+            aerotone:  { actual: this.md5FromReports(aFinal.reports), expected: SELFTEST_ANCHORS.aerotone_md5,  match: false },
+          },
+          task_ids: { mastering: mFinal.id, aerotone: aFinal.id },
+          description: SELFTEST_ANCHORS.description,
+          generated_at: new Date().toISOString(),
+          skipped: false,
+        };
+      }
+
+      const masteringActual = this.md5FromReports(mFinal.reports);
+      const aerotoneActual = this.md5FromReports(aFinal.reports);
+      const masteringMatch = masteringActual.length > 0 && masteringActual === SELFTEST_ANCHORS.mastering_md5;
+      const aerotoneMatch = aerotoneActual.length > 0 && aerotoneActual === SELFTEST_ANCHORS.aerotone_md5;
+
       return {
-        ok: true,
-        durations_ms: { mastering: 0, aerotone: 0, total: Date.now() - t0 },
+        ok: masteringMatch && aerotoneMatch,
+        durations_ms: { mastering: masteringDurMs, aerotone: aerotoneDurMs, total: Date.now() - t0 },
         anchors: {
-          mastering: { actual: "", expected: SELFTEST_ANCHORS.mastering_md5, match: false },
-          aerotone:  { actual: "", expected: SELFTEST_ANCHORS.aerotone_md5,  match: false },
+          mastering: { actual: masteringActual, expected: SELFTEST_ANCHORS.mastering_md5, match: masteringMatch },
+          aerotone:  { actual: aerotoneActual, expected: SELFTEST_ANCHORS.aerotone_md5,  match: aerotoneMatch },
         },
+        task_ids: { mastering: mFinal.id, aerotone: aFinal.id },
         description: SELFTEST_ANCHORS.description,
         generated_at: new Date().toISOString(),
-        skipped: true,
-        skip_reason: "full selftest 需要 Processor 实现完成后启用",
+        skipped: false,
       };
     } finally {
       try { await fs.rm(tempDir, { recursive: true, force: true }); } catch {}
@@ -89,6 +205,29 @@ export class DiagnosticsService implements OnModuleInit {
   }
 
   // ============ 私有工具 ============
+  private async pollUntilCompleted(taskId: string, timeoutMs: number): Promise<TaskEntity> {
+    const deadline = Date.now() + timeoutMs;
+    let last: TaskEntity | null = null;
+    while (Date.now() < deadline) {
+      last = await this.tasksRepo.findOne({ where: { id: taskId } });
+      if (!last) throw new Error(`task ${taskId} not found during poll`);
+      if (last.status === "completed" || last.status === "failed") return last;
+      await new Promise(r => setTimeout(r, DiagnosticsService.POLL_INTERVAL_MS));
+    }
+    return last ?? (await this.tasksRepo.findOne({ where: { id: taskId } }))!;
+  }
+
+  private md5FromReports(reports: Record<string, unknown> | null): string {
+    try {
+      const r = reports ?? ({} as any);
+      const lr = (r as any).loudness;
+      const sd = (r as any).stats_diff;
+      if (typeof lr?.md5_output === "string" && lr.md5_output.length > 0) return lr.md5_output;
+      if (typeof sd?.md5_output === "string" && sd.md5_output.length > 0) return sd.md5_output;
+    } catch {}
+    return "";
+  }
+
   private async md5File(file: string): Promise<string> {
     const h = crypto.createHash("md5");
     const buf = await fs.readFile(file);
