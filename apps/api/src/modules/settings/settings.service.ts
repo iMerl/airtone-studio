@@ -80,6 +80,12 @@ export class SettingsService implements OnModuleInit {
     }
     const overrides = this.readonlyKeys();
     const merged = { ...obj, ...overrides } as FactorySettings;
+    const expand = (p: string) => p.replace(/\{HOME\}/g, require("os").homedir());
+    if (process.env.AIRTONE_DATA_DIR) merged.data_dir = expand(process.env.AIRTONE_DATA_DIR);
+    if (process.env.AIRTONE_UPLOAD_DIR) merged.upload_dir = expand(process.env.AIRTONE_UPLOAD_DIR);
+    if (process.env.AIRTONE_PROJECT_ROOT) merged.project_root = expand(process.env.AIRTONE_PROJECT_ROOT);
+    if (process.env.AIRTONE_EXPORT_DIR) merged.default_export_dir = expand(process.env.AIRTONE_EXPORT_DIR);
+    if (process.env.AIRTONE_BACKUP_DIR) merged.backup_dir = expand(process.env.AIRTONE_BACKUP_DIR);
     return FACTORY_SETTINGS_SCHEMA.parse(merged);
   }
 

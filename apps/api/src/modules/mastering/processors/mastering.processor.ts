@@ -82,9 +82,9 @@ export class MasteringProcessor extends BaseDspProcessor<SmartMasteringPayload> 
       await this.stepResample(ctx, 1);
       await this.stepEqCompressor(ctx, 2);
       const lnReport = await this.stepLoudnorm(ctx, 3);
-      const outputs = await this.stepExport(ctx, 4);
+      const { outputs, absPaths } = await this.stepExport(ctx, 4);
       if (ctx.payload.enable_sheet_music) await this.stepSheetMusic(ctx, 5);
-      return this.stepReport(ctx, outputs, lnReport, 6);
+      return this.stepReport(ctx, outputs, absPaths, lnReport, 6);
     });
   }
 
@@ -155,7 +155,7 @@ export class MasteringProcessor extends BaseDspProcessor<SmartMasteringPayload> 
     const releaseMs = Math.round(150 + 200 * compressor_strength);
     const points = `0/-${Math.round(30 - 15 * compressor_strength)}|${Math.round(15)}/-${Math.round(25 - 10 * compressor_strength)}|30/-15|50/-6|80/-3`;
     const compand = `compand=attacks=${attackMs / 1000}:decays=${releaseMs / 1000}:points=${points}:soft-knee=6:gain=2`;
-    const af = [...eq, compand].join(",");
+    const af = [...eq, compand];
     return this.runFfmpeg(ctx, idx, ctx._resampled!, out,
       (cmd) => cmd.audioFilters(af).audioCodec("pcm_s16le").outputOptions(["-map 0:a", "-map_metadata -1"]),
       "eq_compressor fail");
@@ -199,7 +199,7 @@ export class MasteringProcessor extends BaseDspProcessor<SmartMasteringPayload> 
     // Pass2: apply linear normalization
     const out = path.join(ctx._tmpDir!, "03-loudnorm.wav");
     ctx._loudnormed = out;
-    const af2 = `loudnorm=I=${I}:TP=${TP}:LRA=${LRA}:measured_I=${pass1.input_i}:measured_TP=${pass1.input_tp}:measured_LRA=${pass1.input_lra}:measured_thresh=${pass1.input_thresh}:offset=${pass1.target_offset}:linear=true:print_format=summary`;
+    const af2 = [`loudnorm=I=${I}:TP=${TP}:LRA=${LRA}:measured_I=${pass1.input_i}:measured_TP=${pass1.input_tp}:measured_LRA=${pass1.input_lra}:measured_thresh=${pass1.input_thresh}:offset=${pass1.target_offset}:linear=true:print_format=summary`];
     await this.runFfmpeg(ctx, idx, ctx._compressed!, out,
       (cmd) => cmd.audioFilters(af2).audioCodec("pcm_s16le").outputOptions(["-map 0:a", "-map_metadata -1"]),
       "loudnorm pass2 fail",
@@ -215,10 +215,15 @@ export class MasteringProcessor extends BaseDspProcessor<SmartMasteringPayload> 
     };
   }
 
-  private async stepExport(ctx: MasteringContext, idx: number): Promise<Record<string, string>> {
+  private async stepExport(ctx: MasteringContext, idx: number): Promise<{ outputs: Record<string, string>; absPaths: Record<string, string> }> {
     await fs.mkdir(ctx.outputDir!, { recursive: true });
     const outputs: Record<string, string> = {};
+    const absPaths: Record<string, string> = {};
     const formats: string[] = ctx.outputFormats && ctx.outputFormats.length ? (ctx.outputFormats as string[]) : ["wav"];
+    const exportRoot = (await this.settings.getEffective()).default_export_dir;
+    const exportRootAbs = exportRoot.startsWith("{")
+      ? path.join(require("os").homedir(), ".airtone-studio", "exports")
+      : exportRoot;
     for (let i = 0; i < formats.length; i++) {
       const fmt = formats[i]!;
       const ext = this.extOfFmt(fmt);
@@ -233,10 +238,12 @@ export class MasteringProcessor extends BaseDspProcessor<SmartMasteringPayload> 
         `export ${fmt} fail`,
         { silent: true },
       );
-      outputs[fmt] = `/static/${path.basename(outPath)}`;
+      const rel = path.relative(exportRootAbs, outPath).split(path.sep).join("/");
+      outputs[fmt] = `/static/${rel}`;
+      absPaths[fmt] = outPath;
       this.pushProgress(ctx.taskId, idx, Math.round(end * 100), STEPS[idx]);
     }
-    return outputs;
+    return { outputs, absPaths };
   }
 
   private async stepSheetMusic(ctx: MasteringContext, idx: number) {
@@ -246,14 +253,11 @@ export class MasteringProcessor extends BaseDspProcessor<SmartMasteringPayload> 
     this.pushProgress(ctx.taskId, idx, 100, STEPS[idx]);
   }
 
-  private async stepReport(ctx: MasteringContext, outputs: Record<string, string>, ln: LoudnormReport, idx: number): Promise<{ outputs: Record<string, string>; reports: Record<string, unknown>; durationSec: number | null }> {
+  private async stepReport(ctx: MasteringContext, outputs: Record<string, string>, absPaths: Record<string, string>, ln: LoudnormReport, idx: number): Promise<{ outputs: Record<string, string>; reports: Record<string, unknown>; durationSec: number | null }> {
     this.pushProgress(ctx.taskId, idx, 50, STEPS[idx]);
     const probes: any[] = [];
-    for (const key of Object.keys(outputs)) {
-      const p = `/static/${path.basename(outputs[key]!)}`;
-      // resolve absolute
-      const exportDir = await this.settings.getEffective().then(s => s.default_export_dir);
-      const abs = path.join(exportDir.startsWith("{") ? path.join(require("os").homedir(), ".airtone-studio", "exports") : exportDir, path.basename(outputs[key]!));
+    for (const key of Object.keys(absPaths)) {
+      const abs = absPaths[key]!;
       try {
         const { stdout } = await execFile(ctx._ffprobe!, [
           "-v", "quiet", "-print_format", "json", "-show_format", "-show_streams", abs,
@@ -275,14 +279,9 @@ export class MasteringProcessor extends BaseDspProcessor<SmartMasteringPayload> 
     ];
     let md5_output = "";
     try {
-      const firstAbs = Object.values(outputs)[0];
+      const firstAbs = Object.values(absPaths)[0];
       if (firstAbs) {
-        const exportRoot = (await this.settings.getEffective()).default_export_dir;
-        const rootAbs = exportRoot.startsWith("{")
-          ? path.join(require("os").homedir(), ".airtone-studio", "exports")
-          : exportRoot;
-        const absPath = path.join(rootAbs, path.basename(firstAbs));
-        md5_output = crypto.createHash("md5").update(await fs.readFile(absPath)).digest("hex");
+        md5_output = crypto.createHash("md5").update(await fs.readFile(firstAbs)).digest("hex");
       }
     } catch {}
     const loudness = {

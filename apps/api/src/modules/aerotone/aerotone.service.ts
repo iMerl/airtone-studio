@@ -52,6 +52,7 @@ export class AeroToneService {
       taskId: t.id,
       module: "aerotone",
       input_object_key: b.input_object_key,
+      output_dir_abs: out,
       payload: b.payload,
       output_formats: b.output_formats,
       stats_enable: b.stats_enable,

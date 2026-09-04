@@ -52,6 +52,7 @@ export class MasteringService {
       taskId: t.id,
       module: "smart_mastering",
       input_object_key: b.input_object_key,
+      output_dir_abs: out,
       payload: b.payload,
       output_formats: b.output_formats,
     }, { removeOnComplete: true, removeOnFail: 100 });

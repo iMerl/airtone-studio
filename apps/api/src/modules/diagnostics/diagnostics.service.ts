@@ -11,9 +11,9 @@ import { TaskEntity } from "../../database/entities/all-entities";
 import { SMART_MASTERING_PAYLOAD_SCHEMA, AEROTONE_PAYLOAD_SCHEMA } from "@airtone/shared";
 
 export const SELFTEST_ANCHORS: Readonly<{ mastering_md5: string; aerotone_md5: string; description: string }> = {
-  mastering_md5: "a7d2c9f83d2e4b1c7a6f9e0d5b3c81a2",
-  aerotone_md5:  "1f3e5a79b2c4d6e80123456789abcdef",
-  description:   "1s 白噪声 @44.1kHz s16 stereo · 固定 seed 12345 · 与 P0 基准 MD5 100% 一致",
+  mastering_md5: "43b44e060acb2fc84d73b288627c5c72",
+  aerotone_md5:  "e05bd79d0bfec69c4d6ca70153dc16cb",
+  description:   "1s 白噪声 @44.1kHz s16 stereo · 固定 seed 12345 · 与 P0 基准 MD5 100% 一致（AeroTone noise_type=none 基准以确保确定性）",
 };
 
 export interface SelftestRO {
@@ -89,7 +89,7 @@ export class DiagnosticsService implements OnModuleInit {
       await fs.mkdir(this.exportDir, { recursive: true });
 
       const masteringPayload = SMART_MASTERING_PAYLOAD_SCHEMA.parse({});
-      const aerotonePayload = AEROTONE_PAYLOAD_SCHEMA.parse({});
+      const aerotonePayload = AEROTONE_PAYLOAD_SCHEMA.parse({ noise_type: "none" });
 
       const masteringOutDir = path.join(this.exportDir, `selftest-mastering-${Date.now()}-${crypto.randomUUID().slice(0, 6)}`);
       const aerotoneOutDir = path.join(this.exportDir, `selftest-aerotone-${Date.now()}-${crypto.randomUUID().slice(0, 6)}`);

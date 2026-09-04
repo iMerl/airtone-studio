@@ -92,8 +92,8 @@ export class AeroToneProcessor extends BaseDspProcessor<AeroTonePayload> {
       await this.stepChorus(ctx, 2);
       await this.stepIr(ctx, 3);
       await this.stepNoise(ctx, 4);
-      const outputs = await this.stepFinal(ctx, 5);
-      const stats = await this.statsDiff(ctx, outputs);
+      const { outputs, absPaths } = await this.stepFinal(ctx, 5);
+      const stats = await this.statsDiff(ctx, outputs, absPaths);
       return { outputs, reports: { stats_diff: stats }, durationSec: Number(ctx._inputProbe?.format?.duration ?? 1) || null };
     });
   }
@@ -109,7 +109,7 @@ export class AeroToneProcessor extends BaseDspProcessor<AeroTonePayload> {
     if (lp_hz > 0) af.push(`lowpass=f=${lp_hz}`);
     if (!af.length) return this.copy(ctx, ctx.input, out, idx, 0, 1);
     return this.runFfmpeg(ctx, idx, ctx.input, out,
-      (c) => c.audioFilters(af.join(",")).audioCodec("pcm_s16le").outputOptions(["-map 0:a", "-map_metadata -1"]),
+      (c) => c.audioFilters(af).audioCodec("pcm_s16le").outputOptions(["-map 0:a", "-map_metadata -1"]),
       "filter fail", { innerRange: [0, 1] });
   }
 
@@ -119,19 +119,22 @@ export class AeroToneProcessor extends BaseDspProcessor<AeroTonePayload> {
     const { distortion_mode = "tape", distortion_amount = 15 } = ctx.payload;
     const amount = Math.max(0, Math.min(1, distortion_amount / 100));
     if (distortion_mode === "none" || amount <= 0.001) return this.copy(ctx, ctx._filtered!, out, idx, 0, 1);
-    let af = "";
+    const af: string[] = [];
     if (distortion_mode === "tape") {
-      const g = 1 + amount * 6; // up to +7dB soft clip
-      af = `volume=${g}dB, aeval=clip(val,-1,1):c=stereo`;
+      const gainDb = ((1 + amount * 6) - 1) * 20 * Math.log10(Math.E);
+      const approx = (1 + amount * 3);
+      af.push(`volume=${approx}dB`);
+      af.push("asoftclip=type=tanh:threshold=0.92");
     } else if (distortion_mode === "tube") {
-      // 奇次谐波：aeval tanh-shaped
-      const d = 0.4 + amount * 1.5;
-      af = `aeval='clip(tanh(${d.toFixed(3)}*val),-1,1)':c=stereo`;
+      const approx = (1 + amount * 2.5);
+      af.push(`volume=${approx}dB`);
+      af.push("asoftclip=type=algebraic:threshold=0.88");
     } else if (distortion_mode === "diode") {
-      // 二极管削波：非对称
-      const d = 0.3 + amount;
-      af = `aeval='clip(if(val>0,val*(1+${d.toFixed(3)}),val),-1,1)':c=stereo`;
+      const approx = (1 + amount * 3.5);
+      af.push(`volume=${approx}dB`);
+      af.push("asoftclip=type=cubic:threshold=0.85");
     }
+    af.push("alimiter=limit=0.98:level=disabled");
     return this.runFfmpeg(ctx, idx, ctx._filtered!, out,
       (c) => c.audioFilters(af).audioCodec("pcm_s16le").outputOptions(["-map 0:a", "-map_metadata -1"]),
       "distortion fail");
@@ -145,9 +148,8 @@ export class AeroToneProcessor extends BaseDspProcessor<AeroTonePayload> {
     const depth = Math.max(0.02, Math.min(0.5, chorus_depth_pct / 100));
     const rate = Math.max(0.05, Math.min(5, chorus_rate_hz));
     const af = chorus_mode === "flanger"
-      // flanger: aecho short delay + modulated
-      ? `aecho=0.7:0.8:${(0.002 + depth * 0.005).toFixed(3)}|${(0.005 + depth * 0.01).toFixed(3)}:0.25|0.3`
-      : `aecho=0.6:0.4:${(0.015 + depth * 0.03).toFixed(3)}|${(0.03 + depth * 0.04).toFixed(3)}:${(0.3 + rate * 0.1).toFixed(2)}|${(0.15 + rate * 0.08).toFixed(2)}`;
+      ? [`aecho=0.7:0.8:${(0.002 + depth * 0.005).toFixed(3)}|${(0.005 + depth * 0.01).toFixed(3)}:0.25|0.3`]
+      : [`aecho=0.6:0.4:${(0.015 + depth * 0.03).toFixed(3)}|${(0.03 + depth * 0.04).toFixed(3)}:${(0.3 + rate * 0.1).toFixed(2)}|${(0.15 + rate * 0.08).toFixed(2)}`];
     return this.runFfmpeg(ctx, idx, ctx._distorted!, out,
       (c) => c.audioFilters(af).audioCodec("pcm_s16le").outputOptions(["-map 0:a", "-map_metadata -1"]),
       "chorus fail");
@@ -161,9 +163,33 @@ export class AeroToneProcessor extends BaseDspProcessor<AeroTonePayload> {
     const irPath = ctx._irAsset.path.replace(/'/g, "'\\''");
     const dryWeight = (1 - wet).toFixed(4);
     const wetWeight = wet.toFixed(4);
-    const af = `[0:a]asplit=2[dry][wet];[wet]amovie='${irPath}':s=dv+da,aformat=sample_rates=44100:sample_fmts=s16:channel_layouts=stereo,volume=${wetWeight}[imp];[wet][imp]aconvolve[conv];[dry]volume=${dryWeight}[d2];[d2][conv]amix=duration=first:inputs=2:normalize=0[aout]`;
+    const filters: any[] = [
+      {
+        filter: "amovie",
+        options: `'${irPath}':s=a:0`,
+        outputs: "irraw",
+      },
+      {
+        filter: "atrim",
+        options: "duration=0.5",
+        inputs: "irraw",
+        outputs: "irshort",
+      },
+      {
+        filter: "aformat",
+        options: "sample_rates=44100:sample_fmts=s16:channel_layouts=stereo",
+        inputs: "irshort",
+        outputs: "imp",
+      },
+      {
+        filter: "afir",
+        options: `dry=${dryWeight}:wet=${wetWeight}:gtype=none:maxir=10:minp=1024:maxp=1024`,
+        inputs: ["0:a", "imp"],
+        outputs: "aout",
+      },
+    ];
     return this.runFfmpeg(ctx, idx, ctx._chorus!, out,
-      (c) => c.complexFilter([af], "aout").audioCodec("pcm_s16le").outputOptions(["-map_metadata -1"]),
+      (c) => c.complexFilter(filters, "aout").audioCodec("pcm_s16le").outputOptions(["-map_metadata -1"]),
       "ir convolve fail");
   }
 
@@ -174,24 +200,37 @@ export class AeroToneProcessor extends BaseDspProcessor<AeroTonePayload> {
     if (noise_type === "none" || noise_gain_db <= -59) return this.copy(ctx, ctx._ir!, out, idx, 0, 1);
     const sampleRate = 44100;
     const durationSec = Math.max(0.2, Number(ctx._inputProbe?.format?.duration ?? 1));
-    let noiseGen = "";
+    const noiseFilters: any[] = [];
     if (noise_type === "vinyl_crackle") {
-      noiseGen = `anoisesrc=d=${durationSec}:c=pink:r=${sampleRate}:a=0.004,volume=${noise_gain_db}dB`;
+      noiseFilters.push({ filter: "anoisesrc", options: `d=${durationSec}:c=pink:r=${sampleRate}:a=0.004`, outputs: "nraw" });
+      noiseFilters.push({ filter: "volume", options: `${noise_gain_db}dB`, inputs: "nraw", outputs: "n" });
     } else if (noise_type === "room_tone_300ms") {
-      noiseGen = `anoisesrc=d=${durationSec}:c=brown:r=${sampleRate}:a=0.002,volume=${noise_gain_db}dB`;
+      noiseFilters.push({ filter: "anoisesrc", options: `d=${durationSec}:c=brown:r=${sampleRate}:a=0.002`, outputs: "nraw" });
+      noiseFilters.push({ filter: "volume", options: `${noise_gain_db}dB`, inputs: "nraw", outputs: "n" });
     } else {
-      // tape_hiss
-      noiseGen = `anoisesrc=d=${durationSec}:c=pink:r=${sampleRate}:a=0.0025,highpass=f=4000,volume=${noise_gain_db}dB`;
+      noiseFilters.push({ filter: "anoisesrc", options: `d=${durationSec}:c=pink:r=${sampleRate}:a=0.0025`, outputs: "nraw" });
+      noiseFilters.push({ filter: "highpass", options: `f=4000`, inputs: "nraw", outputs: "nhp" });
+      noiseFilters.push({ filter: "volume", options: `${noise_gain_db}dB`, inputs: "nhp", outputs: "n" });
     }
-    const af = `[0:a]asplit=1[s];[s]anullsrc=r=${sampleRate}:cl=stereo:d=0.1[a0];[a0]${noiseGen}[n];[0:a][n]amix=duration=first:inputs=2:normalize=0[aout]`;
+    noiseFilters.push({
+      filter: "amix",
+      options: "duration=first:inputs=2:normalize=0",
+      inputs: ["0:a", "n"],
+      outputs: "aout",
+    });
     return this.runFfmpeg(ctx, idx, ctx._ir!, out,
-      (c) => c.complexFilter([af], "aout").audioCodec("pcm_s16le").outputOptions(["-map_metadata -1"]),
+      (c) => c.complexFilter(noiseFilters, "aout").audioCodec("pcm_s16le").outputOptions(["-map_metadata -1"]),
       "noise fail");
   }
 
-  private async stepFinal(ctx: AeroToneContext, idx: number): Promise<Record<string, string>> {
+  private async stepFinal(ctx: AeroToneContext, idx: number): Promise<{ outputs: Record<string, string>; absPaths: Record<string, string> }> {
     const formats: string[] = ctx.outputFormats && ctx.outputFormats.length ? (ctx.outputFormats as string[]) : ["wav_16_44k"];
     const outputs: Record<string, string> = {};
+    const absPaths: Record<string, string> = {};
+    const exportRoot = (await this.settings.getEffective()).default_export_dir;
+    const exportRootAbs = exportRoot.startsWith("{")
+      ? path.join(require("os").homedir(), ".airtone-studio", "exports")
+      : exportRoot;
     for (let i = 0; i < formats.length; i++) {
       const fmt = formats[i]!;
       const ext = this.extOfFmt(fmt);
@@ -206,31 +245,28 @@ export class AeroToneProcessor extends BaseDspProcessor<AeroTonePayload> {
       if (fmt.startsWith("mp3")) { codec = "libmp3lame"; extra.push("-q:a 2"); }
       else if (fmt.startsWith("flac")) { codec = "flac"; }
       await this.runFfmpeg(ctx, idx, ctx._noisy!, outPath,
-        (c) => c.audioFilters(lim).audioCodec(codec).outputOptions(["-map 0:a", ...meta, ...extra]),
+        (c) => c.audioFilters([lim]).audioCodec(codec).outputOptions(["-map 0:a", ...meta, ...extra]),
         `final ${fmt} fail`, { silent: true });
-      outputs[fmt] = `/static/${path.basename(outPath)}`;
+      const rel = path.relative(exportRootAbs, outPath).split(path.sep).join("/");
+      outputs[fmt] = `/static/${rel}`;
+      absPaths[fmt] = outPath;
       this.pushProgress(ctx.taskId, idx, Math.round(((i + 1) / formats.length) * 100), STEPS[idx]);
     }
-    return outputs;
+    return { outputs, absPaths };
   }
 
-  private async statsDiff(ctx: AeroToneContext, outputs: Record<string, string>) {
-    const first = Object.values(outputs)[0];
+  private async statsDiff(ctx: AeroToneContext, outputs: Record<string, string>, absPaths: Record<string, string>) {
+    const firstAbs = Object.values(absPaths)[0];
     let md5_output = "";
     let outProbe: any = null;
-    if (first) {
-      const root = (await this.settings.getEffective()).default_export_dir;
-      const rootAbs = root.startsWith("{") ? path.join(require("os").homedir(), ".airtone-studio", "exports") : root;
-      const abs = path.join(rootAbs, path.basename(first));
-      if (fs.existsSync(abs)) {
-        md5_output = crypto.createHash("md5").update(fs.readFileSync(abs)).digest("hex");
-        try {
-          const { stdout } = await execFile(ctx._ffprobe!, [
-            "-v", "quiet", "-print_format", "json", "-show_format", "-show_streams", abs,
-          ], { maxBuffer: 10 * 1024 * 1024 });
-          outProbe = JSON.parse(stdout as string);
-        } catch { outProbe = null; }
-      }
+    if (firstAbs && fs.existsSync(firstAbs)) {
+      md5_output = crypto.createHash("md5").update(fs.readFileSync(firstAbs)).digest("hex");
+      try {
+        const { stdout } = await execFile(ctx._ffprobe!, [
+          "-v", "quiet", "-print_format", "json", "-show_format", "-show_streams", firstAbs,
+        ], { maxBuffer: 10 * 1024 * 1024 });
+        outProbe = JSON.parse(stdout as string);
+      } catch { outProbe = null; }
     }
     const inLufs = probeEstimateLoudness(ctx._inputProbe);
     const outLufs = probeEstimateLoudness(outProbe);

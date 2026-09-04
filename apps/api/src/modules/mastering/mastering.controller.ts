@@ -1,4 +1,4 @@
-import { Body, Controller, Post, UploadedFile, UseInterceptors } from "@nestjs/common";
+import { BadRequestException, Body, Controller, Post, Req } from "@nestjs/common";
 import { MasteringService } from "./mastering.service";
 import type { CreateMasteringBody } from "@airtone/shared";
 
@@ -7,8 +7,11 @@ export class MasteringController {
   constructor(private readonly svc: MasteringService) {}
 
   @Post("upload")
-  async upload(@UploadedFile() file: Express.Multer.File | any) {
-    return this.svc.acceptUpload(file as any);
+  async upload(@Req() req: any) {
+    const part = await req.file?.();
+    if (!part) throw new BadRequestException("missing multipart file");
+    const buf = await part.toBuffer();
+    return this.svc.acceptUpload({ buffer: buf, originalName: part.filename || "upload.bin" });
   }
 
   @Post("create")
