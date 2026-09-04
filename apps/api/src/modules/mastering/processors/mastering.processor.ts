@@ -7,7 +7,9 @@ import * as fs from "fs/promises";
 import * as fsSync from "fs";
 import * as path from "path";
 import * as crypto from "crypto";
-import { execFileSync } from "node:child_process";
+import { execFile as execFileCb } from "node:child_process";
+import { promisify } from "node:util";
+const execFile = promisify(execFileCb);
 import { TaskEntity } from "../../../database/entities/all-entities";
 import { BaseDspProcessor, DspStep, ProcessingContext } from "../../queue/base-dsp.processor";
 import { TaskProgressGateway } from "../../realtime/task-progress.gateway";
@@ -96,10 +98,10 @@ export class MasteringProcessor extends BaseDspProcessor<SmartMasteringPayload> 
   private async stepAnalyze(ctx: MasteringContext, idx: number) {
     this.progressFor(ctx.taskId, idx, 1, 4);
     try {
-      const out = execFileSync(ctx._ffprobe!, [
+      const { stdout } = await execFile(ctx._ffprobe!, [
         "-v", "quiet", "-print_format", "json", "-show_format", "-show_streams", ctx.input,
-      ], { encoding: "utf8", maxBuffer: 10 * 1024 * 1024 });
-      ctx._probe = JSON.parse(out);
+      ], { maxBuffer: 10 * 1024 * 1024 });
+      ctx._probe = JSON.parse(stdout as string);
     } catch (e) {
       ctx._probe = null;
       this.logger.warn(`[${ctx.taskId}] ffprobe failed (${e instanceof Error ? e.message : String(e)}); treat as 1s 44100Hz stereo fallback`);
@@ -151,7 +153,7 @@ export class MasteringProcessor extends BaseDspProcessor<SmartMasteringPayload> 
     if (makeup_gain_db) eq.push(`volume=${makeup_gain_db}dB`);
     const attackMs = Math.max(1, Math.round(20 - 15 * compressor_strength));
     const releaseMs = Math.round(150 + 200 * compressor_strength);
-    const points = `0 -${Math.round(30 - 15 * compressor_strength)}|${Math.round(15)}-${Math.round(25 - 10 * compressor_strength)}|30 -15|50 -6|80 -3`;
+    const points = `0/-${Math.round(30 - 15 * compressor_strength)}|${Math.round(15)}/-${Math.round(25 - 10 * compressor_strength)}|30/-15|50/-6|80/-3`;
     const compand = `compand=attacks=${attackMs / 1000}:decays=${releaseMs / 1000}:points=${points}:soft-knee=6:gain=2`;
     const af = [...eq, compand].join(",");
     return this.runFfmpeg(ctx, idx, ctx._resampled!, out,
@@ -172,7 +174,8 @@ export class MasteringProcessor extends BaseDspProcessor<SmartMasteringPayload> 
       let stderrBuf = "";
       let exited = false;
       const cmd = this.makeCmd(ctx, ctx._compressed!)
-        .outputOptions([`-af loudnorm=I=${I}:TP=${TP}:LRA=${LRA}:print_format=json`, "-f null", "-"])
+        .format("null")
+        .outputOptions([`-af loudnorm=I=${I}:TP=${TP}:LRA=${LRA}:print_format=json`])
         .on("stderr", (line: string) => { stderrBuf += line + "\n"; })
         .on("end", () => {
           if (exited) return;
@@ -188,7 +191,7 @@ export class MasteringProcessor extends BaseDspProcessor<SmartMasteringPayload> 
           exited = true;
           reject(e);
         });
-      (cmd as any).run();
+      cmd.save("/dev/null");
     });
 
     this.progressFor(ctx.taskId, idx, 2, 3);
@@ -252,10 +255,10 @@ export class MasteringProcessor extends BaseDspProcessor<SmartMasteringPayload> 
       const exportDir = await this.settings.getEffective().then(s => s.default_export_dir);
       const abs = path.join(exportDir.startsWith("{") ? path.join(require("os").homedir(), ".airtone-studio", "exports") : exportDir, path.basename(outputs[key]!));
       try {
-        const o = execFileSync(ctx._ffprobe!, [
+        const { stdout } = await execFile(ctx._ffprobe!, [
           "-v", "quiet", "-print_format", "json", "-show_format", "-show_streams", abs,
-        ], { encoding: "utf8", maxBuffer: 10 * 1024 * 1024 });
-        probes.push(JSON.parse(o));
+        ], { maxBuffer: 10 * 1024 * 1024 });
+        probes.push(JSON.parse(stdout as string));
       } catch { /* noop */ }
     }
     let durationSec: number | null = null;
@@ -313,23 +316,27 @@ export class MasteringProcessor extends BaseDspProcessor<SmartMasteringPayload> 
       const [innerStart = 0, innerEnd = 100] = opts.innerRange ?? [0, 100];
       let stderrBuf = "";
       let cmd: FfmpegCommand;
+      let progressTimer: NodeJS.Timeout | null = null;
+      const clearTimer = () => { if (progressTimer !== null) { clearInterval(progressTimer); progressTimer = null; } };
       try {
         cmd = setup(this.makeCmd(ctx, input).on("stderr", (l: string) => { stderrBuf += l.slice(-2000); }));
       } catch (e) {
         return reject(new Error(`${errLabel} setup: ${e instanceof Error ? e.message : String(e)}`));
       }
-      const progressTimer = setInterval(() => {
-        const pct = Math.min(100, Math.max(0, innerStart + ((innerEnd - innerStart) * Math.min(1, (Date.now() - start) / 6000))));
-        this.pushProgress(ctx.taskId, idx, pct, STEPS[idx]);
-      }, 250);
       cmd
+        .on("start", () => {
+          progressTimer = setInterval(() => {
+            const pct = Math.min(100, Math.max(0, innerStart + ((innerEnd - innerStart) * Math.min(1, (Date.now() - start) / 6000))));
+            this.pushProgress(ctx.taskId, idx, pct, STEPS[idx]);
+          }, 250);
+        })
         .on("error", (e: any) => {
-          clearInterval(progressTimer);
+          clearTimer();
           const msg = `${errLabel}: ${e?.message ?? String(e)}\n---- stderr tail ----\n${stderrBuf}`;
           reject(new Error(msg));
         })
         .on("end", () => {
-          clearInterval(progressTimer);
+          clearTimer();
           if (!fsSync.existsSync(outPath) || fsSync.statSync(outPath).size < 44) {
             reject(new Error(`${errLabel}: output ${outPath} missing or too small`));
             return;

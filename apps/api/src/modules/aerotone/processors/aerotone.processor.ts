@@ -7,7 +7,9 @@ import * as fs from "fs";
 import * as fsPromises from "fs/promises";
 import * as path from "path";
 import * as crypto from "crypto";
-import { execFileSync } from "node:child_process";
+import { execFile as execFileCb } from "node:child_process";
+import { promisify } from "node:util";
+const execFile = promisify(execFileCb);
 import { TaskEntity, IrAssetEntity } from "../../../database/entities/all-entities";
 import { BaseDspProcessor, DspStep, ProcessingContext } from "../../queue/base-dsp.processor";
 import { TaskProgressGateway } from "../../realtime/task-progress.gateway";
@@ -67,10 +69,10 @@ export class AeroToneProcessor extends BaseDspProcessor<AeroTonePayload> {
 
       // probe input (for stats diff)
       try {
-        const o = execFileSync(ctx._ffprobe, [
+        const { stdout } = await execFile(ctx._ffprobe, [
           "-v", "quiet", "-print_format", "json", "-show_format", "-show_streams", ctx.input,
-        ], { encoding: "utf8", maxBuffer: 10 * 1024 * 1024 });
-        ctx._inputProbe = JSON.parse(o);
+        ], { maxBuffer: 10 * 1024 * 1024 });
+        ctx._inputProbe = JSON.parse(stdout as string);
       } catch { ctx._inputProbe = null; }
 
       // load IR if requested
@@ -223,10 +225,10 @@ export class AeroToneProcessor extends BaseDspProcessor<AeroTonePayload> {
       if (fs.existsSync(abs)) {
         md5_output = crypto.createHash("md5").update(fs.readFileSync(abs)).digest("hex");
         try {
-          const o = execFileSync(ctx._ffprobe!, [
+          const { stdout } = await execFile(ctx._ffprobe!, [
             "-v", "quiet", "-print_format", "json", "-show_format", "-show_streams", abs,
-          ], { encoding: "utf8", maxBuffer: 10 * 1024 * 1024 });
-          outProbe = JSON.parse(o);
+          ], { maxBuffer: 10 * 1024 * 1024 });
+          outProbe = JSON.parse(stdout as string);
         } catch { outProbe = null; }
       }
     }
@@ -268,24 +270,31 @@ export class AeroToneProcessor extends BaseDspProcessor<AeroTonePayload> {
       const [innerS = 0, innerE = 100] = opts.innerRange ?? [0, 100];
       let stderrTail = "";
       let cmd: FfmpegCommand;
+      let progressTimer: NodeJS.Timeout | null = null;
+      const clearTimer = () => { if (progressTimer !== null) { clearInterval(progressTimer); progressTimer = null; } };
       try { cmd = setup(this.makeCmd(ctx, input).on("stderr", (l: string) => { stderrTail = (stderrTail + l).slice(-2500); })); }
       catch (e) { return reject(new Error(`${errLabel} setup: ${e instanceof Error ? e.message : String(e)}`)); }
-      const t = setInterval(() => {
-        const p = innerS + Math.min(1, (Date.now() - start) / 8000) * (innerE - innerS);
-        this.pushProgress(ctx.taskId, idx, p, STEPS[idx]);
-      }, 250);
-      cmd.on("error", (e: any) => {
-        clearInterval(t);
-        reject(new Error(`${errLabel}: ${e?.message ?? String(e)}\n---- stderr tail ----\n${stderrTail}`));
-      }).on("end", () => {
-        clearInterval(t);
-        if (!fs.existsSync(outPath) || fs.statSync(outPath).size < 44) {
-          reject(new Error(`${errLabel}: output ${outPath} missing or too small`));
-          return;
-        }
-        this.pushProgress(ctx.taskId, idx, innerE, STEPS[idx]);
-        resolve();
-      }).save(outPath);
+      cmd
+        .on("start", () => {
+          progressTimer = setInterval(() => {
+            const p = innerS + Math.min(1, (Date.now() - start) / 8000) * (innerE - innerS);
+            this.pushProgress(ctx.taskId, idx, p, STEPS[idx]);
+          }, 250);
+        })
+        .on("error", (e: any) => {
+          clearTimer();
+          reject(new Error(`${errLabel}: ${e?.message ?? String(e)}\n---- stderr tail ----\n${stderrTail}`));
+        })
+        .on("end", () => {
+          clearTimer();
+          if (!fs.existsSync(outPath) || fs.statSync(outPath).size < 44) {
+            reject(new Error(`${errLabel}: output ${outPath} missing or too small`));
+            return;
+          }
+          this.pushProgress(ctx.taskId, idx, innerE, STEPS[idx]);
+          resolve();
+        })
+        .save(outPath);
     });
   }
 
