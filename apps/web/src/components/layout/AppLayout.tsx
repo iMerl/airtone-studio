@@ -3,19 +3,42 @@ import { NavLink, useLocation } from "react-router-dom";
 import {
   LayoutDashboard, AudioLines, SlidersVertical, AudioWaveform, Music3,
   Settings as SettingsIcon, Zap, Activity, ChevronDown, UserCircle2,
+  Globe2, BadgeCheck, Globe,
 } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const NAV = [
+interface NavChild {
+  to: string;
+  icon: LucideIcon;
+  label_zh: string;
+  label_en: string;
+}
+
+interface NavItem {
+  to?: string;
+  icon: LucideIcon;
+  label_zh: string;
+  label_en: string;
+  group: string;
+  badge?: string;
+  children?: NavChild[];
+}
+
+const NAV: NavItem[] = [
   { to: "/dashboard",            icon: LayoutDashboard,  label_zh: "总览中心",    label_en: "DASHBOARD",        group: "概览" },
-  { to: "/mastering/create",     icon: AudioLines,       label_zh: "智能母带",    label_en: "SMART MASTERING", group: "音频处理", badge: "智能" },
-  { to: "/mastering/tasks",      icon: Activity,        label_zh: "任务列表",    label_en: "TASKS",            group: "音频处理" },
   { to: "/aerotone/create",      icon: AudioWaveform,        label_zh: "物理音色",    label_en: "AEROTONE",       group: "音频处理", badge: "6 DSP 链" },
+  { to: "/mastering/create",     icon: AudioLines,       label_zh: "智能母带",    label_en: "SMART MASTERING", group: "音频处理", badge: "智能" },
   { to: "/stem/create",          icon: Music3,              label_zh: "音乐分轨",    label_en: "STEM SEPARATION", group: "音频处理", badge: "Demucs" },
+  { to: "/mastering/tasks",      icon: Activity,        label_zh: "任务列表",    label_en: "TASKS",            group: "音频处理" },
+  { icon: Globe2, label_zh: "音乐发行", label_en: "DISTRIBUTION", group: "音乐发行", children: [
+    { to: "/distribution/isrc",    icon: BadgeCheck, label_zh: "申请ISRC",  label_en: "APPLY ISRC" },
+    { to: "/distribution/release", icon: Globe,      label_zh: "全球发行",  label_en: "GLOBAL RELEASE" },
+  ] },
   { to: "/settings",             icon: SettingsIcon,    label_zh: "偏好设置",    label_en: "SETTINGS",         group: "系统" },
 ];
 
-const GROUP_ORDER = ["概览", "音频处理", "系统"];
+const GROUP_ORDER = ["概览", "音频处理", "音乐发行", "系统"];
 
 export function AppLayout({ children }: { children: React.ReactNode }): React.ReactElement {
   const [userOpen, setUserOpen] = useState(false);
@@ -46,8 +69,10 @@ export function AppLayout({ children }: { children: React.ReactNode }): React.Re
             <div key={g}>
               <div className="mb-2 px-3 font-mono text-[10px] uppercase tracking-[0.22em]" style={{ color: "var(--fg-muted)" }}>{g}</div>
               <div className="space-y-1">
-                {grouped[g]!.map(n => (
-                  <NavLink key={n.to} to={n.to} className={({ isActive }) => cn("sidenav-item", isActive || loc.pathname.startsWith(n.to + "/") ? "active" : "")}>
+                {grouped[g]!.map(n => n.children ? (
+                  <ExpandableNavItem key={n.label_en} item={n} currentPath={loc.pathname} />
+                ) : (
+                  <NavLink key={n.to} to={n.to!} className={({ isActive }) => cn("sidenav-item", isActive || loc.pathname.startsWith(n.to! + "/") ? "active" : "")}>
                     <n.icon size={16} className="shrink-0" />
                     <span className="flex-1 truncate">{n.label_zh}</span>
                     {n.badge && <span className={cn("chip", n.label_zh === "物理音色" ? "chip-accent" : "")}>{n.badge}</span>}
@@ -92,9 +117,9 @@ export function AppLayout({ children }: { children: React.ReactNode }): React.Re
         <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center gap-4 border-b px-6 backdrop-blur" style={{ borderColor: "var(--border-primary)", backgroundColor: "rgba(11,11,13,0.72)" }}>
           <div className="flex min-w-0 flex-1 flex-col">
             <span className="font-mono text-[10px] uppercase tracking-[0.22em]" style={{ color: "var(--fg-muted)" }}>
-              {NAV.find(n => loc.pathname.startsWith(n.to.replace(/\/[^/]*$/, "")) || n.to === "/" + loc.pathname.split("/")[1])?.label_en ?? "WORKSPACE"}
+              {NAV.find(n => (n.to != null && loc.pathname.startsWith(n.to.replace(/\/[^/]*$/, ""))) || n.to === "/" + loc.pathname.split("/")[1])?.label_en ?? "WORKSPACE"}
             </span>
-            <span className="text-sm" style={{ color: "var(--fg-secondary)" }}>{NAV.find(n => loc.pathname.startsWith(n.to))?.label_zh ?? "—"}</span>
+            <span className="text-sm" style={{ color: "var(--fg-secondary)" }}>{NAV.find(n => n.to != null && loc.pathname.startsWith(n.to))?.label_zh ?? "—"}</span>
           </div>
           <div className="flex items-center gap-2">
             <div className="chip">数据 / Data</div>
@@ -103,6 +128,31 @@ export function AppLayout({ children }: { children: React.ReactNode }): React.Re
         </header>
         <div className="flex-1 min-h-0 overflow-y-auto">{children}</div>
       </main>
+    </div>
+  );
+}
+
+function ExpandableNavItem({ item, currentPath }: { item: NavItem; currentPath: string }): React.ReactElement {
+  const childActive = item.children?.some(c => currentPath === c.to || currentPath.startsWith(c.to + "/")) ?? false;
+  const [open, setOpen] = useState(childActive);
+
+  return (
+    <div>
+      <button onClick={() => setOpen(v => !v)} className={cn("sidenav-item", childActive && "active")}>
+        <item.icon size={16} className="shrink-0" />
+        <span className="flex-1 truncate">{item.label_zh}</span>
+        <ChevronDown size={14} style={{ color: "var(--fg-muted)" }} className={cn("transition-transform", open && "rotate-180")} />
+      </button>
+      {open && (
+        <div className="mt-1 space-y-1 pl-3">
+          {item.children?.map(c => (
+            <NavLink key={c.to} to={c.to} className={({ isActive }) => cn("sidenav-item", isActive && "active")}>
+              <c.icon size={16} className="shrink-0" />
+              <span className="flex-1 truncate">{c.label_zh}</span>
+            </NavLink>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

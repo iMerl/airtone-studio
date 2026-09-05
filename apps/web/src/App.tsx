@@ -12,6 +12,8 @@ import { MasteringListPage } from "./pages/Mastering/List/index.js";
 import { TaskDetailPage } from "./pages/Tasks/Detail/index.js";
 import { SettingsPage } from "./pages/Settings/index.js";
 import { NotFoundPage } from "./pages/NotFound/index.js";
+import { IsrcPage } from "./pages/Distribution/Isrc/index.js";
+import { ReleasePage } from "./pages/Distribution/Release/index.js";
 
 export default function App(): React.ReactElement {
   return (
@@ -29,6 +31,8 @@ export default function App(): React.ReactElement {
                 <Route path="/aerotone/create" element={<MasteringCreatePage aerotone />} />
                 <Route path="/stem/create" element={<StemCreatePage />} />
                 <Route path="/tasks/:taskId" element={<TaskDetailPage module={null as any} />} />
+                <Route path="/distribution/isrc" element={<IsrcPage />} />
+                <Route path="/distribution/release" element={<ReleasePage />} />
                 <Route path="/settings" element={<SettingsPage />} />
                 <Route path="*" element={<NotFoundPage />} />
               </Routes>
