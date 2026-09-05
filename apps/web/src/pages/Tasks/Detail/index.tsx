@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { AudioLines, Download, AlertTriangle, CheckCircle2, Clock3, ArrowLeft } from "lucide-react";
+import { AudioLines, Download, AlertTriangle, CheckCircle2, XCircle, Clock3, ArrowLeft } from "lucide-react";
 import { useApiKey } from "@/contexts/ApiKeyContext";
 import { useTaskRealtime } from "@/hooks/useTaskRealtime";
 import { fmtDate, fmtBytes } from "@/lib/utils";
@@ -14,6 +14,126 @@ const STATUS_STYLES: Record<string, { fg: string; bg: string; border: string }> 
   queued:     { fg: "var(--info)",    bg: "rgba(59,130,246,.1)",   border: "var(--info)" },
   failed:     { fg: "var(--error)",   bg: "rgba(239,68,68,.1)",    border: "var(--error)" },
 };
+
+const PLATFORM_NAMES: Record<string, string> = {
+  spotify: "Spotify",
+  apple: "Apple Music",
+  youtube: "YouTube",
+  tiktok: "短视频",
+  broadcast: "广播电视",
+  podcast: "播客",
+  custom: "自定义",
+};
+
+type ReportRecord = Record<string, unknown>;
+
+interface LoudnessPlatform {
+  platform: string;
+  integrated_lufs: number | null;
+  lra: number | null;
+  true_peak_db: number | null;
+  passed: boolean;
+}
+
+function fmtDb(v: unknown, digits = 1): string {
+  if (typeof v !== "number" || !Number.isFinite(v)) return "—";
+  return v.toFixed(digits);
+}
+
+function Meta({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex items-center justify-between font-mono text-[10px] uppercase tracking-widest">
+      <span style={{ color: "var(--fg-muted)" }}>{label}</span>
+      <span style={{ color: "var(--fg-secondary)" }}>{value}</span>
+    </div>
+  );
+}
+
+function Metric({ value, unit, label }: { value: string; unit: string; label: string }) {
+  return (
+    <div className="rounded-md border px-3 py-2.5" style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-secondary)" }}>
+      <div className="font-mono text-[9px] uppercase tracking-widest mb-1" style={{ color: "var(--fg-muted)" }}>{label}</div>
+      <div className="text-xl font-light leading-none" style={{ color: "var(--fg-primary)" }}>{value}</div>
+      <div className="font-mono text-[9px] mt-1" style={{ color: "var(--fg-muted)" }}>{unit}</div>
+    </div>
+  );
+}
+
+function PlatformRow({ p }: { p: LoudnessPlatform }) {
+  const name = PLATFORM_NAMES[p.platform] ?? p.platform;
+  return (
+    <div className="flex items-center justify-between rounded-md border px-3 py-2"
+      style={{ borderColor: p.passed ? "rgba(16,185,129,.25)" : "var(--border-primary)", backgroundColor: "var(--bg-secondary)" }}>
+      <div className="flex items-center gap-2">
+        {p.passed
+          ? <CheckCircle2 size={14} style={{ color: "var(--success)" }} />
+          : <XCircle size={14} style={{ color: "var(--error)" }} />}
+        <span className="text-sm" style={{ color: "var(--fg-primary)" }}>{name}</span>
+      </div>
+      <div className="flex items-center gap-3 font-mono text-[11px]">
+        <span style={{ color: "var(--fg-secondary)" }}>{fmtDb(p.integrated_lufs)} LUFS</span>
+        <span style={{ color: p.passed ? "var(--success)" : "var(--error)" }}>{p.passed ? "PASS" : "FAIL"}</span>
+      </div>
+    </div>
+  );
+}
+
+function LoudnessPanel({ report }: { report: ReportRecord }) {
+  const perPlatform = (Array.isArray(report.per_platform) ? report.per_platform : []) as LoudnessPlatform[];
+  const passedCount = perPlatform.filter(p => p.passed).length;
+  return (
+    <div className="space-y-4">
+      <div className="grid grid-cols-3 gap-2">
+        <Metric value={fmtDb(report.integrated_lufs)} unit="LUFS" label="Integrated" />
+        <Metric value={fmtDb(report.true_peak_db)} unit="dBTP" label="True Peak" />
+        <Metric value={fmtDb(report.lra_lu)} unit="LU" label="LRA" />
+      </div>
+      <div>
+        <div className="flex items-center justify-between mb-2">
+          <span className="font-mono text-[10px] uppercase tracking-widest" style={{ color: "var(--fg-muted)" }}>平台达标 · {passedCount}/{perPlatform.length}</span>
+        </div>
+        <div className="space-y-1.5">
+          {perPlatform.map(p => <PlatformRow key={p.platform} p={p} />)}
+        </div>
+      </div>
+      <div className="space-y-1 border-t pt-3" style={{ borderColor: "var(--border-primary)" }}>
+        <Meta label="引擎" value={String(report.engine ?? "—")} />
+        <Meta label="耗时" value={typeof report.processing_wall_ms === "number" ? `${report.processing_wall_ms} ms` : "—"} />
+        {typeof report.md5_output === "string" && report.md5_output && <Meta label="MD5" value={report.md5_output.slice(0, 12)} />}
+      </div>
+    </div>
+  );
+}
+
+function StatsDiffPanel({ report }: { report: ReportRecord }) {
+  const rows = [
+    { label: "LUFS", inVal: report.input_lufs, outVal: report.output_lufs },
+    { label: "RMS", inVal: report.input_rms_db, outVal: report.output_rms_db },
+    { label: "Crest", inVal: report.input_crest_db, outVal: report.output_crest_db },
+  ];
+  return (
+    <div className="space-y-4">
+      <div className="overflow-hidden rounded-md border" style={{ borderColor: "var(--border-primary)" }}>
+        <div className="grid grid-cols-3 text-center font-mono text-[10px] uppercase tracking-widest py-1.5" style={{ backgroundColor: "var(--bg-tertiary)", color: "var(--fg-muted)" }}>
+          <span>指标</span><span>输入</span><span>输出</span>
+        </div>
+        {rows.map(r => (
+          <div key={r.label} className="grid grid-cols-3 text-center py-2 font-mono text-[11px]" style={{ borderTop: "1px solid var(--border-primary)", color: "var(--fg-secondary)" }}>
+            <span style={{ color: "var(--fg-muted)" }}>{r.label}</span>
+            <span>{fmtDb(r.inVal)}</span>
+            <span style={{ color: "var(--accent)" }}>{fmtDb(r.outVal)}</span>
+          </div>
+        ))}
+      </div>
+      {report.ir_used_name && <Meta label="IR 脉冲" value={String(report.ir_used_name)} />}
+      <div className="space-y-1 border-t pt-3" style={{ borderColor: "var(--border-primary)" }}>
+        <Meta label="引擎" value={String(report.engine ?? "—")} />
+        <Meta label="耗时" value={typeof report.processing_wall_ms === "number" ? `${report.processing_wall_ms} ms` : "—"} />
+        {typeof report.md5_output === "string" && report.md5_output && <Meta label="MD5" value={report.md5_output.slice(0, 12)} />}
+      </div>
+    </div>
+  );
+}
 
 export function TaskDetailPage({ module: _module }: { module: string | null }): React.ReactElement {
   const { taskId } = useParams<{ taskId: string }>();
@@ -117,10 +237,16 @@ export function TaskDetailPage({ module: _module }: { module: string | null }): 
           {!task?.reports || Object.keys(task.reports).length === 0 ? (
             <div className="text-xs" style={{ color: "var(--fg-muted)" }}>暂无报告。</div>
           ) : (
-            <pre className="rounded-md border p-3 font-mono text-[11px] overflow-x-auto"
-              style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-secondary)", color: "var(--fg-secondary)", maxHeight: 360 }}>
+            <div className="space-y-4">
+              {task.reports.loudness ? <LoudnessPanel report={task.reports.loudness as ReportRecord} /> : null}
+              {task.reports.stats_diff ? <StatsDiffPanel report={task.reports.stats_diff as ReportRecord} /> : null}
+              {!task.reports.loudness && !task.reports.stats_diff ? (
+                <pre className="rounded-md border p-3 font-mono text-[11px] overflow-x-auto"
+                  style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-secondary)", color: "var(--fg-secondary)", maxHeight: 360 }}>
 {JSON.stringify(task.reports, null, 2)}
-            </pre>
+                </pre>
+              ) : null}
+            </div>
           )}
           {task?.error_code && (
             <div className="rounded-md border p-3 text-xs" style={{ borderColor: "var(--error)", backgroundColor: "rgba(239,68,68,0.08)", color: "var(--error)" }}>
