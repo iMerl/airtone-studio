@@ -17,6 +17,8 @@ import { SettingsService } from "../../settings/settings.service";
 import type { AeroTonePayload } from "@airtone/shared";
 import ffmpegMaker = require("fluent-ffmpeg");
 import type { FfmpegCommand } from "fluent-ffmpeg";
+import { readWav, writeWav } from "../../../dsp/wav";
+import { applyAeroToneChain } from "../../../dsp/aerotone-chain";
 
 const STEPS: DspStep[] = [
   { key: "filter",  label: "HP/LP 高低通滤波", progressStart: 0,  progressEnd: 15 },
