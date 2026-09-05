@@ -32,15 +32,24 @@ export type AeroTonePayload = z.infer<typeof AEROTONE_PAYLOAD_SCHEMA>;
 
 // 每个预设的差异化参数（未列出的字段沿用 AEROTONE_PAYLOAD_SCHEMA 默认值）。
 // IR 卷积不默认开启：所有预设 ir_asset_id=null / ir_mix=0，由用户在前端手动选择 IR 后才生效。
+// 每个预设至少在一个 DSP 维度上可感知差异，避免「切换后听感无变化」。
 export const AEROTONE_PRESET_OVERRIDES: Record<AeroTonePreset, Partial<AeroTonePayload>> = {
-  default_clarity:  { ir_asset_id: null, ir_mix: 0, distortion_mode: "none", distortion_amount: 0, chorus_mode: "none", noise_type: "none" },
-  warm_retro:      { ir_asset_id: null, ir_mix: 0, distortion_mode: "tape", distortion_amount: 25, chorus_mode: "chorus", chorus_rate_hz: 0.6, chorus_depth_pct: 25, noise_type: "tape_hiss", noise_gain_db: -38, lp_hz: 14000 },
-  modern_mid:      { ir_asset_id: null, ir_mix: 0, distortion_mode: "tube", distortion_amount: 10, chorus_mode: "none", noise_type: "none" },
-  bass_focus:      { ir_asset_id: null, ir_mix: 0, distortion_mode: "none", distortion_amount: 0, chorus_mode: "none", noise_type: "none", hp_hz: 40, lp_hz: 12000 },
-  vocal_lucidity:  { ir_asset_id: null, ir_mix: 0, distortion_mode: "none", distortion_amount: 0, chorus_mode: "none", noise_type: "none", hp_hz: 80 },
-  broadcast_smart: { ir_asset_id: null, ir_mix: 0, distortion_mode: "none", distortion_amount: 0, chorus_mode: "none", noise_type: "none" },
-  podcast_pro:     { ir_asset_id: null, ir_mix: 0, distortion_mode: "none", distortion_amount: 0, chorus_mode: "none", noise_type: "none", lp_hz: 16000 },
-  soft_air:        { ir_asset_id: null, ir_mix: 0, distortion_mode: "none", distortion_amount: 0, chorus_mode: "chorus", chorus_rate_hz: 0.4, chorus_depth_pct: 15, noise_type: "none" },
+  // 干净基准：无失真 / 无合唱 / 无噪声，仅常规 HP/LP
+  default_clarity:  { distortion_mode: "none", distortion_amount: 0, chorus_mode: "none", noise_type: "none", hp_hz: 60, lp_hz: 18000 },
+  // 复古磁带：强失真 + 合唱 + 磁带嘶声，高频收窄营造年代感
+  warm_retro:      { distortion_mode: "tape", distortion_amount: 32, chorus_mode: "chorus", chorus_rate_hz: 0.65, chorus_depth_pct: 30, noise_type: "tape_hiss", noise_gain_db: -34, hp_hz: 40, lp_hz: 14000 },
+  // 现代中频：胆管偶次谐波，中频温暖、高频稍收
+  modern_mid:      { distortion_mode: "tube", distortion_amount: 18, chorus_mode: "none", noise_type: "none", hp_hz: 90, lp_hz: 16000 },
+  // 低频重击：二极管削波 + 低通收窄，突出底鼓 / 贝斯
+  bass_focus:      { distortion_mode: "diode", distortion_amount: 24, chorus_mode: "none", noise_type: "none", hp_hz: 35, lp_hz: 11000 },
+  // 人声透澈：干净，但更高 HP 去除低频隆隆，保留高频清晰度
+  vocal_lucidity:  { distortion_mode: "none", distortion_amount: 0, chorus_mode: "none", noise_type: "none", hp_hz: 110, lp_hz: 18000 },
+  // 广电标准：轻微胆管温暖 + 室内底噪模拟广播氛围 + 更严峰值限制
+  broadcast_smart: { distortion_mode: "tube", distortion_amount: 10, chorus_mode: "none", noise_type: "room_tone_300ms", noise_gain_db: -50, hp_hz: 55, lp_hz: 15000, alimiter_ceiling_db: -1.0, alimiter_release_ms: 200 },
+  // 播客专业：轻磁带温暖，人声频段聚焦
+  podcast_pro:     { distortion_mode: "tape", distortion_amount: 8, chorus_mode: "none", noise_type: "none", hp_hz: 90, lp_hz: 15000 },
+  // 柔和空气：极轻 chorus + 全频保留，营造空气感
+  soft_air:        { distortion_mode: "none", distortion_amount: 0, chorus_mode: "chorus", chorus_rate_hz: 0.4, chorus_depth_pct: 16, noise_type: "none", hp_hz: 60, lp_hz: 20000 },
 };
 
 export function buildAeroTonePayload(preset: AeroTonePreset): AeroTonePayload {

@@ -30,15 +30,15 @@ function buildEqFilters(p: SmartMasteringPayload, sampleRate: number): Biquad[] 
   const addPeak = (f: number, q: number, g: number) => { if (g !== 0) filters.push(new Biquad("peaking", sampleRate, f, q, g)); };
   const preset = p.preset ?? "default";
   switch (preset) {
-    case "pop_bright": addPeak(3000, 1, 2); addPeak(10000, 0.8, 3); break;
-    case "hiphop_punch": addPeak(80, 1, 3); addPeak(120, 1.2, 2); addPeak(3500, 1, 1); break;
-    case "warm_vintage": filters.push(new Biquad("lowpass", sampleRate, 14000, 0.707)); addPeak(150, 1.2, 2); addPeak(2000, 1, -1); break;
-    case "vocal_focus": filters.push(new Biquad("highpass", sampleRate, 80, 0.707)); addPeak(2500, 2, 3); addPeak(5000, 1, 1.5); break;
-    case "punch_drums": addPeak(60, 1, 4); addPeak(180, 1, 2); addPeak(5000, 0.8, 1); break;
-    case "cinematic_huge": addPeak(40, 0.8, 3); addPeak(1000, 1, -1); addPeak(8000, 0.6, 2); break;
-    case "classical_balance": filters.push(new Biquad("highpass", sampleRate, 30, 0.707)); addPeak(2000, 1, 0.5); break;
+    case "pop_bright": addPeak(2800, 1.2, 3.5); addPeak(6500, 1, 2.5); addPeak(12000, 0.7, 4); break;
+    case "hiphop_punch": addPeak(60, 0.8, 4); addPeak(120, 0.9, 3); addPeak(3000, 1.2, -2); addPeak(9000, 0.8, 1.5); break;
+    case "warm_vintage": filters.push(new Biquad("lowpass", sampleRate, 12000, 0.707)); addPeak(120, 1, 3); addPeak(300, 1, 2); addPeak(2500, 1.2, -2.5); break;
+    case "vocal_focus": filters.push(new Biquad("highpass", sampleRate, 90, 0.707)); addPeak(200, 1, -2); addPeak(2500, 1.5, 4); addPeak(5000, 1.2, 3); addPeak(9000, 0.9, 1.5); break;
+    case "punch_drums": addPeak(55, 0.8, 5); addPeak(150, 0.9, 3.5); addPeak(3500, 1.2, -2); addPeak(8000, 0.9, 2); break;
+    case "cinematic_huge": addPeak(35, 0.7, 4); addPeak(110, 0.9, 3); addPeak(1000, 1.2, -2.5); addPeak(7000, 0.7, 2.5); break;
+    case "classical_balance": filters.push(new Biquad("highpass", sampleRate, 28, 0.707)); addPeak(80, 0.9, 1.5); addPeak(2000, 1, 1); addPeak(9000, 0.8, 1); break;
     case "default":
-    default: addPeak(120, 1.2, 1); addPeak(2500, 1, 0.5); addPeak(9000, 0.8, 1);
+    default: addPeak(110, 1, 1.5); addPeak(2500, 1, 1); addPeak(9500, 0.8, 1.5);
   }
   if (p.eq_low_shelf_db) filters.push(new Biquad("lowshelf", sampleRate, 200, 0.5, p.eq_low_shelf_db));
   if (p.eq_mid_peak_db) addPeak(2000, 1.5, p.eq_mid_peak_db);

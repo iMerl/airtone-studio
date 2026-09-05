@@ -34,6 +34,24 @@ export const SMART_MASTERING_PAYLOAD_SCHEMA = z.object({
 
 export type SmartMasteringPayload = z.infer<typeof SMART_MASTERING_PAYLOAD_SCHEMA>;
 
+// 每个母带预设绑定的前端可见参数（air / dynamics / makeup / EQ / deesser），
+// 让「预设切换」在高级参数面板上有直观反馈，并让不同预设的听感差异更明显。
+export const MASTERING_PRESET_OVERRIDES: Record<MasteringPreset, Partial<SmartMasteringPayload>> = {
+  default:            { air_db: 1.5, dynamic_amount: 50, makeup_gain_db: 1.5, eq_low_shelf_db: 0.0, eq_mid_peak_db: 0.0, eq_high_shelf_db: 0.5, enable_deesser: true },
+  pop_bright:         { air_db: 3.0, dynamic_amount: 55, makeup_gain_db: 2.0, eq_low_shelf_db: 0.0, eq_mid_peak_db: 1.0, eq_high_shelf_db: 3.0, enable_deesser: true },
+  hiphop_punch:       { air_db: 1.0, dynamic_amount: 65, makeup_gain_db: 2.5, eq_low_shelf_db: 3.0, eq_mid_peak_db: -0.5, eq_high_shelf_db: 0.5, enable_deesser: false },
+  warm_vintage:       { air_db: 0.5, dynamic_amount: 45, makeup_gain_db: 2.0, eq_low_shelf_db: 1.5, eq_mid_peak_db: -1.5, eq_high_shelf_db: -1.0, enable_deesser: true },
+  vocal_focus:        { air_db: 2.5, dynamic_amount: 50, makeup_gain_db: 2.0, eq_low_shelf_db: -1.5, eq_mid_peak_db: 3.0, eq_high_shelf_db: 1.5, enable_deesser: true },
+  punch_drums:        { air_db: 0.5, dynamic_amount: 70, makeup_gain_db: 2.0, eq_low_shelf_db: 4.0, eq_mid_peak_db: 0.0, eq_high_shelf_db: 1.0, enable_deesser: false },
+  cinematic_huge:     { air_db: 1.5, dynamic_amount: 60, makeup_gain_db: 2.5, eq_low_shelf_db: 3.5, eq_mid_peak_db: -1.0, eq_high_shelf_db: 1.5, enable_deesser: true },
+  classical_balance:  { air_db: 1.0, dynamic_amount: 35, makeup_gain_db: 1.0, eq_low_shelf_db: 0.5, eq_mid_peak_db: 0.5, eq_high_shelf_db: 0.5, enable_deesser: true },
+};
+
+// 生成某个预设的完整 payload（含 preset 专属参数；target_lufs / ceiling_db 由目标平台决定，需调用方覆盖）。
+export function buildMasteringPayload(preset: MasteringPreset, overrides?: Partial<SmartMasteringPayload>): SmartMasteringPayload {
+  return SMART_MASTERING_PAYLOAD_SCHEMA.parse({ preset, ...(MASTERING_PRESET_OVERRIDES[preset] ?? {}), ...(overrides ?? {}) });
+}
+
 export const EXPORT_FORMAT_SCHEMA = z.enum([
   "mp3_320", "mp3_V0", "aac_256",
   "wav_16_44k", "wav_24_48k", "wav_24_96k",

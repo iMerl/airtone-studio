@@ -15,8 +15,8 @@ import { ACTIVATION_ROUTE } from "@/constants/license";
 import {
   SMART_MASTERING_PAYLOAD_SCHEMA, AEROTONE_PAYLOAD_SCHEMA, MASTERING_PLATFORM_TARGETS,
   CREATE_MASTERING_BODY_SCHEMA, CREATE_AEROTONE_BODY_SCHEMA, buildAeroTonePayload,
-  MASTERING_PRESET_LIST, AEROTONE_PRESET_LIST,
-  type SmartMasteringPayload, type AeroTonePayload, type AeroTonePreset, type MasteringPlatformKey,
+  buildMasteringPayload, MASTERING_PRESET_LIST, AEROTONE_PRESET_LIST,
+  type SmartMasteringPayload, type AeroTonePayload, type AeroTonePreset, type MasteringPreset, type MasteringPlatformKey,
 } from "@airtone/shared";
 
 const MASTERING_PRESETS: PresetKind[] = [
@@ -66,19 +66,12 @@ export function MasteringCreatePage({ aerotone = false }: { aerotone?: boolean }
   const platformTarget = useMemo(() =>
     MASTERING_PLATFORM_TARGETS.find(t => t.key === platform) ?? MASTERING_PLATFORM_TARGETS[0], [platform]);
 
-  const masteringPayload: SmartMasteringPayload = useMemo(() => {
-    const raw = {
-      preset: (MASTERING_PRESET_LIST as readonly string[]).includes(presetKey)
-        ? (presetKey as SmartMasteringPayload["preset"])
-        : "default",
-      target_lufs: platformTarget.target_lufs,
-      ceiling_db: platformTarget.ceiling,
-    };
-    const r = SMART_MASTERING_PAYLOAD_SCHEMA.safeParse(raw);
-    return r.success ? r.data : SMART_MASTERING_PAYLOAD_SCHEMA.parse({});
-  }, [presetKey, platformTarget]);
-
-  const [mPayload, setMPayload] = useState<SmartMasteringPayload>(masteringPayload);
+  const [mPayload, setMPayload] = useState<SmartMasteringPayload>(() => {
+    const preset: MasteringPreset = (MASTERING_PRESET_LIST as readonly string[]).includes(presetKey)
+      ? (presetKey as MasteringPreset)
+      : "default";
+    return buildMasteringPayload(preset, { target_lufs: platformTarget.target_lufs, ceiling_db: platformTarget.ceiling });
+  });
   const aeroDefaults = useMemo<AeroTonePayload>(() => {
     const presetKeySanitized: AeroTonePreset = (AEROTONE_PRESET_LIST as readonly string[]).includes(presetKey)
       ? (presetKey as AeroTonePreset)
@@ -97,7 +90,7 @@ export function MasteringCreatePage({ aerotone = false }: { aerotone?: boolean }
     setFile(null);
     setUploadKey(null);
     if (aerotone) setAPayload(buildAeroTonePayload("default_clarity"));
-    else setMPayload(SMART_MASTERING_PAYLOAD_SCHEMA.parse({}));
+    else setMPayload(buildMasteringPayload("default", { target_lufs: -14, ceiling_db: -1 }));
   }, [aerotone]);
 
   React.useEffect(() => {
@@ -105,15 +98,14 @@ export function MasteringCreatePage({ aerotone = false }: { aerotone?: boolean }
       setAPayload(aeroDefaults);
       return;
     }
-    const raw = {
-      preset: (MASTERING_PRESET_LIST as readonly string[]).includes(presetKey)
-        ? (presetKey as SmartMasteringPayload["preset"])
-        : "default",
+    const preset: MasteringPreset = (MASTERING_PRESET_LIST as readonly string[]).includes(presetKey)
+      ? (presetKey as MasteringPreset)
+      : "default";
+    setMPayload(prev => buildMasteringPayload(preset, {
       target_lufs: platformTarget.target_lufs,
       ceiling_db: platformTarget.ceiling,
-    };
-    const r = SMART_MASTERING_PAYLOAD_SCHEMA.safeParse(raw);
-    setMPayload(prev => r.success ? SMART_MASTERING_PAYLOAD_SCHEMA.parse({ ...prev, ...r.data }) : SMART_MASTERING_PAYLOAD_SCHEMA.parse({}));
+      enable_sheet_music: prev.enable_sheet_music ?? false,
+    }));
   }, [presetKey, platformTarget, aerotone, aeroDefaults]);
 
   const onAccepted = async (files: File[]) => {
