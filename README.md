@@ -24,7 +24,8 @@ AirTone Studio 是面向 AIGC 创作者的单机/内网音频处理平台，提�
 | **类型共享** | Zod DTO · `@airtone/shared` |
 | **任务调度** | BullMQ（`memory` 模式 · ioredis-mock polyfill） |
 | **持久化** | SQLite · TypeORM |
-| **DSP 引擎** | FFmpeg（fluent-ffmpeg） |
+| **DSP 引擎** | 纯 TS DSP（EQ/压缩/限幅/EBU R128）+ FFmpeg（编码/重采样兜底） |
+| **音乐分轨** | Demucs（ONNX · `onnxruntime-node` · fp32 本地推理） |
 | **实时通信** | WebSocket（Socket.IO） |
 | **构建编排** | Turborepo · pnpm workspaces |
 | **桌面分发** | `@yao-pkg/pkg` 单二进制打包 |
@@ -84,11 +85,25 @@ cp apps/api/.env.example apps/api/.env
 | `BULLMQ_MODE` | 队列模式：`memory` / `redis` | `memory` |
 | `AIRTONE_API_KEY` | 内网 API Key（留空=免校验） | — |
 | `FFMPEG_PATH` | FFmpeg 可执行路径（留空=PATH 查找） | — |
+| `DEMUCS_MODEL_PATH` | Demucs 分轨 ONNX 模型路径（分轨模块必需） | `apps/model/htdemucs.onnx` |
+
+#### 下载分轨模型（仅「音乐分轨」模块需要）
+
+分轨模块基于 Meta 的 HT-Demucs（fp32，约 302MB），需先下载到 `apps/model/`：
+
+```bash
+mkdir -p apps/model
+curl -L -o apps/model/htdemucs.onnx \
+  https://huggingface.co/StemSplitio/htdemucs-onnx/resolve/main/htdemucs.onnx
+```
+
+`apps/model/` 已被 `.gitignore` 忽略，克隆后需按上命令重新下载。首次分轨会加载模型（约数秒），后续任务复用内存缓存。
+
+> 注意：模型是运行时资源，不随代码提交；打包分发时需作为资源文件一并携带。
 
 ### 3. 启动开发环境
 
 **全栈并行开发**：
-
 ```bash
 pnpm dev
 ```
@@ -124,6 +139,14 @@ pnpm dev:web
 AeroTone 专有 DSP 算法链路，独立队列处理。
 
 - 模块：[apps/api/src/modules/aerotone](apps/api/src/modules/aerotone)
+
+### Stem Separation — 音乐分轨
+
+基于 Meta HT-Demucs（ONNX · fp32）的本地分轨：将混音歌曲分离为鼓组 / 贝斯 / 其他乐器 / 人声四条独立 WAV。推理走 `onnxruntime-node`（纯 Node，零 Python 运行时），模型需预先下载（见上文「下载分轨模型」）。
+
+- 模块：[apps/api/src/modules/stem](apps/api/src/modules/stem)
+- 推理：[demucs.ts](apps/api/src/dsp/demucs.ts)
+- 接口：`POST /api/stem/upload` · `POST /api/stem/create`
 
 ### Diagnostics — 诊断自检
 

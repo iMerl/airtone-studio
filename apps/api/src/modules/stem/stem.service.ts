@@ -1,0 +1,61 @@
+import { Injectable, Logger } from "@nestjs/common";
+import { InjectRepository } from "@nestjs/typeorm";
+import { InjectQueue } from "@nestjs/bullmq";
+import { Queue } from "bullmq";
+import { Repository } from "typeorm";
+import * as fs from "fs/promises";
+import * as path from "path";
+import * as os from "os";
+import { TaskEntity } from "../../database/entities/all-entities";
+import { CREATE_STEM_BODY_SCHEMA, type CreateStemBody } from "@airtone/shared";
+
+@Injectable()
+export class StemService {
+  private readonly logger = new Logger(StemService.name);
+  private uploadDir: string;
+  private exportDir: string;
+
+  constructor(
+    @InjectRepository(TaskEntity) private readonly tasksRepo: Repository<TaskEntity>,
+    @InjectQueue("stem") private readonly queue: Queue,
+  ) {
+    this.uploadDir = (process.env.AIRTONE_UPLOAD_DIR ?? "{HOME}/.airtone-studio/uploads").replace(/\{HOME\}/g, os.homedir());
+    this.exportDir = (process.env.AIRTONE_EXPORT_DIR ?? "{HOME}/.airtone-studio/exports").replace(/\{HOME\}/g, os.homedir());
+  }
+
+  async acceptUpload(file: { buffer?: Buffer; originalName: string; path?: string }): Promise<{ input_object_key: string; size: number }> {
+    await fs.mkdir(this.uploadDir, { recursive: true });
+    const key = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}-${file.originalName}`;
+    const abs = path.join(this.uploadDir, key);
+    if (file.buffer) await fs.writeFile(abs, file.buffer);
+    else if (file.path) await fs.rename(file.path, abs);
+    else throw new Error("No buffer or path");
+    const s = await fs.stat(abs);
+    return { input_object_key: abs, size: s.size };
+  }
+
+  async create(body: CreateStemBody): Promise<{ taskId: string }> {
+    const b = CREATE_STEM_BODY_SCHEMA.parse(body);
+    const out = path.join(this.exportDir, `stem-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
+    await fs.mkdir(out, { recursive: true });
+    const t = await this.tasksRepo.save(this.tasksRepo.create({
+      module: "stem_separation",
+      title: b.title,
+      status: "queued",
+      progress: 0,
+      current_step: "queued",
+      input_object_key: b.input_object_key,
+      output_dir_abs: out,
+      payload_json: b.payload as any,
+    }));
+    await this.queue.add(`task-${t.id}`, {
+      taskId: t.id,
+      module: "stem_separation",
+      input_object_key: b.input_object_key,
+      output_dir_abs: out,
+      payload: b.payload,
+      output_formats: b.output_formats,
+    }, { removeOnComplete: true, removeOnFail: 100 });
+    return { taskId: t.id };
+  }
+}

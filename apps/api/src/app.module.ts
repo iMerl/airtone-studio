@@ -15,6 +15,7 @@ import { RealtimeModule } from "./modules/realtime/realtime.module";
 import { QueueModule } from "./modules/queue/queue.module";
 import { MasteringModule } from "./modules/mastering/mastering.module";
 import { AeroToneModule } from "./modules/aerotone/aerotone.module";
+import { StemModule } from "./modules/stem/stem.module";
 import { TasksModule } from "./modules/tasks/tasks.module";
 import { TemplatesModule } from "./modules/templates/templates.module";
 import { UploadModule } from "./modules/upload/upload.module";
@@ -78,6 +79,7 @@ const bullRootConfig = bullmqMode === "redis"
     RealtimeModule,
     MasteringModule,
     AeroToneModule,
+    StemModule,
     TasksModule,
     TemplatesModule,
     UploadModule,

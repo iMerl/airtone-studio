@@ -11,6 +11,7 @@ const NAV = [
   { to: "/mastering/create",     icon: AudioLines,       label_zh: "智能母带",    label_en: "SMART MASTERING", group: "音频处理", badge: "智能" },
   { to: "/mastering/tasks",      icon: Activity,        label_zh: "任务列表",    label_en: "TASKS",            group: "音频处理" },
   { to: "/aerotone/create",      icon: AudioWaveform,        label_zh: "AeroTone 物理音色", label_en: "AEROTONE",       group: "音频处理", badge: "6 DSP 链" },
+  { to: "/stem/create",          icon: Music3,              label_zh: "音乐分轨",    label_en: "STEM SEPARATION", group: "音频处理", badge: "Demucs" },
   { to: "/settings",             icon: SettingsIcon,    label_zh: "偏好设置",    label_en: "SETTINGS",         group: "系统" },
 ];
 

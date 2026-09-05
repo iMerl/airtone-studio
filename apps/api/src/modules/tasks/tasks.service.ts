@@ -18,7 +18,7 @@ function toRO(t: TaskEntity): TaskRO {
     status: t.status,
     progress: t.progress,
     current_step: t.current_step,
-    duration_sec: t.duration_sec,
+    duration_sec: t.duration_sec != null ? Math.round(t.duration_sec) : null,
     duration_fmt: t.duration_fmt ?? formatDuration(t.duration_sec),
     outputs: t.outputs ?? {},
     reports: t.reports ?? {},

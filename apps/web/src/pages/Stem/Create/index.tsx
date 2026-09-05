@@ -1,0 +1,149 @@
+import React, { useState } from "react";
+import { useNavigate } from "react-router-dom";
+import { motion } from "framer-motion";
+import { Upload, FolderOpen, AudioLines, CheckCircle2, Sparkles, Drum, Music2, Mic2, Layers } from "lucide-react";
+import { DropZone } from "@/components/common/DropZone";
+import { CollapsibleSection } from "@/components/common/CollapsibleSection";
+import { CtaBar } from "@/components/common/CtaBar";
+import { useApiKey } from "@/contexts/ApiKeyContext";
+import { useToast } from "@/components/ui/toast";
+import { CREATE_STEM_BODY_SCHEMA, STEM_NAMES, type StemName } from "@airtone/shared";
+
+const STEM_OPTIONS: { key: StemName; label_en: string; label_zh: string; icon: typeof Drum }[] = [
+  { key: "drums",  label_en: "DRUMS",  label_zh: "鼓组",   icon: Drum },
+  { key: "bass",   label_en: "BASS",   label_zh: "贝斯",   icon: AudioLines },
+  { key: "other",  label_en: "OTHER",  label_zh: "其他乐器", icon: Music2 },
+  { key: "vocals", label_en: "VOCALS", label_zh: "人声",   icon: Mic2 },
+];
+
+export function StemCreatePage(): React.ReactElement {
+  const nav = useNavigate();
+  const { fetchWithAuth } = useApiKey();
+  const toast = useToast();
+
+  const [file, setFile] = useState<File | null>(null);
+  const [uploadKey, setUploadKey] = useState<string | null>(null);
+  const [selectedStems, setSelectedStems] = useState<StemName[]>(["drums", "bass", "other", "vocals"]);
+
+  const onAccepted = async (files: File[]) => {
+    const f = files[0];
+    if (!f) return;
+    setFile(f);
+    try {
+      const fd = new FormData();
+      fd.append("file", f);
+      const r = await fetchWithAuth("/api/stem/upload", { method: "POST", body: fd });
+      if (!r.ok) throw new Error(r.statusText);
+      const d = await r.json();
+      setUploadKey(d.input_object_key);
+      toast.success({ title: "上传完成", description: `${f.name} · ${(f.size / 1024 / 1024).toFixed(1)} MB` });
+    } catch (e: any) {
+      toast.error({ title: "上传失败", description: e?.message ?? String(e) });
+    }
+  };
+
+  const toggleStem = (s: StemName) => {
+    setSelectedStems(prev => prev.includes(s) ? prev.filter(x => x !== s) : [...prev, s]);
+  };
+
+  const canSubmit = !!uploadKey && !!file && selectedStems.length > 0;
+
+  const submit = async () => {
+    try {
+      if (!uploadKey || !file) return;
+      const b = CREATE_STEM_BODY_SCHEMA.parse({
+        title: file.name.replace(/\.[^.]+$/, ""),
+        input_object_key: uploadKey,
+        output_formats: ["wav_16_44k"],
+        payload: { stems: selectedStems },
+      });
+      const r = await fetchWithAuth("/api/stem/create", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(b),
+      });
+      if (!r.ok) throw new Error(r.statusText);
+      const { taskId } = await r.json();
+      toast.success({ title: "已入队处理" });
+      setTimeout(() => nav(`/tasks/${taskId}`), 500);
+    } catch (e: any) {
+      toast.error({ title: "创建失败", description: e?.message ?? String(e) });
+    }
+  };
+
+  return (
+    <div className="mx-auto flex max-w-7xl flex-col gap-6 px-6 py-8 pb-32">
+      <header className="flex flex-col gap-1">
+        <span className="font-mono text-[10px] uppercase tracking-[0.22em]" style={{ color: "var(--fg-muted)" }}>STEM SEPARATION · Demucs 分轨</span>
+        <h1 className="text-3xl font-light tracking-tight" style={{ color: "var(--fg-primary)" }}>音乐分轨 · CREATE</h1>
+        <p className="text-sm" style={{ color: "var(--fg-secondary)" }}>上传混音歌曲 → 本地 Demucs 模型分离出鼓组 / 贝斯 / 其他乐器 / 人声四条独立音轨</p>
+      </header>
+
+      <CollapsibleSection defaultOpen title_en="INPUT SOURCE" title_zh="音频输入源" step={1} accent={!file} ok={!!file}>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          <div className="md:col-span-2">
+            <DropZone multiple={false} maxSize={500 * 1024 * 1024} onAccepted={onAccepted} accept={["audio/*"]}>
+              <div className="flex flex-col items-center gap-3 py-10 text-center">
+                <motion.div whileHover={{ scale: 1.02 }} className="rounded-full border p-4" style={{ borderColor: "var(--accent)", backgroundColor: "var(--accent-weak)", color: "var(--accent)" }}>
+                  <Upload size={32} />
+                </motion.div>
+                <div>
+                  <p className="text-lg font-medium" style={{ color: "var(--fg-primary)" }}>拖拽文件到这里</p>
+                  <p className="mt-1 text-sm" style={{ color: "var(--fg-secondary)" }}>支持 MP3 / WAV / FLAC / AAC · 单文件 ≤ 500MB</p>
+                </div>
+                <div className="inline-flex items-center gap-2 rounded-md border px-4 py-2 text-sm hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                  style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-secondary)", color: "var(--fg-secondary)" }}>
+                  <FolderOpen size={16} /> 浏览文件
+                </div>
+              </div>
+            </DropZone>
+            {file && (
+              <motion.div initial={{ y: 10, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="mt-3 flex items-center gap-3 rounded-md border px-4 py-3" style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-secondary)" }}>
+                <AudioLines style={{ color: "var(--accent)" }} size={20} />
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-sm font-medium" style={{ color: "var(--fg-primary)" }}>{file.name}</div>
+                  <div className="font-mono text-[10px] uppercase tracking-widest" style={{ color: "var(--fg-muted)" }}>{(file.size / 1024 / 1024).toFixed(1)} MB · UPLOADED ✓</div>
+                </div>
+                <CheckCircle2 style={{ color: "var(--success)" }} size={18} />
+              </motion.div>
+            )}
+          </div>
+          <div className="rounded-md border p-4" style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-secondary)" }}>
+            <div className="font-mono text-[10px] uppercase tracking-[0.2em] mb-3" style={{ color: "var(--fg-muted)" }}>TIPS · 小贴士</div>
+            <ul className="space-y-2 text-sm" style={{ color: "var(--fg-secondary)" }}>
+              <li className="flex gap-2"><Sparkles size={14} className="mt-0.5 shrink-0" style={{ color: "var(--accent)" }} />基于 Meta HT-Demucs 模型（fp32），本地推理不上传</li>
+              <li className="flex gap-2"><Layers size={14} className="mt-0.5 shrink-0" style={{ color: "var(--accent)" }} />输出 4 条独立 WAV：鼓组 / 贝斯 / 其他乐器 / 人声</li>
+              <li className="flex gap-2"><Music2 size={14} className="mt-0.5 shrink-0" style={{ color: "var(--accent)" }} />建议上传 44.1kHz 立体声混音，分离质量最佳</li>
+            </ul>
+          </div>
+        </div>
+      </CollapsibleSection>
+
+      <CollapsibleSection defaultOpen title_en="SELECT STEMS" title_zh="选择分离音轨" step={2} ok={selectedStems.length > 0}>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {STEM_OPTIONS.map(o => {
+            const active = selectedStems.includes(o.key);
+            return (
+              <button key={o.key} onClick={() => toggleStem(o.key)}
+                className="flex flex-col items-center gap-2 rounded-md border px-3 py-5 transition-all"
+                style={{
+                  borderColor: active ? "var(--accent)" : "var(--border-primary)",
+                  backgroundColor: active ? "var(--accent-weak)" : "var(--bg-secondary)",
+                  boxShadow: active ? "var(--glow)" : "none",
+                }}>
+                <o.icon size={24} style={{ color: active ? "var(--accent)" : "var(--fg-muted)" }} />
+                <div className="text-sm font-medium" style={{ color: active ? "var(--fg-primary)" : "var(--fg-secondary)" }}>{o.label_zh}</div>
+                <div className="font-mono text-[9px] uppercase tracking-widest" style={{ color: "var(--fg-muted)" }}>{o.label_en}</div>
+              </button>
+            );
+          })}
+        </div>
+      </CollapsibleSection>
+
+      <CtaBar
+        primary={{ label_en: "START SEPARATION", label_zh: "开始分轨", disabled: !canSubmit, onClick: submit, icon: Sparkles }}
+        secondary={{ label_en: "CLEAR", label_zh: "清空选择", onClick: () => setSelectedStems([]), icon: Layers, disabled: selectedStems.length === 0 }}
+      />
+    </div>
+  );
+}

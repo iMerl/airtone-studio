@@ -52,14 +52,14 @@ export function MasteringCreatePage({ aerotone = false }: { aerotone?: boolean }
     : "上传音频 → 选择风格 + 目标平台 → 一键母带，达标流媒体发行响度";
 
   const masteringPayload: SmartMasteringPayload = useMemo(() => SMART_MASTERING_PAYLOAD_SCHEMA.parse({
-    preset: presetKey as SmartMasteringPayload["preset"],
+    preset: (aerotone ? "default" : presetKey) as SmartMasteringPayload["preset"],
     target_lufs: MASTERING_PLATFORM_TARGETS.find(t => t.key === platform)?.target_lufs,
     ceiling_db: MASTERING_PLATFORM_TARGETS.find(t => t.key === platform)?.ceiling,
-  }), [presetKey, platform]);
+  }), [presetKey, platform, aerotone]);
 
   const [mPayload, setMPayload] = useState<SmartMasteringPayload>(masteringPayload);
   const aeroDefaults = useMemo<AeroTonePayload>(() =>
-    AEROTONE_PAYLOAD_SCHEMA.parse({ preset: presetKey as AeroTonePayload["preset"] }), [presetKey]);
+    AEROTONE_PAYLOAD_SCHEMA.parse({ preset: (aerotone ? presetKey : "default_clarity") as AeroTonePayload["preset"] }), [presetKey, aerotone]);
   const [aPayload, setAPayload] = useState<AeroTonePayload>(aeroDefaults);
 
   React.useEffect(() => {

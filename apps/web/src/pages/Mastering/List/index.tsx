@@ -30,7 +30,7 @@ export function MasteringListPage(): React.ReactElement {
     query.set("page_size", String(pageSize));
     if (status) query.set("status", status);
     if (title) query.set("title_like", title);
-    fetchWithAuth(`/api/tasks/?${query.toString()}`)
+    fetchWithAuth(`/api/tasks?${query.toString()}`)
       .then(r => r.ok ? r.json() : { items: [], total: 0 })
       .then(d => { setItems(d.items ?? []); setTotal(d.total ?? 0); });
   }, [page, pageSize, status, title, fetchWithAuth]);
@@ -88,7 +88,7 @@ export function MasteringListPage(): React.ReactElement {
           {items.map(t => {
             const s = STATUS_STYLES[t.status] ?? STATUS_STYLES.pending!;
             const Icon = s.icon;
-            const detailTo = t.module === "aerotone" ? `/tasks/${t.id}` : `/mastering/tasks/${t.id}`;
+            const detailTo = t.module === "smart_mastering" ? `/mastering/tasks/${t.id}` : `/tasks/${t.id}`;
             return (
               <Link key={t.id} to={detailTo} className="grid grid-cols-12 gap-4 items-center px-5 py-3 hover:bg-[var(--bg-hover)] transition-colors">
                 <div className="col-span-12 md:col-span-5 flex items-center gap-3 min-w-0">

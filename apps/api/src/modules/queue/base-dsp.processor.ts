@@ -52,8 +52,9 @@ export abstract class BaseDspProcessor<TPayload extends object> extends WorkerHo
       task.finished_at = new Date();
       task.outputs = result.outputs;
       task.reports = result.reports;
-      task.duration_sec = result.durationSec;
-      task.duration_fmt = result.durationSec != null ? fmtDur(result.durationSec) : null;
+      const durSec = result.durationSec != null ? Math.round(result.durationSec) : null;
+      task.duration_sec = durSec;
+      task.duration_fmt = durSec != null ? fmtDur(durSec) : null;
       await this.tasksRepo.save(task);
       this.gateway?.push(ctx.taskId, "completed", {
         outputUrls: result.outputs as Record<string, string>,
