@@ -1,12 +1,13 @@
 /**
- * 纯 TS Mastering 链（EQ → compressor → loudnorm(简化 RMS) → limiter）。
+ * 纯 TS Mastering 链（EQ → compressor → loudnorm(EBU R128) → limiter）。
  * 输入/输出均为交错 PCM Float32Array。有状态算子按声道独立处理。
- * loudnorm 当前为 RMS 近似（后续可用 lufs-web 精确替换）。
+ * loudnorm 用真实 integrated LUFS 归一化，最终以 measureLoudness 回填真实响度。
  */
 import { Biquad } from "./biquad";
 import { applyBiquad } from "./biquad";
 import { applyCompressor } from "./compressor";
 import { applyLimiter } from "./limiter";
+import { measureLoudness, measureIntegratedLufs } from "./lufs";
 import type { SmartMasteringPayload } from "@airtone/shared";
 
 export interface MasteringChainInput {
@@ -19,6 +20,7 @@ export interface MasteringChainInput {
 export interface MasteringChainOutput {
   samples: Float32Array;
   integratedLufs: number;
+  lraLu: number;
   truePeakDb: number;
 }
 
@@ -63,11 +65,10 @@ export function applyMasteringChain(input: MasteringChainInput): MasteringChainO
   };
   s = perChannel(s, input.numChannels, (ch) => applyCompressor(ch, input.sampleRate, compressorParams));
 
-  // 3. loudnorm（简化 RMS 归一化到 target_lufs）
+  // 3. loudnorm：真实 integrated LUFS 归一化到 target_lufs
   const targetLufs = p.target_lufs ?? -14;
-  const rms = calcRms(s);
-  const rmsDb = 20 * Math.log10(rms + 1e-9);
-  const gain = Math.pow(10, (targetLufs - rmsDb) / 20);
+  const integratedBefore = measureIntegratedLufs(s, input.numChannels, input.sampleRate);
+  const gain = Math.pow(10, (targetLufs - integratedBefore) / 20);
   s = scale(s, gain);
 
   // 4. limiter（ceiling）
@@ -78,18 +79,10 @@ export function applyMasteringChain(input: MasteringChainInput): MasteringChainO
     lookaheadMs: 5,
   }));
 
-  const integratedLufs = targetLufs;
-  let peak = 0;
-  for (let i = 0; i < s.length; i++) if (Math.abs(s[i]!) > peak) peak = Math.abs(s[i]!);
-  const truePeakDb = 20 * Math.log10(peak + 1e-9);
+  // 5. 真实响度测量（integrated LUFS + LRA + true peak）
+  const m = measureLoudness(s, input.numChannels, input.sampleRate);
 
-  return { samples: s, integratedLufs, truePeakDb };
-}
-
-function calcRms(samples: Float32Array): number {
-  let sumSq = 0;
-  for (let i = 0; i < samples.length; i++) sumSq += samples[i]! * samples[i]!;
-  return Math.sqrt(sumSq / Math.max(1, samples.length));
+  return { samples: s, integratedLufs: m.integratedLufs, lraLu: m.lraLu, truePeakDb: m.truePeakDb };
 }
 
 function scale(samples: Float32Array, gain: number): Float32Array {

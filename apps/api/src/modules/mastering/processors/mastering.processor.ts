@@ -68,7 +68,7 @@ export class MasteringProcessor extends BaseDspProcessor<SmartMasteringPayload> 
       // 纯 TS Mastering 链（EQ → compressor → loudnorm(简化) → limiter）
       this.pushProgress(ctx.taskId, 0, 0, STEPS[0]);
       const t0 = Date.now();
-      const { samples: processed, integratedLufs, truePeakDb } = applyMasteringChain({
+      const { samples: processed, integratedLufs, lraLu, truePeakDb } = applyMasteringChain({
         samples: inputWav.samples,
         sampleRate: inputWav.sampleRate,
         numChannels: inputWav.numChannels,
@@ -78,7 +78,7 @@ export class MasteringProcessor extends BaseDspProcessor<SmartMasteringPayload> 
 
       const { outputs, absPaths } = await this.stepExportTs(ctx, processed, inputWav.sampleRate, inputWav.numChannels);
       if (ctx.payload.enable_sheet_music) await this.stepSheetMusic(ctx, 5);
-      return this.buildReportTs(inputWav, processed, outputs, absPaths, integratedLufs, truePeakDb, ctx, t0);
+      return this.buildReportTs(inputWav, processed, outputs, absPaths, integratedLufs, lraLu, truePeakDb, ctx, t0);
     });
   }
 
@@ -121,7 +121,7 @@ export class MasteringProcessor extends BaseDspProcessor<SmartMasteringPayload> 
     return { outputs, absPaths };
   }
 
-  private buildReportTs(inputWav: { durationSec: number }, processed: Float32Array, outputs: Record<string, string>, absPaths: Record<string, string>, integratedLufs: number, truePeakDb: number, ctx: MasteringContext, t0: number): { outputs: Record<string, string>; reports: Record<string, unknown>; durationSec: number | null } {
+  private buildReportTs(inputWav: { durationSec: number }, processed: Float32Array, outputs: Record<string, string>, absPaths: Record<string, string>, integratedLufs: number, lraLu: number, truePeakDb: number, ctx: MasteringContext, t0: number): { outputs: Record<string, string>; reports: Record<string, unknown>; durationSec: number | null } {
     const durationSec = inputWav.durationSec || null;
     const firstAbs = Object.values(absPaths)[0];
     let md5_output = "";
@@ -129,16 +129,16 @@ export class MasteringProcessor extends BaseDspProcessor<SmartMasteringPayload> 
       md5_output = crypto.createHash("md5").update(fsSync.readFileSync(firstAbs)).digest("hex");
     }
     const per_platform = [
-      { platform: "spotify", integrated_lufs: integratedLufs, lra: 11, true_peak_db: truePeakDb, passed: integratedLufs >= -20 && integratedLufs <= -12 && truePeakDb <= -1 },
-      { platform: "apple", integrated_lufs: integratedLufs, lra: 11, true_peak_db: truePeakDb, passed: integratedLufs >= -20 && integratedLufs <= -13 },
-      { platform: "youtube", integrated_lufs: integratedLufs, lra: 11, true_peak_db: truePeakDb, passed: integratedLufs >= -20 && integratedLufs <= -12 },
-      { platform: "tiktok", integrated_lufs: integratedLufs, lra: 11, true_peak_db: truePeakDb, passed: truePeakDb <= -1 },
+      { platform: "spotify", integrated_lufs: integratedLufs, lra: lraLu, true_peak_db: truePeakDb, passed: integratedLufs >= -20 && integratedLufs <= -12 && truePeakDb <= -1 },
+      { platform: "apple", integrated_lufs: integratedLufs, lra: lraLu, true_peak_db: truePeakDb, passed: integratedLufs >= -20 && integratedLufs <= -13 },
+      { platform: "youtube", integrated_lufs: integratedLufs, lra: lraLu, true_peak_db: truePeakDb, passed: integratedLufs >= -20 && integratedLufs <= -12 },
+      { platform: "tiktok", integrated_lufs: integratedLufs, lra: lraLu, true_peak_db: truePeakDb, passed: truePeakDb <= -1 },
     ];
     const loudness = {
       input_duration_sec: durationSec ?? 0,
       output_duration_sec: durationSec ?? 0,
       integrated_lufs: integratedLufs,
-      lra_lu: 11,
+      lra_lu: lraLu,
       true_peak_db: truePeakDb,
       per_platform,
       processing_wall_ms: Math.max(1, Math.round(Date.now() - t0)),
