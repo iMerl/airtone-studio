@@ -7,11 +7,8 @@ export const MACHINE_ID_RUNTIME_SALT = SALT_PARTS.join("");
 const HMAC_SECRET_PARTS = ["A", "I", "R", "_", "M", "E", "L", "O", "S", "I", "A", "N", "_", "K", "E", "Y", "_", "H", "M", "A", "C", "_", "v", "1"];
 export const MACHINE_ID_HMAC_SECRET = HMAC_SECRET_PARTS.join("");
 
-const PUBLIC_KEY_HEX_PARTS = [
-  "3", "c", "1", "5", "1", "7", "6", "2", "e", "9", "1", "7", "9", "3", "1", "a",
-  "b", "0", "f", "7", "a", "2", "7", "8", "4", "c", "c", "5", "9", "2", "d", "6",
-];
-export const LICENSE_ED25519_PUBLIC_KEY_HEX = PUBLIC_KEY_HEX_PARTS.join("");
+const LICENSE_ED25519_PUBLIC_KEY_HEX_PARTS = ["7", "5", "a", "d", "a", "a", "2", "a", "6", "6", "f", "8", "2", "4", "7", "0", "3", "f", "c", "c", "8", "e", "1", "e", "5", "0", "d", "b", "f", "b", "f", "4", "a", "1", "6", "f", "9", "f", "9", "f", "8", "e", "1", "a", "b", "6", "9", "7", "2", "4", "8", "0", "0", "c", "c", "e", "4", "4", "7", "a", "6", "c", "6", "0"];
+export const LICENSE_ED25519_PUBLIC_KEY_HEX = LICENSE_ED25519_PUBLIC_KEY_HEX_PARTS.join("");
 
 export const TRIAL_DAYS = 14;
 export const LICENSE_MAGIC_BYTES = Buffer.from([0x41, 0x54]);

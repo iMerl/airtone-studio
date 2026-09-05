@@ -2,12 +2,6 @@ import type { LicenseStatus } from "@airtone/shared";
 
 export const WEB_LICENSE_TRIAL_DAYS = 14;
 
-const PUB_PARTS = [
-  "3", "c", "1", "5", "1", "7", "6", "2", "e", "9", "1", "7", "9", "3", "1", "a",
-  "b", "0", "f", "7", "a", "2", "7", "8", "4", "c", "c", "5", "9", "2", "d", "6",
-];
-export const LICENSE_ED25519_PUBLIC_KEY_HEX = PUB_PARTS.join("");
-
 export const ACTIVATION_ROUTE = "/activation";
 
 export const LICENSE_STATUS_LABEL_EN: Record<LicenseStatus, string> = {
