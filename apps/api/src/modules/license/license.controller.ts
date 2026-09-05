@@ -2,17 +2,17 @@ import { Body, Controller, Get, HttpException, HttpStatus, Post } from "@nestjs/
 import { ACTIVATE_REQUEST_SCHEMA, LICENSE_INFO_DTO_SCHEMA } from "@airtone/shared";
 import { LicenseService } from "./license.service";
 
-@Controller("api/license")
+@Controller("license")
 export class LicenseController {
   constructor(private readonly service: LicenseService) {}
 
-  @Get("info")
+  @Get("/info")
   async info() {
     const info = await this.service.getInfo();
     return LICENSE_INFO_DTO_SCHEMA.parse(info);
   }
 
-  @Post("activate")
+  @Post("/activate")
   async activate(@Body() body: unknown) {
     const req = ACTIVATE_REQUEST_SCHEMA.safeParse(body);
     if (!req.success) {
@@ -25,7 +25,7 @@ export class LicenseController {
     return { ok: true as const, info: result.info };
   }
 
-  @Post("revoke")
+  @Post("/revoke")
   async revoke() {
     const info = await this.service.revoke();
     return { ok: true as const, info };

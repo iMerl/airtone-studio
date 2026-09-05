@@ -4,7 +4,7 @@ import {
   BadgeCheck, CheckCircle2, ChevronRight, Copy, FileText, Fingerprint, Loader2, MessageCircle, RefreshCw, ShieldCheck, XCircle,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useLicense } from "@/contexts/LicenseContext";
+import { isPlaceholderMachineId, useLicense } from "@/contexts/LicenseContext";
 import { useToast } from "@/components/ui/toast";
 import { normalizeLicenseKey } from "@airtone/shared";
 import { ACTIVATION_ROUTE, LICENSE_STATUS_LABEL_ZH, LICENSE_STATUS_LABEL_EN, LICENSE_WECHAT_GROUP_QR_URL, WEB_LICENSE_TRIAL_DAYS } from "@/constants/license";
@@ -40,6 +40,10 @@ export function ActivationPage(): React.ReactElement {
   }
 
   async function copyMachineId() {
+    if (isPlaceholderMachineId(machineDisplay)) {
+      toast.warn({ title: "真实机器码还未加载", description: "请点击刷新按钮重试，或确认授权服务正常启动后再来申请激活码。" });
+      return;
+    }
     try {
       await navigator.clipboard.writeText(machineDisplay);
       toast.success({ title: "机器码已复制", description: "可直接粘贴至官方微信社群领取免费激活码。" });
@@ -115,21 +119,38 @@ export function ActivationPage(): React.ReactElement {
               <div className="text-[10px] font-mono uppercase tracking-[0.22em]" style={{ color: "var(--fg-muted)" }}>MACHINE ID · 24 位大写 HEX</div>
               <div className="flex gap-1 items-center">
                 <span className="chip">{activated ? "已绑定" : "未激活"}</span>
-                <span className="chip chip-accent">{info ? `${machineId.slice(0, 6)}…${machineId.slice(-4)}` : "加载中"}</span>
+                <span className="chip chip-accent">{info && !isPlaceholderMachineId(machineDisplay) ? `${machineId.slice(0, 6)}…${machineId.slice(-4)}` : "等待加载"}</span>
               </div>
             </div>
-            <div className="mt-3 text-lg font-semibold tracking-[0.18em] user-select-text" style={{ color: "var(--fg-primary)" }}>
+            <div className="mt-3 text-lg font-semibold tracking-[0.18em] user-select-text" style={{ color: isPlaceholderMachineId(machineDisplay) ? "var(--fg-muted)" : "var(--fg-primary)" }}>
               {loading && !info ? (
                 <span className="inline-flex items-center gap-2 text-sm" style={{ color: "var(--fg-muted)" }}><Loader2 size={14} className="animate-spin" /> 正在读取机器码…</span>
+              ) : isPlaceholderMachineId(machineDisplay) ? (
+                <span className="inline-flex items-center gap-2 text-sm font-normal" style={{ color: "var(--accent)" }}>
+                  <RefreshCw size={14} className="animate-pulse" /> 真实机器码加载中…点击右侧刷新按钮重试
+                </span>
               ) : machineDisplay}
             </div>
-            <button
-              type="button"
-              onClick={copyMachineId}
-              className="btn btn-secondary mt-4 w-full inline-flex items-center justify-center gap-2"
-            >
-              <Copy size={14} /> 一键复制机器码
-            </button>
+            <div className="mt-4 flex items-center gap-2">
+              <button
+                type="button"
+                onClick={copyMachineId}
+                disabled={isPlaceholderMachineId(machineDisplay)}
+                className={cn("btn btn-secondary flex-1 inline-flex items-center justify-center gap-2", isPlaceholderMachineId(machineDisplay) && "opacity-50 cursor-not-allowed")}
+              >
+                <Copy size={14} /> {isPlaceholderMachineId(machineDisplay) ? "真实机器码加载后即可复制" : "一键复制机器码"}
+              </button>
+              {isPlaceholderMachineId(machineDisplay) && (
+                <button
+                  type="button"
+                  onClick={() => { void refresh().then(r => { toast.info({ title: r && !isPlaceholderMachineId(r.machine_id_display) ? "机器码已刷新" : "刷新失败，请检查服务是否启动" }); }); }}
+                  className="btn btn-secondary inline-flex items-center justify-center gap-2"
+                  style={{ borderColor: "var(--border-accent)", color: "var(--accent)" }}
+                >
+                  <RefreshCw size={14} /> 刷新
+                </button>
+              )}
+            </div>
           </div>
 
           <div className="rounded-md border p-4" style={{ borderColor: "var(--border-accent)", backgroundColor: "var(--accent-weak)" }}>

@@ -122,7 +122,7 @@ function WorkspaceRoot(): React.ReactElement {
       <LicenseGateRedirect />
       <div className="flex min-h-0 flex-1">
         <AppLayout>
-          <div style={{ opacity: accepted ? 1 : 0, pointerEvents: accepted ? "auto" : "none", height: "100%", overflow: "hidden" }}>
+          <div style={{ opacity: accepted ? 1 : 0, pointerEvents: accepted ? "auto" : "none", minHeight: "100%", width: "100%" }}>
             <RouteErrorBoundary>
               <Routes>
                 <Route path="/" element={<Navigate to="/dashboard" replace />} />

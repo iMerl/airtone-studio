@@ -7,10 +7,10 @@ import { FACTORY_SETTINGS } from "@airtone/shared";
 import { SliderWithNumber } from "@/components/common/SliderWithNumber";
 import { useEula } from "@/hooks/useEula";
 import { EulaModal } from "@/components/common/EulaModal";
-import { useLicense } from "@/contexts/LicenseContext";
+import { isPlaceholderMachineId, useLicense } from "@/contexts/LicenseContext";
 import { useNavigate } from "react-router-dom";
 import { ACTIVATION_ROUTE, WEB_LICENSE_TRIAL_DAYS, LICENSE_STATUS_LABEL_EN, LICENSE_STATUS_LABEL_ZH } from "@/constants/license";
-import { Copy, KeyRound } from "lucide-react";
+import { Copy, KeyRound, RefreshCw } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const TABS = [
@@ -280,25 +280,48 @@ export function SettingsPage(): React.ReactElement {
                           <div>
                             <div className="flex items-center justify-between">
                               <div className="label-mono" style={{ color: "var(--fg-muted)" }}>MACHINE ID · 本机机器码（用于申请激活码）</div>
-                              <button
-                                type="button"
-                                className="btn-ghost inline-flex items-center gap-1 !py-1 !px-2 text-[11px]"
-                                onClick={async () => {
-                                  if (!license) return;
-                                  try {
-                                    await navigator.clipboard.writeText(license.machine_id_display);
-                                    toast.success({ title: "机器码已复制", description: license.machine_id_display });
-                                  } catch {
-                                    toast.warn({ title: "复制失败", description: "请手动选中机器码文本后按 ⌘C / Ctrl+C 复制。" });
-                                  }
-                                }}
-                              >
-                                <Copy size={12} /> 复制机器码
-                              </button>
+                              <div className="flex items-center gap-2">
+                                {isPlaceholderMachineId(license?.machine_id_display) ? (
+                                  <button
+                                    type="button"
+                                    className="btn-ghost inline-flex items-center gap-1 !py-1 !px-2 text-[11px]"
+                                    style={{ borderColor: "var(--border-accent)", color: "var(--accent)" }}
+                                    onClick={() => { void refreshLicense().then(r => { toast.info({ title: r && !isPlaceholderMachineId(r.machine_id_display) ? "机器码已刷新" : "刷新失败，请稍后重试" }); }); }}
+                                  >
+                                    <RefreshCw size={12} /> 刷新获取真实机器码
+                                  </button>
+                                ) : (
+                                  <button
+                                    type="button"
+                                    className="btn-ghost inline-flex items-center gap-1 !py-1 !px-2 text-[11px]"
+                                    onClick={async () => {
+                                      if (!license) return;
+                                      try {
+                                        await navigator.clipboard.writeText(license.machine_id_display);
+                                        toast.success({ title: "机器码已复制", description: license.machine_id_display });
+                                      } catch {
+                                        toast.warn({ title: "复制失败", description: "请手动选中机器码文本后按 ⌘C / Ctrl+C 复制。" });
+                                      }
+                                    }}
+                                  >
+                                    <Copy size={12} /> 复制机器码
+                                  </button>
+                                )}
+                              </div>
                             </div>
-                            <div className="mt-1 rounded-md border px-3 py-2 font-mono text-base tracking-[0.16em]" style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-primary)", color: "var(--fg-primary)" }}>
-                              {license?.machine_id_display ?? "—"}
-                            </div>
+                            {isPlaceholderMachineId(license?.machine_id_display) ? (
+                              <div className="mt-1 rounded-md border px-3 py-3 text-sm" style={{ borderColor: "rgba(245,158,11,0.5)", backgroundColor: "var(--accent-weak)", color: "var(--accent)" }}>
+                                <div className="font-mono text-[10px] uppercase tracking-[0.2em] mb-1">MACHINE ID NOT LOADED</div>
+                                <div className="text-xs leading-relaxed">
+                                  本机真实机器码还没成功从服务端加载（常见原因：授权接口 404/服务未启动）。
+                                  请先点击右上角【刷新获取真实机器码】，或重启工作站。不要用当前显示的占位机器码申请激活码，否则激活会绑定失败。
+                                </div>
+                              </div>
+                            ) : (
+                              <div className="mt-1 rounded-md border px-3 py-2 font-mono text-base tracking-[0.16em] select-all" style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-primary)", color: "var(--fg-primary)" }}>
+                                {license?.machine_id_display ?? "—"}
+                              </div>
+                            )}
                           </div>
 
                           <div className="flex flex-wrap gap-2 pt-1">

@@ -55,7 +55,7 @@ export function AppLayout({ children }: { children: React.ReactNode }): React.Re
   }, []);
 
   return (
-    <div className="flex h-screen w-full overflow-hidden">
+    <div className="flex h-full w-full overflow-hidden">
       {/* ============ SideNav w-72 ============= */}
       <aside className="flex h-full w-[288px] shrink-0 flex-col border-r" style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-primary)" }}>
         <div className="flex items-center gap-3 px-6 py-5 border-b" style={{ borderColor: "var(--border-primary)" }}>

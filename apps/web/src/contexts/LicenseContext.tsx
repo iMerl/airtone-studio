@@ -1,4 +1,4 @@
-import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import {
   LICENSE_INFO_DTO_SCHEMA,
   type ActivateResponseDto,
@@ -29,28 +29,39 @@ function fallback(): LicenseInfoDto {
   });
 }
 
+const PLACEHOLDER_MACHINE_ID_NORMALIZED = "000000000000000000000000";
+const PLACEHOLDER_MACHINE_ID_DISPLAY = "0000-0000-0000-0000-0000-0000";
+
+export function isPlaceholderMachineId(display: string | null | undefined): boolean {
+  if (!display) return true;
+  return display === PLACEHOLDER_MACHINE_ID_DISPLAY ||
+    display.replace(/[^A-F0-9]/g, "") === PLACEHOLDER_MACHINE_ID_NORMALIZED;
+}
+
 export function LicenseProvider({ children }: { children: React.ReactNode }): React.ReactElement {
   const { fetchWithAuth } = useApiKey();
   const [info, setInfo] = useState<LicenseInfoDto | null>(null);
   const [loading, setLoading] = useState(true);
+  const infoRef = useRef<LicenseInfoDto | null>(null);
+  infoRef.current = info;
 
   const refresh = useCallback(async (): Promise<LicenseInfoDto | null> => {
     try {
       const r = await fetchWithAuth("/api/license/info");
-      if (!r.ok) return info ?? fallback();
+      if (!r.ok) return infoRef.current ?? fallback();
       const data = await r.json().catch(() => null);
       const parsed = LICENSE_INFO_DTO_SCHEMA.safeParse(data);
-      const next = parsed.success ? parsed.data : info ?? fallback();
+      const next = parsed.success ? parsed.data : infoRef.current ?? fallback();
       setInfo(next);
       return next;
     } catch {
-      const next = info ?? fallback();
+      const next = infoRef.current ?? fallback();
       setInfo(next);
       return next;
     } finally {
       setLoading(false);
     }
-  }, [fetchWithAuth, info]);
+  }, [fetchWithAuth]);
 
   const activate = useCallback(
     async (licenseKey: string): Promise<{ ok: boolean; error?: string; info?: LicenseInfoDto }> => {
