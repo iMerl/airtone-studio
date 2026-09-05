@@ -1,12 +1,14 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Upload, FolderOpen, AudioLines, CheckCircle2, Sparkles, Drum, Music2, Mic2, Layers } from "lucide-react";
+import { Upload, FolderOpen, AudioLines, CheckCircle2, Sparkles, Drum, Music2, Mic2, Layers, AlertTriangle } from "lucide-react";
 import { DropZone } from "@/components/common/DropZone";
 import { CollapsibleSection } from "@/components/common/CollapsibleSection";
 import { CtaBar } from "@/components/common/CtaBar";
 import { useApiKey } from "@/contexts/ApiKeyContext";
 import { useToast } from "@/components/ui/toast";
+import { useLicense } from "@/contexts/LicenseContext";
+import { ACTIVATION_ROUTE } from "@/constants/license";
 import { CREATE_STEM_BODY_SCHEMA, STEM_NAMES, type StemName } from "@airtone/shared";
 
 const STEM_OPTIONS: { key: StemName; label_en: string; label_zh: string; icon: typeof Drum }[] = [
@@ -20,10 +22,19 @@ export function StemCreatePage(): React.ReactElement {
   const nav = useNavigate();
   const { fetchWithAuth } = useApiKey();
   const toast = useToast();
+  const license = useLicense();
 
   const [file, setFile] = useState<File | null>(null);
   const [uploadKey, setUploadKey] = useState<string | null>(null);
   const [selectedStems, setSelectedStems] = useState<StemName[]>(["drums", "bass", "other", "vocals"]);
+
+  const licenseStatus = license.info?.status ?? "trial";
+  const licenseActive = licenseStatus === "activated" || licenseStatus === "trial";
+  const licenseHintText = (() => {
+    if (licenseStatus === "activated") return null;
+    if (licenseStatus === "trial") return null;
+    return "试用已到期，前往【激活】页面凭机器码申请永久免费激活码";
+  })();
 
   const onAccepted = async (files: File[]) => {
     const f = files[0];
@@ -46,7 +57,7 @@ export function StemCreatePage(): React.ReactElement {
     setSelectedStems(prev => prev.includes(s) ? prev.filter(x => x !== s) : [...prev, s]);
   };
 
-  const canSubmit = !!uploadKey && !!file && selectedStems.length > 0;
+  const canSubmit = !!uploadKey && !!file && selectedStems.length > 0 && licenseActive;
 
   const submit = async () => {
     try {
@@ -144,6 +155,17 @@ export function StemCreatePage(): React.ReactElement {
         primary={{ label_en: "START SEPARATION", label_zh: "开始分轨", disabled: !canSubmit, onClick: submit, icon: Sparkles }}
         secondary={{ label_en: "CLEAR", label_zh: "清空选择", onClick: () => setSelectedStems([]), icon: Layers, disabled: selectedStems.length === 0 }}
       />
+      {licenseHintText ? (
+        <div className="flex items-start gap-2 rounded-md border px-4 py-3 -mt-2" style={{ borderColor: "rgba(239,68,68,0.35)", backgroundColor: "rgba(239,68,68,0.06)" }}>
+          <AlertTriangle size={16} style={{ color: "#ef4444", marginTop: 2 }} />
+          <div className="flex flex-wrap items-center gap-2 text-sm" style={{ color: "#ef4444" }}>
+            <span>{licenseHintText}</span>
+            <button type="button" className="btn-primary !py-1 !px-2 text-xs inline-flex items-center gap-1" onClick={() => nav(ACTIVATION_ROUTE)}>
+              <Sparkles size={12} /> 前往激活
+            </button>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

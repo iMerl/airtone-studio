@@ -6,6 +6,25 @@ import { WorkerHost } from "@nestjs/bullmq";
 import { TaskEntity } from "../../database/entities/all-entities";
 import { TaskProgressGateway } from "../realtime/task-progress.gateway";
 import type { WSMessage } from "@airtone/shared";
+import { LicenseService } from "../license/license.service";
+import type { LicenseStatus } from "@airtone/shared";
+
+class LicenseGateError extends Error {
+  override name = "LicenseGateError";
+  code: string;
+  constructor(message: string, code = "LICENSE_EXPIRED") {
+    super(message);
+    this.code = code;
+  }
+}
+
+export function ensureDspLicensed(status: LicenseStatus, reason?: string): void {
+  if (status === "activated" || status === "trial") return;
+  const msg = reason === "TRIAL_EXPIRED"
+    ? "免费试用期已到期。请到【音乐发行 → 全球发行 → 激活码】页面，或加入官方微信社群凭机器码领取永久免费激活码。"
+    : `授权验证失败（${reason ?? "UNKNOWN"}），请重新激活或联系官方社群获取免费激活码。`;
+  throw new LicenseGateError(msg, `LICENSE_${status.toUpperCase()}`);
+}
 
 export interface DspStep {
   key: string;
@@ -21,11 +40,14 @@ export abstract class BaseDspProcessor<TPayload extends object> extends WorkerHo
   constructor(
     @InjectRepository(TaskEntity) protected readonly tasksRepo: Repository<TaskEntity>,
     protected readonly gateway: TaskProgressGateway,
+    protected readonly licenseService: LicenseService,
   ) {
     super();
   }
 
   protected async runJob(job: Job, handler: (ctx: ProcessingContext) => Promise<{ outputs: Record<string, string>; reports: Record<string, unknown>; durationSec: number | null }>) {
+    const gate = await this.licenseService.requireActivatedOrTrial();
+    ensureDspLicensed(gate.status, gate.reason);
     const ctx: ProcessingContext = {
       job,
       taskId: job.data.taskId,

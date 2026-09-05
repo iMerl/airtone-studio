@@ -1,8 +1,9 @@
-import React from "react";
-import { Routes, Route, Navigate } from "react-router-dom";
+import React, { useEffect } from "react";
+import { Routes, Route, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { ThemeProvider } from "./contexts/ThemeContext.js";
 import { SettingsProvider } from "./contexts/SettingsContext.js";
 import { ApiKeyProvider } from "./contexts/ApiKeyContext.js";
+import { LicenseProvider, useLicense } from "./contexts/LicenseContext.js";
 import { ToastProvider } from "./components/ui/toast.js";
 import { AppLayout } from "./components/layout/AppLayout.js";
 import { DashboardPage } from "./pages/Dashboard/index.js";
@@ -14,8 +15,12 @@ import { SettingsPage } from "./pages/Settings/index.js";
 import { NotFoundPage } from "./pages/NotFound/index.js";
 import { IsrcPage } from "./pages/Distribution/Isrc/index.js";
 import { ReleasePage } from "./pages/Distribution/Release/index.js";
+import { ActivationPage } from "./pages/Activation/index.js";
 import { EulaProvider, useEula } from "./hooks/useEula.js";
 import { EulaModal } from "./components/common/EulaModal.js";
+import { ACTIVATION_ROUTE, LICENSE_STATUS_LABEL_ZH, WEB_LICENSE_TRIAL_DAYS } from "./constants/license.js";
+import { AlertTriangle, BadgeCheck, Loader2, MessageCircle, ShieldAlert } from "lucide-react";
+import { cn } from "./lib/utils.js";
 
 class RouteErrorBoundary extends React.Component<{ children: React.ReactNode }, { error: string | null; errorAt: number }> {
   override state = { error: null as string | null, errorAt: 0 };
@@ -43,14 +48,8 @@ class RouteErrorBoundary extends React.Component<{ children: React.ReactNode }, 
 {this.state.error}
           </pre>
           <div className="mt-6 flex gap-3">
-            <button
-              onClick={() => this.setState({ error: null, errorAt: 0 })}
-              className="btn-primary"
-            >重试渲染</button>
-            <button
-              onClick={() => location.reload()}
-              className="btn-ghost"
-            >刷新整页</button>
+            <button onClick={() => this.setState({ error: null, errorAt: 0 })} className="btn-primary">重试渲染</button>
+            <button onClick={() => location.reload()} className="btn-ghost">刷新整页</button>
           </div>
         </div>
       </div>
@@ -58,42 +57,109 @@ class RouteErrorBoundary extends React.Component<{ children: React.ReactNode }, 
   }
 }
 
+function LicenseBanner(): React.ReactElement | null {
+  const { info, loading } = useLicense();
+  const nav = useNavigate();
+  if (loading || !info) return null;
+  const { status, trial_days_left: days } = info;
+  if (status === "activated") return null;
+
+  const expired = status === "expired" || status === "invalid";
+  return (
+    <div
+      className="relative z-[80] w-full border-b px-6 py-2.5 flex flex-wrap items-center gap-3 text-sm"
+      style={{
+        borderColor: expired ? "rgba(239,68,68,0.5)" : "var(--border-accent)",
+        backgroundColor: expired ? "rgba(239,68,68,0.09)" : "var(--accent-weak)",
+      }}
+    >
+      <div className="inline-flex items-center gap-2" style={{ color: expired ? "#ef4444" : "var(--accent)" }}>
+        {expired ? <ShieldAlert size={16} /> : <AlertTriangle size={16} />}
+        <span className="font-mono text-[10px] uppercase tracking-[0.2em]">{expired ? "LICENSE EXPIRED" : "TRIAL MODE"}</span>
+      </div>
+      <div style={{ color: "var(--fg-primary)" }}>
+        {expired
+          ? `免费试用已到期。请加入官方微信社群领取永久免费激活码，或直接进入【激活】页面完成激活。`
+          : `免费试用中：剩余 ${days}/${WEB_LICENSE_TRIAL_DAYS} 天。支持全部 DSP 功能；加入官方微信社群即可免费领取永久激活码。`}
+      </div>
+      <div className="flex-1" />
+      <div className="flex flex-wrap gap-2">
+        <button type="button" onClick={() => nav(ACTIVATION_ROUTE)} className={cn(expired ? "btn btn-primary" : "btn btn-secondary")} style={expired ? { backgroundColor: "#ef4444", borderColor: "#ef4444", color: "#fff" } : undefined}>
+          {expired ? <BadgeCheck size={14} /> : <MessageCircle size={14} />}
+          {expired ? "立即激活" : "获取永久免费激活码"}
+        </button>
+        {!expired && (
+          <span className="chip chip-accent">{LICENSE_STATUS_LABEL_ZH.trial} · 剩 {days} 天</span>
+        )}
+        {expired && info.status === "invalid" ? (
+          <span className="chip" style={{ borderColor: "#ef4444", color: "#ef4444" }}>授权无效：{info.error ?? "UNKNOWN"}</span>
+        ) : null}
+      </div>
+    </div>
+  );
+}
+
+function LicenseGateRedirect(): null {
+  const { info, loading } = useLicense();
+  const loc = useLocation();
+  const nav = useNavigate();
+  useEffect(() => {
+    if (loading || !info) return;
+    if (info.status === "expired" || info.status === "invalid") {
+      if (loc.pathname !== ACTIVATION_ROUTE && loc.pathname !== "/settings" && loc.pathname !== "/distribution/release") {
+        void nav(ACTIVATION_ROUTE, { replace: true });
+      }
+    }
+  }, [loading, info, loc.pathname, nav]);
+  return null;
+}
+
 function WorkspaceRoot(): React.ReactElement {
   const { accepted } = useEula();
   return (
-    <AppLayout>
-      <div style={{ opacity: accepted ? 1 : 0, pointerEvents: accepted ? "auto" : "none" }}>
-        <RouteErrorBoundary>
-          <Routes>
-            <Route path="/" element={<Navigate to="/dashboard" replace />} />
-            <Route path="/dashboard" element={<DashboardPage />} />
-            <Route path="/mastering/create" element={<MasteringCreatePage />} />
-            <Route path="/mastering/tasks" element={<MasteringListPage />} />
-            <Route path="/mastering/tasks/:taskId" element={<TaskDetailPage module="smart_mastering" />} />
-            <Route path="/aerotone/create" element={<MasteringCreatePage aerotone />} />
-            <Route path="/stem/create" element={<StemCreatePage />} />
-            <Route path="/tasks/:taskId" element={<TaskDetailPage module={null as any} />} />
-            <Route path="/distribution/isrc" element={<IsrcPage />} />
-            <Route path="/distribution/release" element={<ReleasePage />} />
-            <Route path="/settings" element={<SettingsPage />} />
-            <Route path="*" element={<NotFoundPage />} />
-          </Routes>
-        </RouteErrorBoundary>
+    <div className="flex h-screen w-full flex-col overflow-hidden" style={{ backgroundColor: "var(--bg-primary)" }}>
+      <LicenseBanner />
+      <LicenseGateRedirect />
+      <div className="flex min-h-0 flex-1">
+        <AppLayout>
+          <div style={{ opacity: accepted ? 1 : 0, pointerEvents: accepted ? "auto" : "none", height: "100%", overflow: "hidden" }}>
+            <RouteErrorBoundary>
+              <Routes>
+                <Route path="/" element={<Navigate to="/dashboard" replace />} />
+                <Route path={ACTIVATION_ROUTE} element={<ActivationPage />} />
+                <Route path="/dashboard" element={<DashboardPage />} />
+                <Route path="/mastering/create" element={<MasteringCreatePage />} />
+                <Route path="/mastering/tasks" element={<MasteringListPage />} />
+                <Route path="/mastering/tasks/:taskId" element={<TaskDetailPage module="smart_mastering" />} />
+                <Route path="/aerotone/create" element={<MasteringCreatePage aerotone />} />
+                <Route path="/stem/create" element={<StemCreatePage />} />
+                <Route path="/tasks/:taskId" element={<TaskDetailPage module={null as any} />} />
+                <Route path="/distribution/isrc" element={<IsrcPage />} />
+                <Route path="/distribution/release" element={<ReleasePage />} />
+                <Route path="/settings" element={<SettingsPage />} />
+                <Route path="*" element={<NotFoundPage />} />
+              </Routes>
+            </RouteErrorBoundary>
+          </div>
+          <EulaModal allowDismiss={false} />
+        </AppLayout>
       </div>
-      <EulaModal allowDismiss={false} />
-    </AppLayout>
+    </div>
   );
 }
 
 export default function App(): React.ReactElement {
+  void Loader2;
   return (
     <EulaProvider>
       <ThemeProvider>
         <ApiKeyProvider>
           <SettingsProvider>
-            <ToastProvider>
-              <WorkspaceRoot />
-            </ToastProvider>
+            <LicenseProvider>
+              <ToastProvider>
+                <WorkspaceRoot />
+              </ToastProvider>
+            </LicenseProvider>
           </SettingsProvider>
         </ApiKeyProvider>
       </ThemeProvider>

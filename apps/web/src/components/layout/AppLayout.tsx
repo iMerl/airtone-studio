@@ -1,12 +1,14 @@
 import React, { useMemo, useState } from "react";
-import { NavLink, useLocation } from "react-router-dom";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard, AudioLines, SlidersVertical, AudioWaveform, Music3,
   Settings as SettingsIcon, Zap, Activity, ChevronDown, UserCircle2,
-  Globe2, BadgeCheck, Globe,
+  Globe2, BadgeCheck, Globe, KeyRound,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useLicense } from "@/contexts/LicenseContext";
+import { ACTIVATION_ROUTE, LICENSE_STATUS_LABEL_EN, LICENSE_STATUS_LABEL_ZH, WEB_LICENSE_TRIAL_DAYS } from "@/constants/license";
 
 interface NavChild {
   to: string;
@@ -43,6 +45,8 @@ const GROUP_ORDER = ["概览", "音频处理", "音乐发行", "系统"];
 export function AppLayout({ children }: { children: React.ReactNode }): React.ReactElement {
   const [userOpen, setUserOpen] = useState(false);
   const loc = useLocation();
+  const nav = useNavigate();
+  const { info, loading: licenseLoading } = useLicense();
 
   const grouped = useMemo(() => {
     const m: Record<string, typeof NAV> = {};
@@ -105,6 +109,70 @@ export function AppLayout({ children }: { children: React.ReactNode }): React.Re
         </div>
 
         <div className="border-t px-4 py-3" style={{ borderColor: "var(--border-primary)" }}>
+          <button
+            type="button"
+            onClick={() => nav(ACTIVATION_ROUTE)}
+            className="mb-3 flex w-full items-center gap-3 rounded-md border px-3 py-2 text-left"
+            style={{
+              borderColor: (() => {
+                if (licenseLoading || !info) return "var(--border-primary)";
+                if (info.status === "activated") return "rgba(34,197,94,0.55)";
+                if (info.status === "trial") return "var(--border-accent)";
+                return "rgba(239,68,68,0.55)";
+              })(),
+              backgroundColor: (() => {
+                if (licenseLoading || !info) return "var(--bg-secondary)";
+                if (info.status === "activated") return "rgba(34,197,94,0.08)";
+                if (info.status === "trial") return "var(--accent-weak)";
+                return "rgba(239,68,68,0.08)";
+              })(),
+            }}
+          >
+            <div
+              className="flex h-8 w-8 items-center justify-center rounded-md border"
+              style={{
+                borderColor: (() => {
+                  if (licenseLoading || !info) return "var(--border-primary)";
+                  if (info.status === "activated") return "rgba(34,197,94,0.6)";
+                  if (info.status === "trial") return "var(--border-accent)";
+                  return "rgba(239,68,68,0.6)";
+                })(),
+                color: (() => {
+                  if (licenseLoading || !info) return "var(--fg-muted)";
+                  if (info.status === "activated") return "#16a34a";
+                  if (info.status === "trial") return "var(--accent)";
+                  return "#ef4444";
+                })(),
+              }}
+            >
+              <KeyRound size={14} />
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center gap-2">
+                <span
+                  className="font-mono text-[10px] uppercase tracking-[0.2em]"
+                  style={{ color: licenseLoading || !info ? "var(--fg-muted)" : (info.status === "activated" ? "#16a34a" : (info.status === "trial" ? "var(--accent)" : "#ef4444")) }}
+                >
+                  {licenseLoading || !info ? "LOADING" : LICENSE_STATUS_LABEL_EN[info.status]}
+                </span>
+                {!licenseLoading && info?.status === "trial" ? (
+                  <span className="chip chip-accent">剩 {info.trial_days_left}/{WEB_LICENSE_TRIAL_DAYS} 天</span>
+                ) : null}
+                {!licenseLoading && info?.status === "activated" ? (
+                  <span className="chip" style={{ borderColor: "rgba(34,197,94,0.6)", color: "#16a34a" }}>永久免费版</span>
+                ) : null}
+                {!licenseLoading && (info?.status === "expired" || info?.status === "invalid") ? (
+                  <span className="chip" style={{ borderColor: "rgba(239,68,68,0.6)", color: "#ef4444" }}>{info.status === "expired" ? "已到期" : "授权无效"}</span>
+                ) : null}
+              </div>
+              <div className="mt-0.5 truncate text-xs" style={{ color: "var(--fg-secondary)" }}>
+                {licenseLoading || !info
+                  ? "正在读取授权状态…"
+                  : LICENSE_STATUS_LABEL_ZH[info.status] + (info.license_key_tail ? ` · 尾号 ${info.license_key_tail}` : "")}
+              </div>
+            </div>
+          </button>
+
           <div className="text-[10px] leading-relaxed" style={{ color: "var(--fg-muted)" }}>
             <div>© AirTone Studio · Melosian Creation 系统的一部分</div>
             <div className="mt-0.5">IMERL NETWORK LIMITED</div>
@@ -124,9 +192,50 @@ export function AppLayout({ children }: { children: React.ReactNode }): React.Re
           <div className="flex items-center gap-2">
             <div className="chip">数据 / Data</div>
             <div className="chip chip-accent">Sony Industrial</div>
+            {!licenseLoading && info ? (
+              info.status === "activated" ? (
+                <span className="chip" style={{ borderColor: "rgba(34,197,94,0.55)", color: "#16a34a" }}>授权：永久免费</span>
+              ) : info.status === "trial" ? (
+                <span className="chip chip-accent">试用 {info.trial_days_left}/{WEB_LICENSE_TRIAL_DAYS}</span>
+              ) : (
+                <span className="chip" style={{ borderColor: "rgba(239,68,68,0.55)", color: "#ef4444" }}>授权需要激活</span>
+              )
+            ) : null}
           </div>
         </header>
-        <div className="flex-1 min-h-0 overflow-y-auto">{children}</div>
+        <div className="flex-1 min-h-0 overflow-y-auto relative">
+          {(() => {
+            const expired = !licenseLoading && !!info && (info.status === "expired" || info.status === "invalid");
+            if (!expired) return <>{children}</>;
+            return (
+              <div className="relative h-full w-full">
+                <div style={{ opacity: 0.28, filter: "blur(0)" }}>{children}</div>
+                <div className="absolute inset-0 z-40 flex items-center justify-center px-6" style={{ backgroundColor: "rgba(0,0,0,0.58)", backdropFilter: "blur(1.5px)" }}>
+                  <div className="panel p-8 max-w-lg w-full" style={{ borderColor: "rgba(239,68,68,0.55)" }}>
+                    <div className="flex items-center gap-3 mb-3">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-md border" style={{ borderColor: "rgba(239,68,68,0.6)", backgroundColor: "rgba(239,68,68,0.1)", color: "#ef4444" }}>
+                        <KeyRound size={18} />
+                      </div>
+                      <div>
+                        <div className="font-mono text-[10px] uppercase tracking-[0.2em]" style={{ color: "#ef4444" }}>{info?.status === "invalid" ? "LICENSE INVALID" : "LICENSE EXPIRED"}</div>
+                        <div className="text-base font-medium mt-0.5" style={{ color: "var(--fg-primary)" }}>{info?.status === "invalid" ? LICENSE_STATUS_LABEL_ZH.invalid : LICENSE_STATUS_LABEL_ZH.expired}</div>
+                      </div>
+                    </div>
+                    <div className="text-sm leading-relaxed" style={{ color: "var(--fg-secondary)" }}>
+                      {info?.status === "expired"
+                        ? `您的免费试用已到期。请加入 AirTone Studio 官方微信社群，凭【机器码】向运营同事申请永久免费激活码，即可继续使用全部 DSP 功能。`
+                        : `本机授权无效（${info?.error ?? "未知原因"}）。请重新检查机器码与激活码，或联系官方社群免费补发。`}
+                    </div>
+                    <div className="mt-5 flex flex-wrap gap-3">
+                      <button type="button" onClick={() => nav(ACTIVATION_ROUTE)} className="btn btn-primary" style={{ backgroundColor: "#ef4444", borderColor: "#ef4444", color: "#fff" }}>前往激活</button>
+                      <button type="button" onClick={() => nav("/distribution/release")} className="btn btn-ghost">查看合作发行平台</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            );
+          })()}
+        </div>
       </main>
     </div>
   );

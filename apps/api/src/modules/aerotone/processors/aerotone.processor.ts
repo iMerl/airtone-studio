@@ -11,6 +11,7 @@ import { TaskEntity, IrAssetEntity } from "../../../database/entities/all-entiti
 import { BaseDspProcessor, DspStep, ProcessingContext } from "../../queue/base-dsp.processor";
 import { TaskProgressGateway } from "../../realtime/task-progress.gateway";
 import { SettingsService } from "../../settings/settings.service";
+import { LicenseService } from "../../license/license.service";
 import type { AeroTonePayload } from "@airtone/shared";
 import ffmpegMaker = require("fluent-ffmpeg");
 import type { FfmpegCommand } from "fluent-ffmpeg";
@@ -51,8 +52,9 @@ export class AeroToneProcessor extends BaseDspProcessor<AeroTonePayload> {
     gateway: TaskProgressGateway,
     private readonly settings: SettingsService,
     @InjectRepository(IrAssetEntity) private readonly irRepo: Repository<IrAssetEntity>,
+    licenseService: LicenseService,
   ) {
-    super(tasksRepo, gateway);
+    super(tasksRepo, gateway, licenseService);
   }
 
   async process(job: Job) {

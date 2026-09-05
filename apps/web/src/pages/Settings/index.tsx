@@ -7,6 +7,11 @@ import { FACTORY_SETTINGS } from "@airtone/shared";
 import { SliderWithNumber } from "@/components/common/SliderWithNumber";
 import { useEula } from "@/hooks/useEula";
 import { EulaModal } from "@/components/common/EulaModal";
+import { useLicense } from "@/contexts/LicenseContext";
+import { useNavigate } from "react-router-dom";
+import { ACTIVATION_ROUTE, WEB_LICENSE_TRIAL_DAYS, LICENSE_STATUS_LABEL_EN, LICENSE_STATUS_LABEL_ZH } from "@/constants/license";
+import { Copy, KeyRound } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 const TABS = [
   { key: "dirs",   label_zh: "目录" },
@@ -26,6 +31,8 @@ export function SettingsPage(): React.ReactElement {
   const toast = useToast();
   const { version, acceptance, accepted, revoke, reset: resetEula } = useEula();
   const [showEula, setShowEula] = React.useState(false);
+  const { info: license, revoke: revokeLicense, refresh: refreshLicense } = useLicense();
+  const nav = useNavigate();
 
   if (loading || !settings) return <div className="mx-auto max-w-5xl px-6 py-10 text-sm" style={{ color: "var(--fg-muted)" }}>加载中...</div>;
 
@@ -183,6 +190,151 @@ export function SettingsPage(): React.ReactElement {
                         </button>
                       </div>
                     </div>
+
+                    <div
+                      className="rounded-md border p-4"
+                      style={{
+                        borderColor: (() => {
+                          if (!license) return "var(--border-primary)";
+                          if (license.status === "activated") return "rgba(34,197,94,0.55)";
+                          if (license.status === "trial") return "var(--border-accent)";
+                          return "rgba(239,68,68,0.55)";
+                        })(),
+                        backgroundColor: (() => {
+                          if (!license) return "var(--bg-secondary)";
+                          if (license.status === "activated") return "rgba(34,197,94,0.08)";
+                          if (license.status === "trial") return "var(--accent-weak)";
+                          return "rgba(239,68,68,0.08)";
+                        })(),
+                      }}
+                    >
+                      <div className="flex items-start gap-3">
+                        <div
+                          className={cn("mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-md border")}
+                          style={{
+                            borderColor: !license
+                              ? "var(--border-primary)"
+                              : license.status === "activated"
+                                ? "rgba(34,197,94,0.6)"
+                                : license.status === "trial"
+                                  ? "var(--border-accent)"
+                                  : "rgba(239,68,68,0.6)",
+                            color: !license
+                              ? "var(--fg-muted)"
+                              : license.status === "activated"
+                                ? "#16a34a"
+                                : license.status === "trial"
+                                  ? "var(--accent)"
+                                  : "#ef4444",
+                          }}
+                        >
+                          <KeyRound size={16} />
+                        </div>
+                        <div className="min-w-0 flex-1 space-y-3">
+                          <div>
+                            <div className="label-mono" style={{ color: "var(--fg-muted)" }}>LICENSE · 授权状态（机器码绑定 · 永久免费版）</div>
+                            <div className="mt-1 flex flex-wrap items-center gap-2">
+                              <span
+                                className="chip"
+                                style={{
+                                  borderColor: !license
+                                    ? "var(--border-primary)"
+                                    : license.status === "activated"
+                                      ? "rgba(34,197,94,0.55)"
+                                      : license.status === "trial"
+                                        ? "var(--border-accent)"
+                                        : "rgba(239,68,68,0.55)",
+                                  color: !license
+                                    ? "var(--fg-muted)"
+                                    : license.status === "activated"
+                                      ? "#16a34a"
+                                      : license.status === "trial"
+                                        ? "var(--accent)"
+                                        : "#ef4444",
+                                }}
+                              >
+                                {!license ? "LOADING" : LICENSE_STATUS_LABEL_EN[license.status]}
+                              </span>
+                              <span className="text-sm font-medium" style={{ color: "var(--fg-primary)" }}>
+                                {!license ? "正在读取授权状态…" : LICENSE_STATUS_LABEL_ZH[license.status]}
+                              </span>
+                              {license?.status === "trial" ? (
+                                <span className="chip chip-accent">免费试用剩 {license.trial_days_left}/{WEB_LICENSE_TRIAL_DAYS} 天</span>
+                              ) : null}
+                              {license?.status === "activated" && license.license_key_tail ? (
+                                <span className="chip" style={{ borderColor: "rgba(34,197,94,0.55)", color: "#16a34a" }}>尾号 {license.license_key_tail}</span>
+                              ) : null}
+                              {license?.activated_at ? (
+                                <span className="chip">激活于 {new Date(license.activated_at * 1000).toLocaleString()}</span>
+                              ) : null}
+                            </div>
+                            {(license?.status === "expired" || license?.status === "invalid") ? (
+                              <div className="mt-2 text-sm" style={{ color: "#ef4444" }}>
+                                {license.status === "expired"
+                                  ? `免费试用已到期。请立即使用下方【立即激活】按钮进入激活页，向官方微信社群凭机器码申请永久免费激活码。`
+                                  : `本机授权无效：${license.error ?? "UNKNOWN"}。请重新核对机器码与激活码，或联系官方社群免费补发。`}
+                              </div>
+                            ) : null}
+                          </div>
+
+                          <div>
+                            <div className="flex items-center justify-between">
+                              <div className="label-mono" style={{ color: "var(--fg-muted)" }}>MACHINE ID · 本机机器码（用于申请激活码）</div>
+                              <button
+                                type="button"
+                                className="btn-ghost inline-flex items-center gap-1 !py-1 !px-2 text-[11px]"
+                                onClick={async () => {
+                                  if (!license) return;
+                                  try {
+                                    await navigator.clipboard.writeText(license.machine_id_display);
+                                    toast.success({ title: "机器码已复制", description: license.machine_id_display });
+                                  } catch {
+                                    toast.warn({ title: "复制失败", description: "请手动选中机器码文本后按 ⌘C / Ctrl+C 复制。" });
+                                  }
+                                }}
+                              >
+                                <Copy size={12} /> 复制机器码
+                              </button>
+                            </div>
+                            <div className="mt-1 rounded-md border px-3 py-2 font-mono text-base tracking-[0.16em]" style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-primary)", color: "var(--fg-primary)" }}>
+                              {license?.machine_id_display ?? "—"}
+                            </div>
+                          </div>
+
+                          <div className="flex flex-wrap gap-2 pt-1">
+                            <button type="button" className="btn btn-primary inline-flex items-center gap-2" onClick={() => nav(ACTIVATION_ROUTE)}>
+                              <KeyRound size={14} /> 立即激活 / 查看激活页
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-ghost inline-flex items-center gap-2"
+                              onClick={() => {
+                                if (!license?.license_key_tail) {
+                                  toast.info({ title: "当前未激活", description: "无需解绑授权。" });
+                                  return;
+                                }
+                                if (!confirm("确认解绑本机授权？解绑后立即回到免费试用状态，可随时凭机器码重新申请激活码。")) return;
+                                void revokeLicense().then(() => {
+                                  toast.success({ title: "已解绑本机授权", description: "工作站已回到免费试用状态。" });
+                                });
+                              }}
+                            >
+                              解绑本机授权
+                            </button>
+                            <button
+                              type="button"
+                              className="btn btn-ghost inline-flex items-center gap-2 ml-auto"
+                              onClick={() => {
+                                void refreshLicense().then(() => toast.info({ title: "授权状态已刷新" }));
+                              }}
+                            >
+                              刷新授权信息
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
                     <div className="rounded-md border p-4" style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-secondary)" }}>
                       <div className="label-mono mb-2">LICENSE · 使用许可</div>
                       <p className="text-xs leading-relaxed">

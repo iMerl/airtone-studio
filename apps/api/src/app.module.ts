@@ -19,6 +19,7 @@ import { StemModule } from "./modules/stem/stem.module";
 import { TasksModule } from "./modules/tasks/tasks.module";
 import { TemplatesModule } from "./modules/templates/templates.module";
 import { UploadModule } from "./modules/upload/upload.module";
+import { LicenseModule } from "./modules/license/license.module";
 
 const bullmqMode = process.env.BULLMQ_MODE || "memory";
 
@@ -83,6 +84,7 @@ const bullRootConfig = bullmqMode === "redis"
     TasksModule,
     TemplatesModule,
     UploadModule,
+    LicenseModule,
   ],
   controllers: [],
   providers: [
