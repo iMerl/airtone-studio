@@ -30,6 +30,23 @@ export const AEROTONE_PAYLOAD_SCHEMA = z.object({
 
 export type AeroTonePayload = z.infer<typeof AEROTONE_PAYLOAD_SCHEMA>;
 
+// 每个预设的差异化参数（未列出的字段沿用 AEROTONE_PAYLOAD_SCHEMA 默认值）。
+// IR 卷积策略：仅「温暖复古」「柔空气感」开启 IR，其余清晰类预设默认零 IR。
+export const AEROTONE_PRESET_OVERRIDES: Record<AeroTonePreset, Partial<AeroTonePayload>> = {
+  default_clarity:  { ir_asset_id: null, ir_mix: 0, distortion_mode: "none", distortion_amount: 0, chorus_mode: "none", noise_type: "none" },
+  warm_retro:      { ir_asset_id: 1, ir_mix: 30, distortion_mode: "tape", distortion_amount: 25, chorus_mode: "chorus", chorus_rate_hz: 0.6, chorus_depth_pct: 25, noise_type: "tape_hiss", noise_gain_db: -38, lp_hz: 14000 },
+  modern_mid:      { ir_asset_id: null, ir_mix: 0, distortion_mode: "tube", distortion_amount: 10, chorus_mode: "none", noise_type: "none" },
+  bass_focus:      { ir_asset_id: null, ir_mix: 0, distortion_mode: "none", distortion_amount: 0, chorus_mode: "none", noise_type: "none", hp_hz: 40, lp_hz: 12000 },
+  vocal_lucidity:  { ir_asset_id: null, ir_mix: 0, distortion_mode: "none", distortion_amount: 0, chorus_mode: "none", noise_type: "none", hp_hz: 80 },
+  broadcast_smart: { ir_asset_id: null, ir_mix: 0, distortion_mode: "none", distortion_amount: 0, chorus_mode: "none", noise_type: "none" },
+  podcast_pro:     { ir_asset_id: null, ir_mix: 0, distortion_mode: "none", distortion_amount: 0, chorus_mode: "none", noise_type: "none", lp_hz: 16000 },
+  soft_air:        { ir_asset_id: 2, ir_mix: 12, distortion_mode: "none", distortion_amount: 0, chorus_mode: "chorus", chorus_rate_hz: 0.4, chorus_depth_pct: 15, noise_type: "none" },
+};
+
+export function buildAeroTonePayload(preset: AeroTonePreset): AeroTonePayload {
+  return AEROTONE_PAYLOAD_SCHEMA.parse({ preset, ...(AEROTONE_PRESET_OVERRIDES[preset] ?? {}) });
+}
+
 export const CREATE_AEROTONE_BODY_SCHEMA = z.object({
   title: z.string().min(1).max(255),
   input_object_key: z.string().min(1).max(512),

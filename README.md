@@ -218,4 +218,8 @@ pnpm clean
 
 ---
 
-© AirTone Studio · Internal Use Only
+## 版权说明
+
+AeroTone 是 **Melosian Creation** 系统的一部分。Melosian Creation 是一套完善音乐内容生态价值变现系统，包括但不限于音乐创作、音乐优化、版权注册、音乐发行（全球 DSP）、音乐分销、YouTube 音乐资产管理、YouTube 白名单、全球收益统计等等。Melosian Creation 是 **IMERL NETWORK LIMITED** 的音乐生态产品。
+
+© AirTone Studio · Melosian Creation · IMERL NETWORK LIMITED

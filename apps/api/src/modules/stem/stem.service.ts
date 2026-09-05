@@ -1,4 +1,4 @@
-import { Injectable, Logger } from "@nestjs/common";
+import { BadRequestException, Injectable, Logger } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { InjectQueue } from "@nestjs/bullmq";
 import { Queue } from "bullmq";
@@ -29,7 +29,7 @@ export class StemService {
     const abs = path.join(this.uploadDir, key);
     if (file.buffer) await fs.writeFile(abs, file.buffer);
     else if (file.path) await fs.rename(file.path, abs);
-    else throw new Error("No buffer or path");
+    else throw new BadRequestException("No buffer or path");
     const s = await fs.stat(abs);
     return { input_object_key: abs, size: s.size };
   }

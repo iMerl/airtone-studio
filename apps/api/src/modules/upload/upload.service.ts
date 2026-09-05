@@ -1,4 +1,4 @@
-import { Injectable } from "@nestjs/common";
+import { BadRequestException, Injectable } from "@nestjs/common";
 import * as fs from "fs/promises";
 import * as path from "path";
 import * as os from "os";
@@ -17,7 +17,7 @@ export class UploadService {
     const abs = path.join(this.uploadDir, key);
     if (file.buffer) await fs.writeFile(abs, file.buffer);
     else if (file.path) await fs.rename(file.path, abs);
-    else throw new Error("No buffer or path");
+    else throw new BadRequestException("No buffer or path");
     const s = await fs.stat(abs);
     return { input_object_key: abs, size: s.size };
   }

@@ -10,7 +10,7 @@ const NAV = [
   { to: "/dashboard",            icon: LayoutDashboard,  label_zh: "总览中心",    label_en: "DASHBOARD",        group: "概览" },
   { to: "/mastering/create",     icon: AudioLines,       label_zh: "智能母带",    label_en: "SMART MASTERING", group: "音频处理", badge: "智能" },
   { to: "/mastering/tasks",      icon: Activity,        label_zh: "任务列表",    label_en: "TASKS",            group: "音频处理" },
-  { to: "/aerotone/create",      icon: AudioWaveform,        label_zh: "AeroTone 物理音色", label_en: "AEROTONE",       group: "音频处理", badge: "6 DSP 链" },
+  { to: "/aerotone/create",      icon: AudioWaveform,        label_zh: "物理音色",    label_en: "AEROTONE",       group: "音频处理", badge: "6 DSP 链" },
   { to: "/stem/create",          icon: Music3,              label_zh: "音乐分轨",    label_en: "STEM SEPARATION", group: "音频处理", badge: "Demucs" },
   { to: "/settings",             icon: SettingsIcon,    label_zh: "偏好设置",    label_en: "SETTINGS",         group: "系统" },
 ];
@@ -50,7 +50,7 @@ export function AppLayout({ children }: { children: React.ReactNode }): React.Re
                   <NavLink key={n.to} to={n.to} className={({ isActive }) => cn("sidenav-item", isActive || loc.pathname.startsWith(n.to + "/") ? "active" : "")}>
                     <n.icon size={16} className="shrink-0" />
                     <span className="flex-1 truncate">{n.label_zh}</span>
-                    {n.badge && <span className={cn("chip", n.label_zh === "AeroTone 物理音色" ? "chip-accent" : "")}>{n.badge}</span>}
+                    {n.badge && <span className={cn("chip", n.label_zh === "物理音色" ? "chip-accent" : "")}>{n.badge}</span>}
                   </NavLink>
                 ))}
               </div>
@@ -77,6 +77,13 @@ export function AppLayout({ children }: { children: React.ReactNode }): React.Re
               </ul>
             </div>
           )}
+        </div>
+
+        <div className="border-t px-4 py-3" style={{ borderColor: "var(--border-primary)" }}>
+          <div className="text-[10px] leading-relaxed" style={{ color: "var(--fg-muted)" }}>
+            <div>© AirTone Studio · Melosian Creation 系统的一部分</div>
+            <div className="mt-0.5">IMERL NETWORK LIMITED</div>
+          </div>
         </div>
       </aside>
 

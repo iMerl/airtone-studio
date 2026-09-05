@@ -46,7 +46,7 @@ export function MasteringCreatePage({ aerotone = false }: { aerotone?: boolean }
 
   const presets = aerotone ? AEROTONE_PRESETS : MASTERING_PRESETS;
   const title_en = aerotone ? "AEROTONE · 6 DSP CHAIN" : "SMART MASTERING · 智能母带";
-  const title_zh = aerotone ? "AeroTone 物理音色增强 · CREATE" : "智能母带 · CREATE";
+  const title_zh = aerotone ? "物理音色增强 · CREATE" : "智能母带 · CREATE";
   const subtitle = aerotone
     ? "上传干声/乐器 → 选择风格 + IR 脉冲响应 → 6 级 DSP 链处理，结果保留物理模拟去痕元数据擦除"
     : "上传音频 → 选择风格 + 目标平台 → 一键母带，达标流媒体发行响度";

@@ -61,8 +61,9 @@ export class MasteringProcessor extends BaseDspProcessor<SmartMasteringPayload> 
       ctx._tmpDir = path.join(ctx.outputDir!, "tmp");
       await fs.mkdir(ctx._tmpDir!, { recursive: true });
 
-      // 读输入 WAV（纯 TS，替代 ffprobe probe）
-      const inputWav = readWav(fsSync.readFileSync(ctx.input));
+      // 读输入（非 WAV 先用 ffmpeg 转码为 WAV）
+      const prepared = await this.prepareInput(ctx);
+      const inputWav = readWav(fsSync.readFileSync(prepared));
       ctx._probe = { format: { duration: inputWav.durationSec } };
 
       // 纯 TS Mastering 链（EQ → deesser → compressor → loudnorm(EBU R128) → limiter）
@@ -80,6 +81,20 @@ export class MasteringProcessor extends BaseDspProcessor<SmartMasteringPayload> 
       if (ctx.payload.enable_sheet_music) await this.stepSheetMusic(ctx, 5);
       return this.buildReportTs(inputWav, processed, outputs, absPaths, integratedLufs, lraLu, truePeakDb, ctx, t0);
     });
+  }
+
+  // 将非 WAV 输入（mp3/flac/aac 等）用 ffmpeg 转码为 WAV，供 readWav 读取
+  private async prepareInput(ctx: MasteringContext): Promise<string> {
+    try {
+      readWav(fsSync.readFileSync(ctx.input));
+      return ctx.input;
+    } catch {
+      const outPath = path.join(ctx._tmpDir!, "prepared.wav");
+      await this.runFfmpeg(ctx, 0, ctx.input, outPath,
+        (c) => c.audioCodec("pcm_s16le").outputOptions(["-map", "0:a"]),
+        "prepare WAV fail", { silent: true });
+      return outPath;
+    }
   }
 
   // ============ Step helpers（已由 applyMasteringChain 纯 TS 链替代） ============

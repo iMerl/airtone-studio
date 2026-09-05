@@ -64,8 +64,9 @@ export class AeroToneProcessor extends BaseDspProcessor<AeroTonePayload> {
       ctx._tmpDir = path.join(ctx.outputDir!, "tmp");
       await fsPromises.mkdir(ctx._tmpDir!, { recursive: true });
 
-      // 读输入 WAV（纯 TS，替代 ffprobe probe）
-      const inputWav = readWav(fs.readFileSync(ctx.input));
+      // 读输入（非 WAV 先用 ffmpeg 转码为 WAV）
+      const prepared = await this.prepareInput(ctx);
+      const inputWav = readWav(fs.readFileSync(prepared));
       ctx._inputProbe = { format: { duration: inputWav.durationSec } };
 
       // load IR if requested
@@ -101,6 +102,20 @@ export class AeroToneProcessor extends BaseDspProcessor<AeroTonePayload> {
       const stats = this.statsDiffTs(inputWav.samples, processed, ctx, t0, absPaths);
       return { outputs, reports: { stats_diff: stats }, durationSec: inputWav.durationSec || null };
     });
+  }
+
+  // 将非 WAV 输入（mp3/flac/aac 等）用 ffmpeg 转码为 WAV，供 readWav 读取
+  private async prepareInput(ctx: AeroToneContext): Promise<string> {
+    try {
+      readWav(fs.readFileSync(ctx.input));
+      return ctx.input;
+    } catch {
+      const outPath = path.join(ctx._tmpDir!, "prepared.wav");
+      await this.runFfmpeg(ctx, 0, ctx.input, outPath,
+        (c) => c.audioCodec("pcm_s16le").outputOptions(["-map", "0:a"]),
+        "prepare WAV fail", { silent: true });
+      return outPath;
+    }
   }
 
   // ============ step impl（已由 applyAeroToneChain 纯 TS 链替代） ============

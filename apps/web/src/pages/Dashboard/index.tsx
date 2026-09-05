@@ -60,7 +60,7 @@ export function DashboardPage(): React.ReactElement {
             </h1>
             <p className="mt-2 max-w-2xl text-base leading-relaxed" style={{ color: "var(--fg-secondary)" }}>
               AirTone Studio 提供 <b style={{color: "var(--fg-primary)"}}>智能母带</b>（7 平台响度适配）与
-              <b style={{color: "var(--fg-primary)"}}> AeroTone 物理音色增强</b>（磁带/胆管/箱体脉冲 IR 6 DSP 链）两条工作流。
+              <b style={{color: "var(--fg-primary)"}}> 物理音色增强</b>（磁带/胆管/箱体脉冲 IR 6 DSP 链）两条工作流。
               所有处理在本地完成，P0 使用 FFmpeg 100% 兜底，P1 替换为纯 TS DSP 引擎。
             </p>
             <div className="mt-5 flex flex-wrap items-center gap-3">

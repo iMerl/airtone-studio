@@ -145,6 +145,12 @@ export function SettingsPage(): React.ReactElement {
                   <p>技术栈：NestJS 11 + Fastify + BullMQ + TypeORM SQLite · Vite 6 + React 19 + Tailwind + Radix + Framer Motion + lucide-react</p>
                   <p>品牌强调色：Amber #f59e0b · <span className="chip chip-accent">Melosian Sony Industrial 风格联动</span></p>
                   <p>打包：@yao-pkg/pkg 单二进制（Windows/macOS/Linux）双击自动开浏览器访问 127.0.0.1:4000 · 或内网工作室 Docker Compose 部署</p>
+                  <div className="pt-3 border-t" style={{ borderColor: "var(--border-primary)" }}>
+                    <div className="label-mono mb-2">COPYRIGHT · 软件说明与版权</div>
+                    <p>AeroTone 是 <b style={{ color: "var(--fg-primary)" }}>Melosian Creation</b> 系统的一部分。</p>
+                    <p>Melosian Creation 是一套完善音乐内容生态价值变现系统，包括但不限于音乐创作、音乐优化、版权注册、音乐发行（全球 DSP）、音乐分销、YouTube 音乐资产管理、YouTube 白名单、全球收益统计等等。</p>
+                    <p>Melosian Creation 是 <b style={{ color: "var(--fg-primary)" }}>IMERL NETWORK LIMITED</b> 的音乐生态产品。</p>
+                  </div>
                   <p className="pt-2 border-t" style={{ borderColor: "var(--border-primary)" }}>出厂默认设置：</p>
                   <pre className="font-mono text-[11px] rounded-md border p-3 overflow-x-auto" style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-secondary)" }}>
 {JSON.stringify(FACTORY_SETTINGS, null, 2)}
