@@ -1,5 +1,5 @@
 import React from "react";
-import { Globe2, Rocket, Info, CheckCircle2, Music4 } from "lucide-react";
+import { Globe2, Rocket, Info, CheckCircle2 } from "lucide-react";
 
 interface DspGroup {
   region_zh: string;
@@ -8,17 +8,138 @@ interface DspGroup {
 }
 
 const DSP_GROUPS: DspGroup[] = [
-  { region_zh: "全球平台", region_en: "GLOBAL", platforms: ["Spotify", "Apple Music", "YouTube Music", "Amazon Music", "Deezer", "TikTok", "Instagram / Facebook", "SoundCloud"] },
-  { region_zh: "中国大陆", region_en: "CHINA", platforms: ["QQ音乐", "网易云音乐", "酷狗音乐", "酷我音乐", "汽水音乐（抖音）", "咪咕音乐"] },
-  { region_zh: "北美", region_en: "NORTH AMERICA", platforms: ["Pandora", "iHeartRadio", "Tidal", "Bandcamp", "Slacker Radio"] },
-  { region_zh: "欧洲", region_en: "EUROPE", platforms: ["Qobuz", "Napster", "7digital", "Yandex Music", "AWA"] },
-  { region_zh: "亚太及其他", region_en: "ASIA & MORE", platforms: ["Line Music", "Melon", "Bugs", "Genie", "JOOX", "Gaana", "JioSaavn", "Anghami", "Boomplay"] },
+  {
+    region_zh: "全球流媒体旗舰",
+    region_en: "GLOBAL STREAMING",
+    platforms: [
+      "Spotify", "Apple Music", "iTunes", "Amazon Music", "Amazon Prime",
+      "Amazon Unlimited", "YouTube Music", "YouTube Premium", "YouTube Art",
+      "Deezer", "Tidal", "Pandora", "SoundCloud", "iHeart Radio",
+      "iHeart Radio All Access", "iHeart Radio All Access Plus", "Shazam",
+      "7digital", "Napster", "eMusic", "Qobuz", "SoundHound", "Audible",
+      "Beatport", "Beatport Link", "Beatsource", "Mixcloud", "Audiomack",
+      "Peloton", "Lickd", "YouTube Shorts",
+    ],
+  },
+  {
+    region_zh: "中国大陆",
+    region_en: "CHINA MAINLAND",
+    platforms: [
+      "QQ Music (腾讯)", "Netease (网易云音乐)", "Kugou (酷狗音乐)",
+      "Kuwo (酷我音乐)", "Kanjian (看见音乐)", "Douyin (抖音)",
+      "Kuaishou (快手)", "Xiaomi (小米音乐)", "Taobao (淘宝)",
+      "Mi TV (小米电视)", "Shareit (茄子快传)", "Ultimate China", "TrackDrip",
+    ],
+  },
+  {
+    region_zh: "日本与韩国",
+    region_en: "JAPAN & KOREA",
+    platforms: [
+      "Melon", "Genie Music", "Bugs", "Flo", "Kakao / MelOn",
+      "Naver Music / Vibe", "Dreamus Company", "Line Music", "KKBox", "AWA",
+      "Mora Qualitas", "YGPlus", "HMV", "UTAPASS", "J:COM", "Fizy",
+    ],
+  },
+  {
+    region_zh: "东南亚与南亚",
+    region_en: "SE ASIA & INDIA",
+    platforms: [
+      "JioSaavn", "Gaana", "Hungama", "Wynk Music", "JOOX",
+      "Nepal Telecom", "THT Nepal", "Jumamo", "Jaxsta", "Sanook",
+    ],
+  },
+  {
+    region_zh: "中东与非洲",
+    region_en: "MENA & AFRICA",
+    platforms: [
+      "Anghami", "BoomPlay Music", "MTN", "Mobitel", "Etisalat", "Telenor",
+      "Dialog", "Dhiraagu", "Airtel", "BSNL", "Ncell", "Ncell Telecom",
+      "Idea", "Idea Movies & TV", "Airtel TV", "MTNL", "Simfy Africa",
+      "Ooredoo", "Vodafone", "MX Player", "Millward Brown", "Boom",
+      "WhatPeoplePlay", "Roshan", "Spectranet", "Microscan", "ACT", "SLT",
+      "Digicell",
+    ],
+  },
+  {
+    region_zh: "欧洲与独联体",
+    region_en: "EUROPE & CIS",
+    platforms: [
+      "Yandex Music", "Vkontakte (VK)", "Odnoklassniki", "Rakuten",
+      "HighResAudio", "Primephonic", "XITE", "GrooveFox", "Slacker",
+      "YouSee Musik", "TIM Music", "Orange", "Velcom Xplore Music",
+      "A1 Xplore Music", "VIP Xplore Music", "Hutch", "Bleep", "Hardstyle.com",
+      "Global Radio", "Aldi Life", "Hofer Life", "United Media Agency",
+      "Oculus", "MicDrop",
+    ],
+  },
+  {
+    region_zh: "拉丁美洲",
+    region_en: "LATIN AMERICA",
+    platforms: [
+      "Claro música", "iMusica", "Bitel Musica", "Brisamusic",
+      "d'music (Digicel)", "Altice Music (ex-Orange Music)",
+      "Movistar Music (Telefónica)", "Música VIVA", "Kölbi Música",
+      "Lola Music (Virgin Mobile Colombia)", "Kuack Media Group", "Tigo Music",
+    ],
+  },
+  {
+    region_zh: "社交短视频与 UGC",
+    region_en: "SOCIAL & UGC",
+    platforms: [
+      "TikTok", "ByteDance", "Resso", "Facebook", "Instagram", "WhatsApp",
+      "Facebook Audio Library", "Facebook Fingerprinting", "Boomerang",
+      "Lasso", "IGTV", "SparkAR", "Twitch", "YouTube Content ID",
+      "SoundCloud Content ID",
+    ],
+  },
+  {
+    region_zh: "版权指纹与监测",
+    region_en: "FINGERPRINT & RIGHTS",
+    platforms: [
+      "Audible Magic", "BMAT", "Gracenote", "SoundMouse", "BPI Anti Piracy",
+      "ClickNClear", "RightsHub", "TDCPlay", "Music is Vivid",
+      "Charts Registration", "ACR Cloud", "SoundExchange",
+    ],
+  },
+  {
+    region_zh: "公播 / 航空 / 商业渠道",
+    region_en: "COMMERCIAL & IN-FLIGHT",
+    platforms: [
+      "PlayNetwork", "AMI Entertainment", "TouchTunes", "Virgin Australia",
+      "Air Vanuatu", "SunExpress", "Qantas", "Jetstar", "Philippine Airlines",
+      "Air India", "SoundMachine", "MoodAgent", "Neurotic Media",
+      "Soundtrack Your Brand", "Dub Store Sound Inc.", "Royal Brunei Airlines",
+      "China Airlines", "AirAsia", "X AirAsia", "Garuda", "Nile Air",
+      "The First Club",
+    ],
+  },
+  {
+    region_zh: "发行合作联盟（长尾渠道）",
+    region_en: "AFFILIATE NETWORKS",
+    platforms: [
+      "MediaNet", "Blue Vault Digital USA", "Brandspins", "Broadtime",
+      "BYO Network", "CAIALA WORLD MUSIC", "Catapult Reservatory", "Coda",
+      "Entertainment Direct LLC", "fortyninegroup", "GTL", "Gumbo Digital",
+      "Imbee, Inc", "Infinito Networks", "IVC Soundsystem / Camino Radio",
+      "Jawaid", "JoMedia", "Keefe-ATG", "Mad Genius Radio", "Melodia",
+      "Mumo", "My Playlist", "Playlist.com", "Project Spike", "Pylon",
+      "Salem Communications", "Secure MP3 Downloads", "Silver Platters",
+      "TFC International Ltd. (IHG Priority Club)", "Ursa", "UFC Ultimate Sound",
+      "Zia Record Exchange", "Zonga", "SoundRepublica", "Disco", "Volumo",
+      "Trebel", "RealNetworks", "Junodownload", "Traxsource", "MusicWorx",
+      "Audiolibrix", "Listen", "Lissen", "Monking Me", "Supraphon", "Pretzel",
+      "Mixlo", "Nuuday", "Stationhead", "Jazzed", "Utopia", "My Melo",
+      "Audalize", "Bucher", "ExLibris", "Fan Label", "Grandpad", "HomeWAV",
+      "Klassik Radio", "Musix Match", "NEC", "Onkyo", "Tower",
+      "Electric Jukebox (Roxi)",
+    ],
+  },
 ];
 
 const FEATURES = [
   { title_zh: "一键上架", title_en: "ONE-CLICK", desc: "母带完成后直接进入发行流程，元数据与音频一次提交。" },
-  { title_zh: "全球分发", title_en: "GLOBAL REACH", desc: "覆盖 40+ 主流音乐平台与短视频平台，统一管理版税。" },
-  { title_zh: "版权保护", title_en: "RIGHTS", desc: "绑定 ISRC 编码，追踪播放与收益，保护录音版权。" },
+  { title_zh: "全球分发", title_en: "GLOBAL REACH", desc: "覆盖 11 大分组，主流旗舰 + 区域平台 + 长尾联盟全面触达。" },
+  { title_zh: "版权保护", title_en: "RIGHTS", desc: "绑定 ISRC 编码，对接 Content ID 与指纹网络，自动结算版税。" },
 ];
 
 export function ReleasePage(): React.ReactElement {
