@@ -7,9 +7,6 @@ import * as fs from "fs";
 import * as fsPromises from "fs/promises";
 import * as path from "path";
 import * as crypto from "crypto";
-import { execFile as execFileCb } from "node:child_process";
-import { promisify } from "node:util";
-const execFile = promisify(execFileCb);
 import { TaskEntity, IrAssetEntity } from "../../../database/entities/all-entities";
 import { BaseDspProcessor, DspStep, ProcessingContext } from "../../queue/base-dsp.processor";
 import { TaskProgressGateway } from "../../realtime/task-progress.gateway";
@@ -64,24 +61,23 @@ export class AeroToneProcessor extends BaseDspProcessor<AeroTonePayload> {
       const eff = await this.settings.getEffective();
       ctx._ffmpeg = eff.ffmpeg_path;
       ctx._ffprobe = eff.ffprobe_path;
-      if (!ctx._ffmpeg) throw new Error("ffmpeg not found on this system (check /api/settings)");
-      if (!ctx._ffprobe) throw new Error("ffprobe not found on this system");
       ctx._tmpDir = path.join(ctx.outputDir!, "tmp");
       await fsPromises.mkdir(ctx._tmpDir!, { recursive: true });
 
-      // probe input (for stats diff)
-      try {
-        const { stdout } = await execFile(ctx._ffprobe, [
-          "-v", "quiet", "-print_format", "json", "-show_format", "-show_streams", ctx.input,
-        ], { maxBuffer: 10 * 1024 * 1024 });
-        ctx._inputProbe = JSON.parse(stdout as string);
-      } catch { ctx._inputProbe = null; }
+      // 读输入 WAV（纯 TS，替代 ffprobe probe）
+      const inputWav = readWav(fs.readFileSync(ctx.input));
+      ctx._inputProbe = { format: { duration: inputWav.durationSec } };
 
       // load IR if requested
+      let irSamples: Float32Array | undefined;
       if (ctx.payload.ir_asset_id) {
         const ir = await this.irRepo.findOneBy({ id: ctx.payload.ir_asset_id });
         if (ir && ir.file_path_abs && fs.existsSync(ir.file_path_abs)) {
-          ctx._irAsset = { id: ir.id, name: ir.name ?? null, path: ir.file_path_abs };
+          try {
+            const irWav = readWav(fs.readFileSync(ir.file_path_abs));
+            irSamples = irWav.samples;
+            ctx._irAsset = { id: ir.id, name: ir.name ?? null, path: ir.file_path_abs };
+          } catch { irSamples = undefined; ctx._irAsset = null; }
         } else {
           ctx._irAsset = null;
         }
@@ -89,143 +85,27 @@ export class AeroToneProcessor extends BaseDspProcessor<AeroTonePayload> {
         ctx._irAsset = null;
       }
 
-      await this.stepFilter(ctx, 0);
-      await this.stepDistortion(ctx, 1);
-      await this.stepChorus(ctx, 2);
-      await this.stepIr(ctx, 3);
-      await this.stepNoise(ctx, 4);
-      const { outputs, absPaths } = await this.stepFinal(ctx, 5);
-      const stats = await this.statsDiff(ctx, outputs, absPaths);
-      return { outputs, reports: { stats_diff: stats }, durationSec: Number(ctx._inputProbe?.format?.duration ?? 1) || null };
+      // 纯 TS AeroTone 链
+      this.pushProgress(ctx.taskId, 0, 0, STEPS[0]);
+      const t0 = Date.now();
+      const processed = applyAeroToneChain({
+        samples: inputWav.samples,
+        sampleRate: inputWav.sampleRate,
+        numChannels: inputWav.numChannels,
+        payload: ctx.payload,
+        irSamples,
+      });
+      for (let i = 0; i < STEPS.length; i++) this.pushProgress(ctx.taskId, i, 100, STEPS[i]);
+
+      const { outputs, absPaths } = await this.stepFinal(ctx, 5, processed, inputWav.sampleRate, inputWav.numChannels);
+      const stats = this.statsDiffTs(inputWav.samples, processed, ctx, t0, absPaths);
+      return { outputs, reports: { stats_diff: stats }, durationSec: inputWav.durationSec || null };
     });
   }
 
-  // ============ step impl ============
+  // ============ step impl（已由 applyAeroToneChain 纯 TS 链替代） ============
 
-  private stepFilter(ctx: AeroToneContext, idx: number): Promise<void> {
-    const out = path.join(ctx._tmpDir!, "01-filtered.wav");
-    ctx._filtered = out;
-    const { hp_hz = 60, lp_hz = 18000 } = ctx.payload;
-    const af: string[] = [];
-    if (hp_hz > 0) af.push(`highpass=f=${hp_hz}`);
-    if (lp_hz > 0) af.push(`lowpass=f=${lp_hz}`);
-    if (!af.length) return this.copy(ctx, ctx.input, out, idx, 0, 1);
-    return this.runFfmpeg(ctx, idx, ctx.input, out,
-      (c) => c.audioFilters(af).audioCodec("pcm_s16le").outputOptions(["-map 0:a", "-map_metadata -1"]),
-      "filter fail", { innerRange: [0, 1] });
-  }
-
-  private stepDistortion(ctx: AeroToneContext, idx: number): Promise<void> {
-    const out = path.join(ctx._tmpDir!, "02-distorted.wav");
-    ctx._distorted = out;
-    const { distortion_mode = "tape", distortion_amount = 15 } = ctx.payload;
-    const amount = Math.max(0, Math.min(1, distortion_amount / 100));
-    if (distortion_mode === "none" || amount <= 0.001) return this.copy(ctx, ctx._filtered!, out, idx, 0, 1);
-    const af: string[] = [];
-    if (distortion_mode === "tape") {
-      const gainDb = ((1 + amount * 6) - 1) * 20 * Math.log10(Math.E);
-      const approx = (1 + amount * 3);
-      af.push(`volume=${approx}dB`);
-      af.push("asoftclip=type=tanh:threshold=0.92");
-    } else if (distortion_mode === "tube") {
-      const approx = (1 + amount * 2.5);
-      af.push(`volume=${approx}dB`);
-      af.push("asoftclip=type=algebraic:threshold=0.88");
-    } else if (distortion_mode === "diode") {
-      const approx = (1 + amount * 3.5);
-      af.push(`volume=${approx}dB`);
-      af.push("asoftclip=type=cubic:threshold=0.85");
-    }
-    af.push("alimiter=limit=0.98:level=disabled");
-    return this.runFfmpeg(ctx, idx, ctx._filtered!, out,
-      (c) => c.audioFilters(af).audioCodec("pcm_s16le").outputOptions(["-map 0:a", "-map_metadata -1"]),
-      "distortion fail");
-  }
-
-  private stepChorus(ctx: AeroToneContext, idx: number): Promise<void> {
-    const out = path.join(ctx._tmpDir!, "03-chorus.wav");
-    ctx._chorus = out;
-    const { chorus_mode = "chorus", chorus_rate_hz = 0.5, chorus_depth_pct = 25 } = ctx.payload;
-    if (chorus_mode === "none") return this.copy(ctx, ctx._distorted!, out, idx, 0, 1);
-    const depth = Math.max(0.02, Math.min(0.5, chorus_depth_pct / 100));
-    const rate = Math.max(0.05, Math.min(5, chorus_rate_hz));
-    const af = chorus_mode === "flanger"
-      ? [`aecho=0.7:0.8:${(0.002 + depth * 0.005).toFixed(3)}|${(0.005 + depth * 0.01).toFixed(3)}:0.25|0.3`]
-      : [`aecho=0.6:0.4:${(0.015 + depth * 0.03).toFixed(3)}|${(0.03 + depth * 0.04).toFixed(3)}:${(0.3 + rate * 0.1).toFixed(2)}|${(0.15 + rate * 0.08).toFixed(2)}`];
-    return this.runFfmpeg(ctx, idx, ctx._distorted!, out,
-      (c) => c.audioFilters(af).audioCodec("pcm_s16le").outputOptions(["-map 0:a", "-map_metadata -1"]),
-      "chorus fail");
-  }
-
-  private async stepIr(ctx: AeroToneContext, idx: number): Promise<void> {
-    const out = path.join(ctx._tmpDir!, "04-ir.wav");
-    ctx._ir = out;
-    const wet = Math.max(0, Math.min(1, (ctx.payload.ir_mix ?? 35) / 100));
-    if (!ctx._irAsset || wet <= 0.001) return this.copy(ctx, ctx._chorus!, out, idx, 0, 1);
-    const irPath = ctx._irAsset.path.replace(/'/g, "'\\''");
-    const dryWeight = (1 - wet).toFixed(4);
-    const wetWeight = wet.toFixed(4);
-    const filters: any[] = [
-      {
-        filter: "amovie",
-        options: `'${irPath}':s=a:0`,
-        outputs: "irraw",
-      },
-      {
-        filter: "atrim",
-        options: "duration=0.5",
-        inputs: "irraw",
-        outputs: "irshort",
-      },
-      {
-        filter: "aformat",
-        options: "sample_rates=44100:sample_fmts=s16:channel_layouts=stereo",
-        inputs: "irshort",
-        outputs: "imp",
-      },
-      {
-        filter: "afir",
-        options: `dry=${dryWeight}:wet=${wetWeight}:gtype=none:maxir=10:minp=1024:maxp=1024`,
-        inputs: ["0:a", "imp"],
-        outputs: "aout",
-      },
-    ];
-    return this.runFfmpeg(ctx, idx, ctx._chorus!, out,
-      (c) => c.complexFilter(filters, "aout").audioCodec("pcm_s16le").outputOptions(["-map_metadata -1"]),
-      "ir convolve fail");
-  }
-
-  private stepNoise(ctx: AeroToneContext, idx: number): Promise<void> {
-    const out = path.join(ctx._tmpDir!, "05-noise.wav");
-    ctx._noisy = out;
-    const { noise_type = "tape_hiss", noise_gain_db = -38 } = ctx.payload;
-    if (noise_type === "none" || noise_gain_db <= -59) return this.copy(ctx, ctx._ir!, out, idx, 0, 1);
-    const sampleRate = 44100;
-    const durationSec = Math.max(0.2, Number(ctx._inputProbe?.format?.duration ?? 1));
-    const noiseFilters: any[] = [];
-    if (noise_type === "vinyl_crackle") {
-      noiseFilters.push({ filter: "anoisesrc", options: `d=${durationSec}:c=pink:r=${sampleRate}:a=0.004`, outputs: "nraw" });
-      noiseFilters.push({ filter: "volume", options: `${noise_gain_db}dB`, inputs: "nraw", outputs: "n" });
-    } else if (noise_type === "room_tone_300ms") {
-      noiseFilters.push({ filter: "anoisesrc", options: `d=${durationSec}:c=brown:r=${sampleRate}:a=0.002`, outputs: "nraw" });
-      noiseFilters.push({ filter: "volume", options: `${noise_gain_db}dB`, inputs: "nraw", outputs: "n" });
-    } else {
-      noiseFilters.push({ filter: "anoisesrc", options: `d=${durationSec}:c=pink:r=${sampleRate}:a=0.0025`, outputs: "nraw" });
-      noiseFilters.push({ filter: "highpass", options: `f=4000`, inputs: "nraw", outputs: "nhp" });
-      noiseFilters.push({ filter: "volume", options: `${noise_gain_db}dB`, inputs: "nhp", outputs: "n" });
-    }
-    noiseFilters.push({
-      filter: "amix",
-      options: "duration=first:inputs=2:normalize=0",
-      inputs: ["0:a", "n"],
-      outputs: "aout",
-    });
-    return this.runFfmpeg(ctx, idx, ctx._ir!, out,
-      (c) => c.complexFilter(noiseFilters, "aout").audioCodec("pcm_s16le").outputOptions(["-map_metadata -1"]),
-      "noise fail");
-  }
-
-  private async stepFinal(ctx: AeroToneContext, idx: number): Promise<{ outputs: Record<string, string>; absPaths: Record<string, string> }> {
+  private async stepFinal(ctx: AeroToneContext, idx: number, processed: Float32Array, sampleRate: number, numChannels: number): Promise<{ outputs: Record<string, string>; absPaths: Record<string, string> }> {
     const formats: string[] = ctx.outputFormats && ctx.outputFormats.length ? (ctx.outputFormats as string[]) : ["wav_16_44k"];
     const outputs: Record<string, string> = {};
     const absPaths: Record<string, string> = {};
@@ -239,16 +119,22 @@ export class AeroToneProcessor extends BaseDspProcessor<AeroTonePayload> {
       const outPath = path.join(ctx.outputDir!, `${ctx.taskId}.${ext}`);
       const sPct = i / formats.length;
       this.pushProgress(ctx.taskId, idx, Math.round(sPct * 100), STEPS[idx]);
-      const { alimiter_ceiling_db = -0.5, alimiter_release_ms = 250, strip_metadata = true } = ctx.payload;
-      const lim = `alimiter=limit=${alimiter_ceiling_db}dB:level=disabled:attack=5:release=${Math.max(1, alimiter_release_ms)}`;
-      const meta = strip_metadata ? ["-map_metadata -1"] : [];
-      let codec = "pcm_s16le";
-      const extra: string[] = [];
-      if (fmt.startsWith("mp3")) { codec = "libmp3lame"; extra.push("-q:a 2"); }
-      else if (fmt.startsWith("flac")) { codec = "flac"; }
-      await this.runFfmpeg(ctx, idx, ctx._noisy!, outPath,
-        (c) => c.audioFilters([lim]).audioCodec(codec).outputOptions(["-map 0:a", ...meta, ...extra]),
-        `final ${fmt} fail`, { silent: true });
+      if (ext === "wav") {
+        // 纯 TS 写 WAV（alimiter 已在链内完成）
+        const bits = fmt.includes("24") ? 24 : 16;
+        fs.writeFileSync(outPath, writeWav(processed, sampleRate, numChannels, bits));
+      } else {
+        // mp3/flac：纯 TS 生成 WAV 后用 ffmpeg 转码（编码不属于 DSP）
+        const tmpWav = path.join(ctx._tmpDir!, "final-pcm.wav");
+        fs.writeFileSync(tmpWav, writeWav(processed, sampleRate, numChannels, 16));
+        let codec = "pcm_s16le";
+        const extra: string[] = [];
+        if (fmt.startsWith("mp3")) { codec = "libmp3lame"; extra.push("-q:a 2"); }
+        else if (fmt.startsWith("flac")) { codec = "flac"; }
+        await this.runFfmpeg(ctx, idx, tmpWav, outPath,
+          (c) => c.audioCodec(codec).outputOptions(["-map 0:a", "-map_metadata -1", ...extra]),
+          `final ${fmt} fail`, { silent: true });
+      }
       const rel = path.relative(exportRootAbs, outPath).split(path.sep).join("/");
       outputs[fmt] = `/static/${rel}`;
       absPaths[fmt] = outPath;
@@ -257,43 +143,43 @@ export class AeroToneProcessor extends BaseDspProcessor<AeroTonePayload> {
     return { outputs, absPaths };
   }
 
-  private async statsDiff(ctx: AeroToneContext, outputs: Record<string, string>, absPaths: Record<string, string>) {
+  private statsDiffTs(inputSamples: Float32Array, outputSamples: Float32Array, ctx: AeroToneContext, t0: number, absPaths: Record<string, string>) {
+    const calc = (samples: Float32Array) => {
+      let sumSq = 0;
+      let peak = 0;
+      for (let i = 0; i < samples.length; i++) {
+        const v = samples[i]!;
+        sumSq += v * v;
+        if (Math.abs(v) > peak) peak = Math.abs(v);
+      }
+      const rms = Math.sqrt(sumSq / Math.max(1, samples.length));
+      const rmsDb = 20 * Math.log10(rms + 1e-9);
+      const crestDb = 20 * Math.log10((peak + 1e-9) / (rms + 1e-9));
+      return { rmsDb, crestDb, lufs: rmsDb };
+    };
+    const inStats = calc(inputSamples);
+    const outStats = calc(outputSamples);
     const firstAbs = Object.values(absPaths)[0];
     let md5_output = "";
-    let outProbe: any = null;
     if (firstAbs && fs.existsSync(firstAbs)) {
       md5_output = crypto.createHash("md5").update(fs.readFileSync(firstAbs)).digest("hex");
-      try {
-        const { stdout } = await execFile(ctx._ffprobe!, [
-          "-v", "quiet", "-print_format", "json", "-show_format", "-show_streams", firstAbs,
-        ], { maxBuffer: 10 * 1024 * 1024 });
-        outProbe = JSON.parse(stdout as string);
-      } catch { outProbe = null; }
     }
-    const inLufs = probeEstimateLoudness(ctx._inputProbe);
-    const outLufs = probeEstimateLoudness(outProbe);
     return {
-      input_lufs: inLufs?.lufs ?? null,
-      output_lufs: outLufs?.lufs ?? null,
-      input_rms_db: inLufs?.rms ?? null,
-      output_rms_db: outLufs?.rms ?? null,
-      input_crest_db: inLufs?.crest ?? null,
-      output_crest_db: outLufs?.crest ?? null,
+      input_lufs: inStats.lufs,
+      output_lufs: outStats.lufs,
+      input_rms_db: inStats.rmsDb,
+      output_rms_db: outStats.rmsDb,
+      input_crest_db: inStats.crestDb,
+      output_crest_db: outStats.crestDb,
       ir_used_id: ctx._irAsset?.id ?? null,
       ir_used_name: ctx._irAsset?.name ?? null,
-      processing_wall_ms: Math.max(1, Math.round(Date.now() - (ctx.job.processedOn ?? Date.now()))),
-      engine: "ffmpeg" as const,
+      processing_wall_ms: Math.max(1, Math.round(Date.now() - t0)),
+      engine: "native" as const,
       md5_output,
     };
   }
 
   // ============ utility ============
-
-  private copy(ctx: AeroToneContext, src: string, dst: string, idx: number, s: number, e: number): Promise<void> {
-    return this.runFfmpeg(ctx, idx, src, dst,
-      (c) => c.audioCodec("copy").outputOptions(["-map 0:a", "-map_metadata -1"]),
-      "copy fail", { innerRange: [s, e] });
-  }
 
   private makeCmd(ctx: AeroToneContext, input: string): FfmpegCommand {
     const cmd = ffmpegMaker(input) as FfmpegCommand;
@@ -341,22 +227,4 @@ export class AeroToneProcessor extends BaseDspProcessor<AeroTonePayload> {
     if (fmt.startsWith("flac")) return "flac";
     return "wav";
   }
-}
-
-function probeEstimateLoudness(probe: any): { lufs: number | null; rms: number | null; crest: number | null } {
-  try {
-    const tags: any = probe?.format?.tags ?? {};
-    const bitRate = Number(probe?.format?.bit_rate ?? 0);
-    const stream = (probe?.streams ?? []).find((s: any) => s.codec_type === "audio");
-    const bitsPerSample = Number(stream?.bits_per_sample ?? 16);
-    const channels = Number(stream?.channels ?? 2);
-    // 粗略估计：bitrate/channels 越高 rms 越大；按经验换算 -36dBFS 起步 + kBit
-    let rms: number | null = null;
-    if (bitRate > 0 && channels > 0) {
-      rms = -40 + 10 * Math.log10(Math.max(1, bitRate / 1000 / channels));
-    }
-    const lufs = rms != null ? rms - 2 : null;
-    const crest = bitsPerSample >= 24 ? 18 : bitsPerSample >= 16 ? 14 : 10;
-    return { lufs, rms, crest };
-  } catch { return { lufs: null, rms: null, crest: null }; }
 }

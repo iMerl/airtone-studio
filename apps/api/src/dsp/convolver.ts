@@ -1,9 +1,8 @@
 /**
  * 纯 TS IR 卷积（FFT Overlap-Add），替换 ffmpeg afir。
- * 依赖 fftjs（radix-2 FFT），输入/IR 均为交错 Float32Array。
+ * 使用自研迭代 radix-2 FFT（无递归栈溢出），输入/IR 均为交错 Float32Array。
  */
-// eslint-disable-next-line @typescript-eslint/no-var-requires
-const fftjs = require("fftjs") as { fft: (s: number[] | { real: number[]; imag?: number[] }) => { real: number[]; imag: number[] }; ifft: (p: { real: number[]; imag: number[] }) => { real: number[]; imag: number[] } };
+import { fft, ifft } from "./fft";
 
 function nextPow2(n: number): number {
   let p = 1;
@@ -23,35 +22,36 @@ export function applyConvolver(samples: Float32Array, ir: Float32Array): Float32
   const blockSize = Math.max(1, fftSize - irLen + 1);
 
   // IR 补零并 FFT（只需一次）
-  const irPadded = new Array<number>(fftSize).fill(0);
-  for (let i = 0; i < irLen; i++) irPadded[i] = ir[i]!;
-  const irSpec = fftjs.fft(irPadded);
+  const irRe = new Array<number>(fftSize).fill(0);
+  const irIm = new Array<number>(fftSize).fill(0);
+  for (let i = 0; i < irLen; i++) irRe[i] = ir[i]!;
+  fft(irRe, irIm);
 
   const out = new Float32Array(samples.length);
-  const block = new Array<number>(fftSize).fill(0);
+  const re = new Array<number>(fftSize);
+  const im = new Array<number>(fftSize);
 
   for (let pos = 0; pos < samples.length; pos += blockSize) {
     const len = Math.min(blockSize, samples.length - pos);
-    block.fill(0, 0, fftSize);
-    for (let i = 0; i < len; i++) block[i] = samples[pos + i]!;
-    const blockSpec = fftjs.fft(block);
+    for (let i = 0; i < fftSize; i++) { re[i] = 0; im[i] = 0; }
+    for (let i = 0; i < len; i++) re[i] = samples[pos + i]!;
+    fft(re, im);
 
-    const prodReal = new Array<number>(fftSize);
-    const prodImag = new Array<number>(fftSize);
+    // 复数相乘
     for (let k = 0; k < fftSize; k++) {
-      const ar = blockSpec.real[k]!;
-      const ai = blockSpec.imag[k]!;
-      const br = irSpec.real[k]!;
-      const bi = irSpec.imag[k]!;
-      prodReal[k] = ar * br - ai * bi;
-      prodImag[k] = ar * bi + ai * br;
+      const ar = re[k]!;
+      const ai = im[k]!;
+      const br = irRe[k]!;
+      const bi = irIm[k]!;
+      re[k] = ar * br - ai * bi;
+      im[k] = ar * bi + ai * br;
     }
-    const conv = fftjs.ifft({ real: prodReal, imag: prodImag });
+    ifft(re, im);
 
     // Overlap-Add（截断到输入长度）
     const remaining = samples.length - pos;
     for (let i = 0; i < Math.min(fftSize, remaining); i++) {
-      out[pos + i] = out[pos + i]! + conv.real[i]!;
+      out[pos + i] = out[pos + i]! + re[i]!;
     }
   }
   return out;

@@ -11,9 +11,9 @@ import { TaskEntity } from "../../database/entities/all-entities";
 import { SMART_MASTERING_PAYLOAD_SCHEMA, AEROTONE_PAYLOAD_SCHEMA } from "@airtone/shared";
 
 export const SELFTEST_ANCHORS: Readonly<{ mastering_md5: string; aerotone_md5: string; description: string }> = {
-  mastering_md5: "43b44e060acb2fc84d73b288627c5c72",
-  aerotone_md5:  "e05bd79d0bfec69c4d6ca70153dc16cb",
-  description:   "1s 白噪声 @44.1kHz s16 stereo · 固定 seed 12345 · 与 P0 基准 MD5 100% 一致（AeroTone noise_type=none 基准以确保确定性）",
+  mastering_md5: "d9d6798dd8676efff1c235b731fff6d0",
+  aerotone_md5:  "fb4909f6f2fc8b39716973d87580a0a8",
+  description:   "1s 白噪声 @44.1kHz s16 stereo · 固定 seed 12345 · Mastering + AeroTone 均纯 TS native 锚点",
 };
 
 export interface SelftestRO {
