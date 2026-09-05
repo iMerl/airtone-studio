@@ -5,6 +5,8 @@ import { useApiKey } from "@/contexts/ApiKeyContext";
 import { useToast } from "@/components/ui/toast";
 import { FACTORY_SETTINGS } from "@airtone/shared";
 import { SliderWithNumber } from "@/components/common/SliderWithNumber";
+import { useEula } from "@/hooks/useEula";
+import { EulaModal } from "@/components/common/EulaModal";
 
 const TABS = [
   { key: "dirs",   label_zh: "目录" },
@@ -22,6 +24,8 @@ export function SettingsPage(): React.ReactElement {
   const { theme, accent, setTheme, setAccent, scale, setScale } = useTheme();
   const { apiKey, setApiKey } = useApiKey();
   const toast = useToast();
+  const { version, acceptance, accepted, revoke, reset: resetEula } = useEula();
+  const [showEula, setShowEula] = React.useState(false);
 
   if (loading || !settings) return <div className="mx-auto max-w-5xl px-6 py-10 text-sm" style={{ color: "var(--fg-muted)" }}>加载中...</div>;
 
@@ -151,12 +155,53 @@ export function SettingsPage(): React.ReactElement {
                     <p>Melosian Creation 是一套完善音乐内容生态价值变现系统，包括但不限于音乐创作、音乐优化、版权注册、音乐发行（全球 DSP）、音乐分销、YouTube 音乐资产管理、YouTube 白名单、全球收益统计等等。</p>
                     <p>Melosian Creation 是 <b style={{ color: "var(--fg-primary)" }}>IMERL NETWORK LIMITED</b> 的音乐生态产品。</p>
                   </div>
+                  <div className="pt-3 border-t space-y-4" style={{ borderColor: "var(--border-primary)" }}>
+                    <div className="flex flex-wrap items-center justify-between gap-3">
+                      <div>
+                        <div className="label-mono">EULA · 用户协议版本</div>
+                        <div className="mt-1 text-sm" style={{ color: "var(--fg-primary)" }}>
+                          {accepted ? (
+                            <span>已接受 v{acceptance?.version ?? version} · {acceptance?.acceptedAt ? new Date(acceptance.acceptedAt).toLocaleString() : "-"}</span>
+                          ) : (
+                            <span style={{ color: "var(--accent)" }}>尚未接受协议 · 请先接受协议后使用</span>
+                          )}
+                        </div>
+                      </div>
+                      <div className="flex gap-2">
+                        <button className="btn-ghost" onClick={() => setShowEula(true)}>
+                          重新查看协议
+                        </button>
+                        <button
+                          className="btn-ghost"
+                          onClick={() => {
+                            if (!confirm("撤销协议同意后，工作站将立即重启并再次要求您确认协议。继续？")) return;
+                            resetEula();
+                            setTimeout(() => revoke(true), 150);
+                          }}
+                        >
+                          撤销同意并重启
+                        </button>
+                      </div>
+                    </div>
+                    <div className="rounded-md border p-4" style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-secondary)" }}>
+                      <div className="label-mono mb-2">LICENSE · 使用许可</div>
+                      <p className="text-xs leading-relaxed">
+                        本软件由 IMERL NETWORK LIMITED 分发，Melosian Creation 版权所有。仅授予单机本地非独占、不可转让的个人与商用使用权；禁止再分发、SaaS 化、反向工程或用于任何在线平台服务。完整条款请点击上方「重新查看协议」。
+                      </p>
+                    </div>
+                  </div>
                   <p className="pt-2 border-t" style={{ borderColor: "var(--border-primary)" }}>出厂默认设置：</p>
                   <pre className="font-mono text-[11px] rounded-md border p-3 overflow-x-auto" style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-secondary)" }}>
 {JSON.stringify(FACTORY_SETTINGS, null, 2)}
                   </pre>
                 </div>
               </div>
+              <EulaModal
+                forceOpen={showEula}
+                allowDismiss={true}
+                onDismiss={() => setShowEula(false)}
+                onCloseAfterAccept={() => setShowEula(false)}
+              />
             </Group>
           )}
         </section>

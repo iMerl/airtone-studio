@@ -14,6 +14,8 @@ import { SettingsPage } from "./pages/Settings/index.js";
 import { NotFoundPage } from "./pages/NotFound/index.js";
 import { IsrcPage } from "./pages/Distribution/Isrc/index.js";
 import { ReleasePage } from "./pages/Distribution/Release/index.js";
+import { EulaProvider, useEula } from "./hooks/useEula.js";
+import { EulaModal } from "./components/common/EulaModal.js";
 
 class RouteErrorBoundary extends React.Component<{ children: React.ReactNode }, { error: string | null; errorAt: number }> {
   override state = { error: null as string | null, errorAt: 0 };
@@ -56,33 +58,45 @@ class RouteErrorBoundary extends React.Component<{ children: React.ReactNode }, 
   }
 }
 
+function WorkspaceRoot(): React.ReactElement {
+  const { accepted } = useEula();
+  return (
+    <AppLayout>
+      <div style={{ opacity: accepted ? 1 : 0, pointerEvents: accepted ? "auto" : "none" }}>
+        <RouteErrorBoundary>
+          <Routes>
+            <Route path="/" element={<Navigate to="/dashboard" replace />} />
+            <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path="/mastering/create" element={<MasteringCreatePage />} />
+            <Route path="/mastering/tasks" element={<MasteringListPage />} />
+            <Route path="/mastering/tasks/:taskId" element={<TaskDetailPage module="smart_mastering" />} />
+            <Route path="/aerotone/create" element={<MasteringCreatePage aerotone />} />
+            <Route path="/stem/create" element={<StemCreatePage />} />
+            <Route path="/tasks/:taskId" element={<TaskDetailPage module={null as any} />} />
+            <Route path="/distribution/isrc" element={<IsrcPage />} />
+            <Route path="/distribution/release" element={<ReleasePage />} />
+            <Route path="/settings" element={<SettingsPage />} />
+            <Route path="*" element={<NotFoundPage />} />
+          </Routes>
+        </RouteErrorBoundary>
+      </div>
+      <EulaModal allowDismiss={false} />
+    </AppLayout>
+  );
+}
+
 export default function App(): React.ReactElement {
   return (
-    <ThemeProvider>
-      <ApiKeyProvider>
-        <SettingsProvider>
-          <ToastProvider>
-            <AppLayout>
-              <RouteErrorBoundary>
-                <Routes>
-                  <Route path="/" element={<Navigate to="/dashboard" replace />} />
-                  <Route path="/dashboard" element={<DashboardPage />} />
-                  <Route path="/mastering/create" element={<MasteringCreatePage />} />
-                  <Route path="/mastering/tasks" element={<MasteringListPage />} />
-                  <Route path="/mastering/tasks/:taskId" element={<TaskDetailPage module="smart_mastering" />} />
-                  <Route path="/aerotone/create" element={<MasteringCreatePage aerotone />} />
-                  <Route path="/stem/create" element={<StemCreatePage />} />
-                  <Route path="/tasks/:taskId" element={<TaskDetailPage module={null as any} />} />
-                  <Route path="/distribution/isrc" element={<IsrcPage />} />
-                  <Route path="/distribution/release" element={<ReleasePage />} />
-                  <Route path="/settings" element={<SettingsPage />} />
-                  <Route path="*" element={<NotFoundPage />} />
-                </Routes>
-              </RouteErrorBoundary>
-            </AppLayout>
-          </ToastProvider>
-        </SettingsProvider>
-      </ApiKeyProvider>
-    </ThemeProvider>
+    <EulaProvider>
+      <ThemeProvider>
+        <ApiKeyProvider>
+          <SettingsProvider>
+            <ToastProvider>
+              <WorkspaceRoot />
+            </ToastProvider>
+          </SettingsProvider>
+        </ApiKeyProvider>
+      </ThemeProvider>
+    </EulaProvider>
   );
 }
