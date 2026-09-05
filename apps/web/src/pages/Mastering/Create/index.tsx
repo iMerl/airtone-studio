@@ -272,13 +272,10 @@ function AeroToneParamsBlock({ payload, setPayload }: {
             <SliderWithNumber label_en="NOISE GAIN" label_zh="噪声电平 (dB)" value={payload.noise_gain_db} min={-60} max={0} step={1} onCommit={v => patch({ noise_gain_db: v })} unit="dB" />
           </div>
         </DspChainStep>
-        <DspChainStep k="06" icon={Sparkles} title_en="LIMIT & STRIP META" title_zh="峰值限制 + 元数据擦除" description="-map_metadata -1 去除干声特征指纹">
+        <DspChainStep k="06" icon={Sparkles} title_en="LIMIT" title_zh="峰值限制" description="纯 TS 架构输出 WAV 天然无元数据，指纹去痕默认生效">
           <div className="grid grid-cols-2 gap-4">
             <SliderWithNumber label_en="LIMIT CEILING" label_zh="峰值上限 (dBTP)" value={payload.alimiter_ceiling_db} min={-2} max={0} step={0.1} onCommit={v => patch({ alimiter_ceiling_db: v })} unit="dB" />
             <SliderWithNumber label_en="RELEASE" label_zh="释放时间 (ms)" value={payload.alimiter_release_ms} min={1} max={2000} step={1} onCommit={v => patch({ alimiter_release_ms: v })} unit="ms" />
-          </div>
-          <div className="mt-4">
-            <SwitchRow label_en="STRIP METADATA" label_zh="擦除元数据 / 指纹去痕" desc="AeroTone 模式默认开启，保障物理处理不可反推" value={payload.strip_metadata} onToggle={v => patch({ strip_metadata: v })} />
           </div>
         </DspChainStep>
       </div>

@@ -125,7 +125,9 @@ function StatsDiffPanel({ report }: { report: ReportRecord }) {
           </div>
         ))}
       </div>
-      {report.ir_used_name && <Meta label="IR 脉冲" value={String(report.ir_used_name)} />}
+      {typeof report.ir_used_name === "string" && report.ir_used_name ? (
+        <Meta label="IR 脉冲" value={report.ir_used_name} />
+      ) : null}
       <div className="space-y-1 border-t pt-3" style={{ borderColor: "var(--border-primary)" }}>
         <Meta label="引擎" value={String(report.engine ?? "—")} />
         <Meta label="耗时" value={typeof report.processing_wall_ms === "number" ? `${report.processing_wall_ms} ms` : "—"} />

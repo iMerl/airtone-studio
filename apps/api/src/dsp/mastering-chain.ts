@@ -1,11 +1,12 @@
 /**
- * 纯 TS Mastering 链（EQ → compressor → loudnorm(EBU R128) → limiter）。
+ * 纯 TS Mastering 链（EQ → deesser → compressor → loudnorm(EBU R128) → limiter）。
  * 输入/输出均为交错 PCM Float32Array。有状态算子按声道独立处理。
  * loudnorm 用真实 integrated LUFS 归一化，最终以 measureLoudness 回填真实响度。
  */
 import { Biquad } from "./biquad";
 import { applyBiquad } from "./biquad";
 import { applyCompressor } from "./compressor";
+import { applyDeesser } from "./deesser";
 import { applyLimiter } from "./limiter";
 import { measureLoudness, measureIntegratedLufs } from "./lufs";
 import type { SmartMasteringPayload } from "@airtone/shared";
@@ -42,6 +43,8 @@ function buildEqFilters(p: SmartMasteringPayload, sampleRate: number): Biquad[] 
   if (p.eq_low_shelf_db) filters.push(new Biquad("lowshelf", sampleRate, 200, 0.5, p.eq_low_shelf_db));
   if (p.eq_mid_peak_db) addPeak(2000, 1.5, p.eq_mid_peak_db);
   if (p.eq_high_shelf_db) filters.push(new Biquad("highshelf", sampleRate, 8000, 0.5, p.eq_high_shelf_db));
+  // air_db：高频空气感（12kHz highshelf）
+  if (p.air_db) filters.push(new Biquad("highshelf", sampleRate, 12000, 0.707, p.air_db));
   return filters;
 }
 
@@ -52,6 +55,13 @@ export function applyMasteringChain(input: MasteringChainInput): MasteringChainO
   // 1. EQ（per-channel）
   const filters = buildEqFilters(p, input.sampleRate);
   if (filters.length) s = perChannel(s, input.numChannels, (ch) => applyBiquad(ch, filters));
+
+  // 1.5. deesser（齿音消除，在 EQ 后、compressor 前）
+  if (p.enable_deesser) {
+    s = perChannel(s, input.numChannels, (ch) => applyDeesser(ch, input.sampleRate, {
+      crossoverHz: 6000, thresholdDb: -30, ratio: 3, attackMs: 1, releaseMs: 40,
+    }));
+  }
 
   // 2. compressor（近似 compand）
   const strength = Math.max(0, Math.min(1, (p.dynamic_amount ?? 50) / 100));

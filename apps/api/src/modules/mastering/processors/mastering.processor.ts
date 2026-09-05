@@ -65,7 +65,7 @@ export class MasteringProcessor extends BaseDspProcessor<SmartMasteringPayload> 
       const inputWav = readWav(fsSync.readFileSync(ctx.input));
       ctx._probe = { format: { duration: inputWav.durationSec } };
 
-      // 纯 TS Mastering 链（EQ → compressor → loudnorm(简化) → limiter）
+      // 纯 TS Mastering 链（EQ → deesser → compressor → loudnorm(EBU R128) → limiter）
       this.pushProgress(ctx.taskId, 0, 0, STEPS[0]);
       const t0 = Date.now();
       const { samples: processed, integratedLufs, lraLu, truePeakDb } = applyMasteringChain({
