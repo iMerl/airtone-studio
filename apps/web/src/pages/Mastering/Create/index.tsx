@@ -12,8 +12,8 @@ import { useApiKey } from "@/contexts/ApiKeyContext";
 import { useToast } from "@/components/ui/toast";
 import {
   SMART_MASTERING_PAYLOAD_SCHEMA, AEROTONE_PAYLOAD_SCHEMA, MASTERING_PLATFORM_TARGETS,
-  CREATE_MASTERING_BODY_SCHEMA, CREATE_AEROTONE_BODY_SCHEMA,
-  type SmartMasteringPayload, type AeroTonePayload, type MasteringPlatformKey,
+  CREATE_MASTERING_BODY_SCHEMA, CREATE_AEROTONE_BODY_SCHEMA, buildAeroTonePayload,
+  type SmartMasteringPayload, type AeroTonePayload, type AeroTonePreset, type MasteringPlatformKey,
 } from "@airtone/shared";
 
 const MASTERING_PRESETS: PresetKind[] = [
@@ -59,7 +59,7 @@ export function MasteringCreatePage({ aerotone = false }: { aerotone?: boolean }
 
   const [mPayload, setMPayload] = useState<SmartMasteringPayload>(masteringPayload);
   const aeroDefaults = useMemo<AeroTonePayload>(() =>
-    AEROTONE_PAYLOAD_SCHEMA.parse({ preset: (aerotone ? presetKey : "default_clarity") as AeroTonePayload["preset"] }), [presetKey, aerotone]);
+    buildAeroTonePayload((aerotone ? presetKey : "default_clarity") as AeroTonePreset), [presetKey, aerotone]);
   const [aPayload, setAPayload] = useState<AeroTonePayload>(aeroDefaults);
 
   React.useEffect(() => {
@@ -68,7 +68,7 @@ export function MasteringCreatePage({ aerotone = false }: { aerotone?: boolean }
       ceiling_db: MASTERING_PLATFORM_TARGETS.find(t => t.key === platform)?.ceiling }));
   }, [presetKey, platform, aerotone]);
   React.useEffect(() => {
-    if (aerotone) setAPayload(AEROTONE_PAYLOAD_SCHEMA.parse({ preset: presetKey as any }));
+    if (aerotone) setAPayload(buildAeroTonePayload(presetKey as AeroTonePreset));
   }, [presetKey, aerotone]);
 
   const onAccepted = async (files: File[]) => {
