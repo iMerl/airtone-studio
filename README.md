@@ -1,16 +1,23 @@
 # AirTone Studio
 
-> **单机 / 内网版音频处理工作站** — 流媒体母带 & AeroTone 音色增强引擎
+> **单机 / 内网版音频处理工作站** — 流媒体母带 & AeroTone 音色增强 & 音乐分轨 & 发行分发全景流
 
 ![Architecture](https://img.shields.io/badge/architecture-B%2FS-amber)
 ![Stack](https://img.shields.io/badge/stack-TypeScript-amber)
-![License](https://img.shields.io/badge/license-Internal-amber)
+![License](https://img.shields.io/badge/license-EULA%20v1.0.0-amber)
+![Platform](https://img.shields.io/badge/platform-Desktop%20%7C%20Intranet-amber)
+![DSP](https://img.shields.io/badge/engine-Pure%20TS%20%7C%20FFmpeg-amber)
 
 ---
 
 ## 项目定位
 
-AirTone Studio 是面向 AIGC 创作者的单机/内网音频处理平台，提供从音视频上传、母带处理（Mastering）、AeroTone 音色增强到成品导出的完整生产流。基于 B/S 架构，既可本地单机运行，也可部署于内网多端协作。
+AirTone Studio 是面向 AIGC 创作者、MCN 机构、独立音乐人的单机/内网音频处理平台，覆盖从上传、智能母带（Mastering）、AeroTone 物理音色增强、Demucs 音乐分轨到发行准备（ISRC 信息核对 / 全球 DSP 平台列表）的完整 A-Z 生产流。基于 B/S 架构，既可单机本地运行，也可部署于内网多端协作；采用单二进制桌面分发方案，无需运行时依赖。
+
+- **版权归属**：Melosian Creation（软件本体）
+- **分发方**：IMERL NETWORK LIMITED
+- **许可模式**：EULA v1.0.0（单机本地使用，禁止再分发 / SaaS 化）
+- **视觉规范**：Sony Industrial · 琥珀金 `#f59e0b`
 
 ---
 
@@ -19,18 +26,17 @@ AirTone Studio 是面向 AIGC 创作者的单机/内网音频处理平台，提�
 | 层级 | 技术选型 |
 |------|----------|
 | **后端框架** | NestJS 11 + Fastify |
-| **前端框架** | React 19 + Vite 6 |
-| **样式体系** | Tailwind CSS v4 · Radix UI · Framer Motion |
-| **类型共享** | Zod DTO · `@airtone/shared` |
-| **任务调度** | BullMQ（`memory` 模式 · ioredis-mock polyfill） |
-| **持久化** | SQLite · TypeORM |
-| **DSP 引擎** | 纯 TS DSP（EQ/压缩/限幅/EBU R128）+ FFmpeg（编码/重采样兜底） |
-| **音乐分轨** | Demucs（ONNX · `onnxruntime-node` · fp32 本地推理） |
-| **实时通信** | WebSocket（Socket.IO） |
+| **前端框架** | React 19 + Vite 6 · React Router 7 |
+| **样式体系** | Tailwind CSS v4 · Radix UI · Framer Motion · lucide-react |
+| **类型共享** | Zod DTO · `@airtone/shared`（tsup 构建） |
+| **任务调度** | BullMQ（`memory` 模式 · `ioredis-mock` 含 `bzpopmin/bzpopmax` polyfill） |
+| **持久化** | SQLite · TypeORM migrations |
+| **DSP 引擎** | 纯 TS DSP（RBJ biquad / Compressor / Limiter / IR 卷积 / EBU R128 / De-esser）+ FFmpeg（编码/重采样兜底） |
+| **音乐分轨** | Meta HT-Demucs（`onnxruntime-node` · fp32 本地推理，零 Python） |
+| **实时通信** | WebSocket（task-progress 实时推送） |
 | **构建编排** | Turborepo · pnpm workspaces |
-| **桌面分发** | `@yao-pkg/pkg` 单二进制打包 |
-
-> **设计风格**：Sony Industrial · 琥珀金主题色 `#f59e0b`
+| **桌面分发** | `@yao-pkg/pkg` 单二进制（Win/macOS/Linux） |
+| **用户协议** | EULA v1.0.0 · localStorage + 版本号双重确认 |
 
 ---
 
@@ -49,11 +55,23 @@ AirTone Studio 是面向 AIGC 创作者的单机/内网音频处理平台，提�
 ```
 airtone-studio/
 ├── apps/
-│   ├── api/              # NestJS 后端（端口 4000）
-│   └── web/              # React 前端（端口 4001）
+│   ├── api/                   # NestJS 后端（端口 4000 · BullMQ + SQLite + FFmpeg）
+│   │   ├── src/
+│   │   │   ├── dsp/           # 纯 TS DSP 模块：EBU R128 / De-esser / MasteringChain / Demucs 等
+│   │   │   ├── database/      # TypeORM data-source + migrations（仅扫描 .js）
+│   │   │   └── modules/       # mastering / aerotone / stem / settings / diagnostics / queue
+│   │   └── .env.example
+│   ├── web/                   # React 前端（端口 4001）
+│   │   └── src/
+│   │       ├── components/    # AppLayout · EulaModal · DropZone · PresetCard · CollapsibleSection
+│   │       ├── contexts/      # Theme / Settings / ApiKey / Toast
+│   │       ├── hooks/         # useEula · localStorage + 版本号校验
+│   │       ├── constants/     # eula.ts（§1~§8 正文 v1.0.0）
+│   │       └── pages/         # Dashboard / Mastering / AeroTone / Stem / Tasks / Settings / Distribution
+│   └── model/                 # Demucs 模型目录（htdemucs.onnx，.gitignore 忽略，运行时资源）
 ├── packages/
-│   └── shared/           # Zod DTO · 前后端类型共享
-├── docs/                 # PRD · 技术架构文档
+│   └── shared/                # Zod DTO · 前后端类型共享（mastering / aerotone / stem / settings-kv）
+├── docs/                      # PRD · 技术架构文档
 ├── package.json
 ├── pnpm-workspace.yaml
 ├── turbo.json
@@ -76,20 +94,20 @@ pnpm install
 cp apps/api/.env.example apps/api/.env
 ```
 
-关键配置项（详见 [.env.example](apps/api/.env.example)）：
+关键配置项（详见 [apps/api/.env.example](apps/api/.env.example)）：
 
 | 变量 | 说明 | 默认值 |
 |------|------|--------|
 | `PORT` | API 服务端口 | `4000` |
-| `AIRTONE_DATA_DIR` | 数据根目录 | `~/.airtone-studio/data` |
+| `AIRTONE_DATA_DIR` | 数据根目录（SQLite + 上传 + 输出） | `~/.airtone-studio/data` |
 | `BULLMQ_MODE` | 队列模式：`memory` / `redis` | `memory` |
-| `AIRTONE_API_KEY` | 内网 API Key（留空=免校验） | — |
-| `FFMPEG_PATH` | FFmpeg 可执行路径（留空=PATH 查找） | — |
-| `DEMUCS_MODEL_PATH` | Demucs 分轨 ONNX 模型路径（分轨模块必需） | `apps/model/htdemucs.onnx` |
+| `AIRTONE_API_KEY` | 内网 API Key（留空 = 单机免登录零校验） | — |
+| `FFMPEG_PATH` / `FFPROBE_PATH` | FFmpeg 可执行路径（留空 = PATH 查找） | — |
+| `DEMUCS_MODEL_PATH` | Demucs 分轨 ONNX 模型路径 | `apps/model/htdemucs.onnx` |
 
 #### 下载分轨模型（仅「音乐分轨」模块需要）
 
-分轨模块基于 Meta 的 HT-Demucs（fp32，约 302MB），需先下载到 `apps/model/`：
+分轨模块基于 Meta **HT-Demucs（fp32，约 302MB）**，需下载到 `apps/model/`：
 
 ```bash
 mkdir -p apps/model
@@ -97,9 +115,7 @@ curl -L -o apps/model/htdemucs.onnx \
   https://huggingface.co/StemSplitio/htdemucs-onnx/resolve/main/htdemucs.onnx
 ```
 
-`apps/model/` 已被 `.gitignore` 忽略，克隆后需按上命令重新下载。首次分轨会加载模型（约数秒），后续任务复用内存缓存。
-
-> 注意：模型是运行时资源，不随代码提交；打包分发时需作为资源文件一并携带。
+> 注意：`apps/model/` 已被 `.gitignore` 忽略；首次分轨会加载模型（约数秒），后续任务复用内存缓存。打包桌面分发时模型需作为资源文件一并携带。
 
 ### 3. 启动开发环境
 
@@ -109,7 +125,6 @@ pnpm dev
 ```
 
 **单独启动**：
-
 ```bash
 # 仅后端（含 DB 迁移自动执行）
 pnpm dev:api
@@ -120,69 +135,130 @@ pnpm dev:web
 
 启动后访问：
 - Web UI：`http://127.0.0.1:4001`
-- API Docs：`http://127.0.0.1:4000/api`
-- WebSocket：`ws://127.0.0.1:4000/task-progress`
+- API Docs（Swagger）：`http://127.0.0.1:4000/api`
+- WebSocket 进度：`ws://127.0.0.1:4000/task-progress`
+
+### 4. 首次启动用户协议
+
+本软件受 **EULA v1.0.0** 约束：
+- 首次打开自动弹出协议全屏弹窗；
+- 需**滚动阅读到底部** + **手动勾选同意**，双条件同时满足后方可点击「接受并进入 AirTone Studio →」；
+- 确认信息持久化至浏览器 localStorage（key：`airtone.eula.accepted`，版本号绑定）；
+- 后续协议升级只要 bump 版本号，所有已接受用户下次启动都会重新弹出。
+
+撤销同意：「偏好设置 → 关于 → 撤销协议同意并重启应用」按钮可立即清空确认状态并刷新页面。
 
 ---
 
-## 核心模块
+## 核心模块导航
 
-### Mastering — 母带处理
+### 概览 DASHBOARD
+任务总览 · 今日处理 · 存储占用 · 最近任务卡片
 
-基于 FFmpeg 的确定性母带链路：EQ → 压缩 → 响度标准化（EBU R128）→ True Peak 限幅。处理任务经 BullMQ 异步调度，进度通过 WebSocket 实时推送。
+### 音频处理 AUDIO PIPELINE
+| 模块 | 路由 | 说明 |
+|------|------|------|
+| **物理音色 AeroTone** | `/aerotone/create` | 6 DSP 链：Pre-amp → RBJ 4-band EQ → Tape Warmth → De-esser → Tube Saturation → IR 卷积（CC0 箱体 IR，需手动启用） |
+| **智能母带 Smart Mastering** | `/mastering/create` | 预设 + 目标平台 → 自动响度对齐（EBU R128 LUFS）+ 限幅 + Meta 剥离 |
+| **音乐分轨 Stem Separation** | `/stem/create` | Demucs 本地推理 → 鼓组 / 贝斯 / 其他 / 人声 四条独立 WAV |
+| **任务列表 Tasks** | `/mastering/tasks` · `/tasks/:id` | BullMQ 状态 + 下载 + 播放预览 + 响度报告 |
 
-- 模块：[apps/api/src/modules/mastering](apps/api/src/modules/mastering)
-- Processor：[mastering.processor.ts](apps/api/src/modules/mastering/processors/mastering.processor.ts)
+### 音乐发行 DISTRIBUTION（单机版：仅宣传页，不作为线上服务）
+| 子模块 | 路由 | 内容 |
+|--------|------|------|
+| **申请 ISRC** | `/distribution/isrc` | ISRC 格式拆解（国家码 / 注册者 / 年份 / 录音编号）+ 申请流程说明 |
+| **全球发行 DSP 覆盖** | `/distribution/release` | 11 大分组平台清单：流媒体旗舰 / 中国大陆 / 日韩 / 东南亚南亚 / 中东非洲 / 欧洲独联体 / 拉美 / 社交短视频 / 版权指纹 / 公播航空商业 / 合作联盟（按真实 DSP 合作伙伴图片整理，无重复，单向归属）|
 
-### AeroTone — 音色增强
+### 系统 SYSTEM
+- **偏好设置**：目录 / DSP 引擎 / 主题 / 通知 / 数据维护 / 关于（EULA 版本管理 + 重置协议）
 
-AeroTone 专有 DSP 算法链路，独立队列处理。
+---
 
-- 模块：[apps/api/src/modules/aerotone](apps/api/src/modules/aerotone)
+## 核心技术模块详解
 
-### Stem Separation — 音乐分轨
+### Mastering — 智能母带
+**输入**：任意音频 → **输出**：母带级成品（多格式 WAV + MP3），含 EBU R128 响度报告。
+- 链路：EQ 三段（150/1k/10k）→ 压缩器 → De-esser → High-shelf Air → EBU R128 loudnorm → True Peak 限幅 → Metadata Strip
+- BullMQ 异步调度，进度 WebSocket 实时推送
+- Processor：[base-dsp.processor.ts](apps/api/src/modules/queue/base-dsp.processor.ts)
+- 响度模块：[lufs.ts](apps/api/src/dsp/lufs.ts) · [deesser.ts](apps/api/src/dsp/deesser.ts) · [mastering-chain.ts](apps/api/src/dsp/mastering-chain.ts)
 
-基于 Meta HT-Demucs（ONNX · fp32）的本地分轨：将混音歌曲分离为鼓组 / 贝斯 / 其他乐器 / 人声四条独立 WAV。推理走 `onnxruntime-node`（纯 Node，零 Python 运行时），模型需预先下载（见上文「下载分轨模型」）。
+### AeroTone — 物理音色增强
+**AeroTone 专有 6 DSP 链**（独立队列，非母带简化版）：
+1. Pre-amp 增益 + 软削波
+2. RBJ BiQuad 4 段参数均衡（Low / Low-mid / High-mid / High）
+3. Tape Warmth（低频 THD + 15kHz 滚降，磁带模拟）
+4. De-esser（5kHz+ 分频 + 包络衰减，人声优先开启）
+5. Tube Saturation（偶次谐波 + 软限幅）
+6. IR 卷积（CC0 箱体 / 空间脉冲响应，默认关闭，用户手动启用）
+- 所有 IR 素材替换为 CC0 Public Domain 真实箱体 IR，避免合成 sin 波伪 IR
+- 预设：清晰通透 / 温暖复古 / 现代中频 / 低频饱满 / 人声透澈 / 广电标准
 
-- 模块：[apps/api/src/modules/stem](apps/api/src/modules/stem)
-- 推理：[demucs.ts](apps/api/src/dsp/demucs.ts)
-- 接口：`POST /api/stem/upload` · `POST /api/stem/create`
+### Stem Separation — 音乐分轨（Demucs ONNX）
+- 纯 TS 推理（零 Python），Meta HT-Demucs fp32 模型
+- Chunked overlap-add 分块推理，支持 >10min 长曲
+- 输出：4 条 stem WAV（drums / bass / other / vocals）+ 原始备份
+- 推理实现：[demucs.ts](apps/api/src/dsp/demucs.ts)
+- 后端模块：[apps/api/src/modules/stem](apps/api/src/modules/stem)
+
+### EULA 用户协议（v1.0.0）
+- §1 接受协议 · §2 软件性质 · §3 许可与归属（Melosian Creation / IMERL） · §4 UGC 责任 · §5 免责声明（琥珀色高亮法务核心） · §6 终止 · §7 协议更新 · §8 适用法律
+- 双条件交互：`scrollEnd + 勾选同意` → `canAccept=true`
+- 版本化存储 `{ version, acceptedAt, signature: "IMERL" }`，签名校验防篡改
+- 常量：[eula.ts](apps/web/src/constants/eula.ts)
+- Hook：[useEula.tsx](apps/web/src/hooks/useEula.tsx)
+- 弹窗：[EulaModal.tsx](apps/web/src/components/common/EulaModal.tsx)
+- App 级拦截（未同意时 opacity=0 + pointer-events=none）：[App.tsx](apps/web/src/App.tsx)
 
 ### Diagnostics — 诊断自检
-
-确定性音频处理链校验：使用固定 `seed=12345` 生成白噪声，对比 MD5 锚点验证 DSP 链路一致性。
-
+确定性音频处理链校验：使用固定 `seed=12345` 生成白噪声 → 贯穿 DSP 链 → 对比 MD5 锚点，验证链路一致性。
 ```bash
-# 启动 API 后执行自检
 pnpm selftest
 ```
-
 - Service：[diagnostics.service.ts](apps/api/src/modules/diagnostics/diagnostics.service.ts)
 
-### Queue — 任务调度
+---
 
-BullMQ Worker 统一封装。**单机模式**通过 `ioredis-mock` + `bzpopmin/bzpopmax` polyfill 实现零外部依赖运行。
+## 路由清单（Web UI）
 
-- Base：[base-dsp.processor.ts](apps/api/src/modules/queue/base-dsp.processor.ts)
+```
+/                                      → /dashboard
+/dashboard                             → 总览中心
+/mastering/create                      → 智能母带 Smart Mastering
+/mastering/tasks                       → 任务列表
+/mastering/tasks/:taskId               → 母带任务详情
+/aerotone/create                       → 物理音色 AeroTone
+/stem/create                           → 音乐分轨 Stem
+/tasks/:taskId                         → 通用任务详情
+/distribution/isrc                     → 申请 ISRC（宣传页）
+/distribution/release                  → 全球发行 DSP（宣传页，11 大分组 200+ DSP）
+/settings                              → 偏好设置（含 EULA 版本管理）
+*                                      → 404 Not Found
+```
+
+路由入口：[App.tsx](apps/web/src/App.tsx)（含 `RouteErrorBoundary` 防止渲染期 ZodError 整页白屏）。
 
 ---
 
 ## 常用命令
 
 ```bash
-# 全量构建（含 shared → api → web）
+# 全量构建（shared → api → web，Turbo 编排）
 pnpm build
 
-# 类型检查
+# 类型检查（各包 tsc -b --noEmit）
 pnpm typecheck
 
 # 代码检查
 pnpm lint
 
-# 数据库迁移
+# 数据库迁移（NestJS + TypeORM）
 pnpm --filter @airtone/api run migration:generate -- src/database/migrations/<Name>
 pnpm --filter @airtone/api run migration:run
 pnpm --filter @airtone/api run migration:revert
+
+# 诊断自检（DSP MD5 锚点对比）
+pnpm selftest
 
 # 清理产物
 pnpm clean
@@ -190,21 +266,36 @@ pnpm clean
 
 ---
 
-## 架构约束
+## 架构约束与 Lessons Learned
 
-| 约束 | 说明 |
+| 约束 / 经验 | 说明 |
 |------|------|
-| **单用户模式** | 免登录，可选 `SimpleApiKeyGuard` 内网保护 |
-| **DTO 零成本共享** | 前后端类型通过 `@airtone/shared` 的 Zod Schema 统一推导 |
-| **确定性 DSP** | 相同输入必须产出相同 MD5，用于 selftest 锚点 |
-| **无 Redis 单机运行** | `BULLMQ_MODE=memory` 时依赖 ioredis-mock polyfill |
-| **TypeORM 仅扫描 .js** | 运行时迁移文件限定 `.js`，避免 dist 残留源码触发 SyntaxError |
+| **单用户模式** | 免登录，可选 `SimpleApiKeyGuard` 内网保护（`X-API-KEY` Header 或 Query） |
+| **DTO 零成本共享** | 前后端类型统一由 `@airtone/shared` Zod Schema 推导，禁止手写重复 interface |
+| **确定性 DSP** | 相同输入 + 相同参数必须输出相同 MD5，作为 selftest 锚点 |
+| **BullMQ memory 模式** | 依赖 `ioredis-mock`，需 patch `commands_exports` 注入 `bzpopmin/bzpopmax` polyfill，否则阻塞 `waitForJob` |
+| **TypeORM 仅扫描 .js** | 生产运行时限定 `.js` 迁移文件，避免 dist 残留 `.ts` 源码触发 SyntaxError |
+| **ioredis-mock 类型缺失** | `tsconfig.json` 需手动指定 `typeRoots` 指向 pnpm 虚拟存储，并使用 CJS 风格导入 |
+| **静态文件分发** | Processor 输出目录必须与 `@fastify/static` 根目录严格一致 |
+| **渲染期 ZodError 防御** | 所有页面级 `.parse()` 调用必须改为 `safeParse` + fallback，顶层 `RouteErrorBoundary` 兜底白屏 |
+| **SettingsContext 网络失败** | 初始值直接使用 `FACTORY_SETTINGS` 而非 null，404 时静默回退出厂值 |
 
 ---
 
 ## 打包与分发
 
-桌面端采用 `@yao-pkg/pkg` 将后端 + 前端静态资源 + Node 运行时打包为**单二进制可执行文件**，配套 macOS 签名、公证脚本（详见内部部署文档）。
+桌面端采用 `@yao-pkg/pkg` 将以下内容打包为**单二进制可执行文件**：
+- NestJS 后端 + Fastify 静态服务
+- Vite 构建产物（web/dist → 打包进二进制 `/static/`）
+- Node 22 运行时
+- CC0 IR 资源 + 可选：Demucs 模型资源
+
+配套脚本（内部使用）：
+- macOS 代码签名（Developer ID Application）
+- macOS 公证（notarytool）
+- Windows：SHA-256 签名（可选）
+
+启动后行为：启动即拉起 127.0.0.1:4000 HTTP 服务并自动打开系统默认浏览器。
 
 ---
 
@@ -212,14 +303,19 @@ pnpm clean
 
 | 文档 | 路径 |
 |------|------|
-| 产品需求文档 | [docs/AirTone-Studio-PRD-v2.0.md](docs/AirTone-Studio-PRD-v2.0.md) |
-| 技术架构文档 | [docs/AirTone-Studio-Tech-Arch-v2.0.md](docs/AirTone-Studio-Tech-Arch-v2.0.md) |
-| P1 执行计划 | [.trae/documents/p1-ffmpeg-dsp-and-selftest-plan.md](.trae/documents/p1-ffmpeg-dsp-and-selftest-plan.md) |
+| 产品需求文档 v2.0 | [docs/AirTone-Studio-PRD-v2.0.md](docs/AirTone-Studio-PRD-v2.0.md) |
+| 技术架构文档 v2.0 | [docs/AirTone-Studio-Tech-Arch-v2.0.md](docs/AirTone-Studio-Tech-Arch-v2.0.md) |
+| P1 执行计划（FFmpeg DSP + SelfTest） | [.trae/documents/p1-ffmpeg-dsp-and-selftest-plan.md](.trae/documents/p1-ffmpeg-dsp-and-selftest-plan.md) |
 
 ---
 
 ## 版权说明
 
-AeroTone 是 **Melosian Creation** 系统的一部分。Melosian Creation 是一套完善音乐内容生态价值变现系统，包括但不限于音乐创作、音乐优化、版权注册、音乐发行（全球 DSP）、音乐分销、YouTube 音乐资产管理、YouTube 白名单、全球收益统计等等。Melosian Creation 是 **IMERL NETWORK LIMITED** 的音乐生态产品。
+AirTone Studio 是 **Melosian Creation** 系统的一部分。Melosian Creation 是一套完善音乐内容生态价值变现系统，涵盖但不限于音乐创作、音乐优化、版权注册、全球 DSP 发行、音乐分销、YouTube 音乐资产管理、YouTube 白名单、全球收益统计等。Melosian Creation 是 **IMERL NETWORK LIMITED** 的音乐生态产品。
+
+- 软件版权（DSP / UI / 预设）：Melosian Creation
+- 分发主体：IMERL NETWORK LIMITED
+- 许可：EULA v1.0.0（单机本地非独占、不可转让、不可再分发、不可 SaaS 化）
+- 第三方资源：CC0 箱体 IR 样本；HT-Demucs ONNX 模型版权归 Meta 所有
 
 © AirTone Studio · Melosian Creation · IMERL NETWORK LIMITED
