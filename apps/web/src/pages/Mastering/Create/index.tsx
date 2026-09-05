@@ -222,7 +222,7 @@ function AeroToneParamsBlock({ payload, setPayload }: {
 }) {
   const patch = (p: Partial<AeroTonePayload>) => setPayload(AEROTONE_PAYLOAD_SCHEMA.parse({ ...payload, ...p }));
   return (
-    <CollapsibleSection title_en="6 DSP CHAIN PARAMETERS" title_zh="6 级 DSP 链参数细调" step={3} defaultOpen={false}>
+    <CollapsibleSection title_en="6 DSP CHAIN PARAMETERS" title_zh="6 级 DSP 链参数细调" step={3} defaultOpen={true}>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <DspChainStep k="01" icon={Waves} title_en="FILTER" title_zh="高通/低通滤波" description="去除音频上下方无用频段，预留响度空间">
           <div className="grid grid-cols-2 gap-4">
