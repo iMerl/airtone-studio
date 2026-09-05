@@ -250,11 +250,11 @@ function AeroToneParamsBlock({ payload, setPayload }: {
             </div>
           </div>
         </DspChainStep>
-        <DspChainStep k="04" icon={Droplets} title_en="CONVOLVE IR" title_zh="脉冲响应卷积混响" description="磁带模拟/工作室大厅/SM57/JCM800 箱体">
+        <DspChainStep k="04" icon={Droplets} title_en="CONVOLVE IR" title_zh="脉冲响应卷积（可选）" description="CC0 公共领域真实吉他箱体 IR，默认关闭，需手动选择">
           <div className="grid grid-cols-1 gap-4">
-            <RadioGroup value={String(payload.ir_asset_id ?? 1)} options={[
-              { key: "1", label: "#1 磁带 Studio TAPE" }, { key: "2", label: "#2 Neve 工作室大厅" },
-              { key: "3", label: "#3 SM57 拾音仿真" }, { key: "4", label: "#4 Marshall JCM800 箱体" }, { key: "", label: "NONE · 禁用 IR" },
+            <RadioGroup value={String(payload.ir_asset_id ?? "")} options={[
+              { key: "1", label: "#1 Cambridge 1x12 开放式箱体" }, { key: "2", label: "#2 Allston 2x12 封闭式箱体" },
+              { key: "3", label: "#3 Northbridge 4x12 直线式箱体" }, { key: "4", label: "#4 Worcester 4x12 斜面堆叠箱体" }, { key: "", label: "NONE · 不使用 IR" },
             ]} onChange={v => patch({ ir_asset_id: v ? Number(v) : null })} />
             <SliderWithNumber label_en="IR MIX (DRY/WET)" label_zh="干湿比 (%)" value={payload.ir_mix} min={0} max={100} step={1} onCommit={v => patch({ ir_mix: v })} unit="%" />
           </div>
