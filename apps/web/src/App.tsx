@@ -15,6 +15,47 @@ import { NotFoundPage } from "./pages/NotFound/index.js";
 import { IsrcPage } from "./pages/Distribution/Isrc/index.js";
 import { ReleasePage } from "./pages/Distribution/Release/index.js";
 
+class RouteErrorBoundary extends React.Component<{ children: React.ReactNode }, { error: string | null; errorAt: number }> {
+  override state = { error: null as string | null, errorAt: 0 };
+  static getDerivedStateFromError(error: any): Partial<RouteErrorBoundary["state"]> {
+    return { error: error?.message ?? String(error), errorAt: Date.now() };
+  }
+  override componentDidCatch(error: any, info: any): void {
+    console.error("[RouteErrorBoundary]", error, info);
+  }
+  override render() {
+    if (!this.state.error) return this.props.children;
+    return (
+      <div className="mx-auto max-w-3xl px-6 py-12">
+        <div className="panel p-8">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-md border" style={{ borderColor: "var(--accent)", color: "var(--accent)", backgroundColor: "var(--accent-weak)" }}>
+              ⚠
+            </div>
+            <div>
+              <div className="label-mono" style={{ color: "var(--fg-muted)" }}>RENDER ERROR · 渲染异常</div>
+              <div className="text-lg font-medium mt-0.5" style={{ color: "var(--fg-primary)" }}>页面渲染出现异常</div>
+            </div>
+          </div>
+          <pre className="mt-6 rounded-md border p-4 text-xs whitespace-pre-wrap font-mono" style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-tertiary)", color: "var(--fg-secondary)" }}>
+{this.state.error}
+          </pre>
+          <div className="mt-6 flex gap-3">
+            <button
+              onClick={() => this.setState({ error: null, errorAt: 0 })}
+              className="btn-primary"
+            >重试渲染</button>
+            <button
+              onClick={() => location.reload()}
+              className="btn-ghost"
+            >刷新整页</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+}
+
 export default function App(): React.ReactElement {
   return (
     <ThemeProvider>
@@ -22,20 +63,22 @@ export default function App(): React.ReactElement {
         <SettingsProvider>
           <ToastProvider>
             <AppLayout>
-              <Routes>
-                <Route path="/" element={<Navigate to="/dashboard" replace />} />
-                <Route path="/dashboard" element={<DashboardPage />} />
-                <Route path="/mastering/create" element={<MasteringCreatePage />} />
-                <Route path="/mastering/tasks" element={<MasteringListPage />} />
-                <Route path="/mastering/tasks/:taskId" element={<TaskDetailPage module="smart_mastering" />} />
-                <Route path="/aerotone/create" element={<MasteringCreatePage aerotone />} />
-                <Route path="/stem/create" element={<StemCreatePage />} />
-                <Route path="/tasks/:taskId" element={<TaskDetailPage module={null as any} />} />
-                <Route path="/distribution/isrc" element={<IsrcPage />} />
-                <Route path="/distribution/release" element={<ReleasePage />} />
-                <Route path="/settings" element={<SettingsPage />} />
-                <Route path="*" element={<NotFoundPage />} />
-              </Routes>
+              <RouteErrorBoundary>
+                <Routes>
+                  <Route path="/" element={<Navigate to="/dashboard" replace />} />
+                  <Route path="/dashboard" element={<DashboardPage />} />
+                  <Route path="/mastering/create" element={<MasteringCreatePage />} />
+                  <Route path="/mastering/tasks" element={<MasteringListPage />} />
+                  <Route path="/mastering/tasks/:taskId" element={<TaskDetailPage module="smart_mastering" />} />
+                  <Route path="/aerotone/create" element={<MasteringCreatePage aerotone />} />
+                  <Route path="/stem/create" element={<StemCreatePage />} />
+                  <Route path="/tasks/:taskId" element={<TaskDetailPage module={null as any} />} />
+                  <Route path="/distribution/isrc" element={<IsrcPage />} />
+                  <Route path="/distribution/release" element={<ReleasePage />} />
+                  <Route path="/settings" element={<SettingsPage />} />
+                  <Route path="*" element={<NotFoundPage />} />
+                </Routes>
+              </RouteErrorBoundary>
             </AppLayout>
           </ToastProvider>
         </SettingsProvider>

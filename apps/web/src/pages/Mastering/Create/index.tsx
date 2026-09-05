@@ -13,6 +13,7 @@ import { useToast } from "@/components/ui/toast";
 import {
   SMART_MASTERING_PAYLOAD_SCHEMA, AEROTONE_PAYLOAD_SCHEMA, MASTERING_PLATFORM_TARGETS,
   CREATE_MASTERING_BODY_SCHEMA, CREATE_AEROTONE_BODY_SCHEMA, buildAeroTonePayload,
+  MASTERING_PRESET_LIST, AEROTONE_PRESET_LIST,
   type SmartMasteringPayload, type AeroTonePayload, type AeroTonePreset, type MasteringPlatformKey,
 } from "@airtone/shared";
 
@@ -51,25 +52,58 @@ export function MasteringCreatePage({ aerotone = false }: { aerotone?: boolean }
     ? "上传干声/乐器 → 选择风格 + IR 脉冲响应 → 6 级 DSP 链处理，结果保留物理模拟去痕元数据擦除"
     : "上传音频 → 选择风格 + 目标平台 → 一键母带，达标流媒体发行响度";
 
-  const masteringPayload: SmartMasteringPayload = useMemo(() => SMART_MASTERING_PAYLOAD_SCHEMA.parse({
-    preset: (aerotone ? "default" : presetKey) as SmartMasteringPayload["preset"],
-    target_lufs: MASTERING_PLATFORM_TARGETS.find(t => t.key === platform)?.target_lufs,
-    ceiling_db: MASTERING_PLATFORM_TARGETS.find(t => t.key === platform)?.ceiling,
-  }), [presetKey, platform, aerotone]);
+  const platformTarget = useMemo(() =>
+    MASTERING_PLATFORM_TARGETS.find(t => t.key === platform) ?? MASTERING_PLATFORM_TARGETS[0], [platform]);
+
+  const masteringPayload: SmartMasteringPayload = useMemo(() => {
+    const raw = {
+      preset: (MASTERING_PRESET_LIST as readonly string[]).includes(presetKey)
+        ? (presetKey as SmartMasteringPayload["preset"])
+        : "default",
+      target_lufs: platformTarget.target_lufs,
+      ceiling_db: platformTarget.ceiling,
+    };
+    const r = SMART_MASTERING_PAYLOAD_SCHEMA.safeParse(raw);
+    return r.success ? r.data : SMART_MASTERING_PAYLOAD_SCHEMA.parse({});
+  }, [presetKey, platformTarget]);
 
   const [mPayload, setMPayload] = useState<SmartMasteringPayload>(masteringPayload);
-  const aeroDefaults = useMemo<AeroTonePayload>(() =>
-    buildAeroTonePayload((aerotone ? presetKey : "default_clarity") as AeroTonePreset), [presetKey, aerotone]);
+  const aeroDefaults = useMemo<AeroTonePayload>(() => {
+    const presetKeySanitized: AeroTonePreset = (AEROTONE_PRESET_LIST as readonly string[]).includes(presetKey)
+      ? (presetKey as AeroTonePreset)
+      : "default_clarity";
+    try {
+      return buildAeroTonePayload(presetKeySanitized);
+    } catch {
+      return buildAeroTonePayload("default_clarity");
+    }
+  }, [presetKey]);
   const [aPayload, setAPayload] = useState<AeroTonePayload>(aeroDefaults);
 
   React.useEffect(() => {
-    if (!aerotone) setMPayload(p => SMART_MASTERING_PAYLOAD_SCHEMA.parse({ ...p, preset: presetKey as any,
-      target_lufs: MASTERING_PLATFORM_TARGETS.find(t => t.key === platform)?.target_lufs,
-      ceiling_db: MASTERING_PLATFORM_TARGETS.find(t => t.key === platform)?.ceiling }));
-  }, [presetKey, platform, aerotone]);
+    setPresetKey(aerotone ? "default_clarity" : "default");
+    setPlatform("spotify");
+    setFile(null);
+    setUploadKey(null);
+    if (aerotone) setAPayload(buildAeroTonePayload("default_clarity"));
+    else setMPayload(SMART_MASTERING_PAYLOAD_SCHEMA.parse({}));
+  }, [aerotone]);
+
   React.useEffect(() => {
-    if (aerotone) setAPayload(buildAeroTonePayload(presetKey as AeroTonePreset));
-  }, [presetKey, aerotone]);
+    if (aerotone) {
+      setAPayload(aeroDefaults);
+      return;
+    }
+    const raw = {
+      preset: (MASTERING_PRESET_LIST as readonly string[]).includes(presetKey)
+        ? (presetKey as SmartMasteringPayload["preset"])
+        : "default",
+      target_lufs: platformTarget.target_lufs,
+      ceiling_db: platformTarget.ceiling,
+    };
+    const r = SMART_MASTERING_PAYLOAD_SCHEMA.safeParse(raw);
+    setMPayload(prev => r.success ? SMART_MASTERING_PAYLOAD_SCHEMA.parse({ ...prev, ...r.data }) : SMART_MASTERING_PAYLOAD_SCHEMA.parse({}));
+  }, [presetKey, platformTarget, aerotone, aeroDefaults]);
 
   const onAccepted = async (files: File[]) => {
     const f = files[0]; if (!f) return;
@@ -92,21 +126,23 @@ export function MasteringCreatePage({ aerotone = false }: { aerotone?: boolean }
     try {
       if (!uploadKey || !file) return;
       if (aerotone) {
-        const b = CREATE_AEROTONE_BODY_SCHEMA.parse({
+        const b = CREATE_AEROTONE_BODY_SCHEMA.safeParse({
           title: file.name.replace(/\.[^.]+$/, ""), input_object_key: uploadKey,
           output_formats: ["wav_16_44k", "mp3_320"], payload: aPayload, stats_enable: true,
         });
-        const r = await fetchWithAuth("/api/aerotone/create", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) });
+        if (!b.success) throw new Error(b.error.errors[0]?.message ?? "invalid payload");
+        const r = await fetchWithAuth("/api/aerotone/create", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b.data) });
         if (!r.ok) throw new Error(r.statusText);
         const { taskId } = await r.json();
         toast.success({ title: "已入队处理" });
         setTimeout(() => nav(`/tasks/${taskId}`), 500);
       } else {
-        const b = CREATE_MASTERING_BODY_SCHEMA.parse({
+        const b = CREATE_MASTERING_BODY_SCHEMA.safeParse({
           title: file.name.replace(/\.[^.]+$/, ""), input_object_key: uploadKey,
           output_formats: ["mp3_320", "wav_16_44k"], payload: mPayload,
         });
-        const r = await fetchWithAuth("/api/smart-mastering/create", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b) });
+        if (!b.success) throw new Error(b.error.errors[0]?.message ?? "invalid payload");
+        const r = await fetchWithAuth("/api/smart-mastering/create", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b.data) });
         if (!r.ok) throw new Error(r.statusText);
         const { taskId } = await r.json();
         toast.success({ title: "已入队处理" });
@@ -196,7 +232,10 @@ function MasteringParamsBlock({ platform, setPlatform, payload, setPayload }: {
   payload: SmartMasteringPayload;
   setPayload: (p: SmartMasteringPayload) => void;
 }) {
-  const patch = (p: Partial<SmartMasteringPayload>) => setPayload(SMART_MASTERING_PAYLOAD_SCHEMA.parse({ ...payload, ...p }));
+  const patch = (p: Partial<SmartMasteringPayload>) => {
+    const r = SMART_MASTERING_PAYLOAD_SCHEMA.safeParse({ ...payload, ...p });
+    if (r.success) setPayload(r.data);
+  };
   return (
     <CollapsibleSection title_en="ADVANCED PARAMETERS" title_zh="高级参数细调" step={3} defaultOpen={false}>
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
@@ -220,7 +259,10 @@ function AeroToneParamsBlock({ payload, setPayload }: {
   payload: AeroTonePayload;
   setPayload: (p: AeroTonePayload) => void;
 }) {
-  const patch = (p: Partial<AeroTonePayload>) => setPayload(AEROTONE_PAYLOAD_SCHEMA.parse({ ...payload, ...p }));
+  const patch = (p: Partial<AeroTonePayload>) => {
+    const r = AEROTONE_PAYLOAD_SCHEMA.safeParse({ ...payload, ...p });
+    if (r.success) setPayload(r.data);
+  };
   return (
     <CollapsibleSection title_en="6 DSP CHAIN PARAMETERS" title_zh="6 级 DSP 链参数细调" step={3} defaultOpen={true}>
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
