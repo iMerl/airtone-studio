@@ -61,7 +61,10 @@ export function DashboardPage(): React.ReactElement {
             <p className="mt-2 max-w-2xl text-base leading-relaxed" style={{ color: "var(--fg-secondary)" }}>
               AirTone Studio 提供 <b style={{color: "var(--fg-primary)"}}>智能母带</b>（7 平台响度适配）与
               <b style={{color: "var(--fg-primary)"}}> 物理音色增强</b>（磁带/胆管/箱体脉冲 IR 6 DSP 链）两条工作流。
-              所有处理在本地完成，P0 使用 FFmpeg 100% 兜底，P1 替换为纯 TS DSP 引擎。
+              所有处理均在本地完成，音频文件不出本机、无需联网，即点即用。
+            </p>
+            <p className="mt-2 max-w-2xl text-base leading-relaxed" style={{ color: "var(--fg-secondary)" }}>
+              免费使用：默认 14 天免费试用全部功能；加入官方微信社群、凭机器码领取永久激活码后，即可永久免费使用。
             </p>
             <div className="mt-5 flex flex-wrap items-center gap-3">
               <Link to="/mastering/create" className="btn-primary min-w-[200px]">
