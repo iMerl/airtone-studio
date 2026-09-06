@@ -9,6 +9,7 @@
     "pnpm": ">=9.5.0"
   },
   "scripts": {
+    "postinstall": "node scripts/patch-deps.cjs",
     "build": "turbo run build",
     "dev": "turbo run dev --parallel --filter=@airtone/api... --filter=@airtone/web...",
     "dev:api": "turbo run dev --filter=@airtone/api",

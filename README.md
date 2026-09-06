@@ -88,6 +88,8 @@ airtone-studio/
 pnpm install
 ```
 
+> 安装完成后会自动执行 `postinstall`，运行 [scripts/patch-deps.cjs](scripts/patch-deps.cjs) 对 `ioredis-mock` / `bullmq` 打内存队列补丁（注入 `cmsgpack`、`bzpopmin/bzpopmax` polyfill 等），无需任何手工操作。
+
 ### 2. 配置环境变量
 
 ```bash
@@ -273,7 +275,8 @@ pnpm clean
 | **单用户模式** | 免登录，可选 `SimpleApiKeyGuard` 内网保护（`X-API-KEY` Header 或 Query） |
 | **DTO 零成本共享** | 前后端类型统一由 `@airtone/shared` Zod Schema 推导，禁止手写重复 interface |
 | **确定性 DSP** | 相同输入 + 相同参数必须输出相同 MD5，作为 selftest 锚点 |
-| **BullMQ memory 模式** | 依赖 `ioredis-mock`，需 patch `commands_exports` 注入 `bzpopmin/bzpopmax` polyfill，否则阻塞 `waitForJob` |
+| **BullMQ memory 模式** | 依赖 `ioredis-mock`，需 patch 注入 `cmsgpack` / `bzpopmin` / `bzpopmax` polyfill，否则阻塞 `waitForJob`；由根目录 `postinstall` 自动执行 [scripts/patch-deps.cjs](scripts/patch-deps.cjs) |
+| **队列依赖勿升级** | `bullmq` / `ioredis-mock` 版本由 `pnpm-lock.yaml` 锁定；补丁脚本依赖精确源码锚点，升级前需先核对 `scripts/patch-deps.cjs` 中的锚点字符串，否则 `postinstall` 会失败 |
 | **TypeORM 仅扫描 .js** | 生产运行时限定 `.js` 迁移文件，避免 dist 残留 `.ts` 源码触发 SyntaxError |
 | **ioredis-mock 类型缺失** | `tsconfig.json` 需手动指定 `typeRoots` 指向 pnpm 虚拟存储，并使用 CJS 风格导入 |
 | **静态文件分发** | Processor 输出目录必须与 `@fastify/static` 根目录严格一致 |
