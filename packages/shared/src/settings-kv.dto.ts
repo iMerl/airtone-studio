@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const OUTPUT_PATH_VARS = ["{HOME}", "{DATE}", "{PROJECT}", "{USER}", "{AIRTONE_HOME}"] as const;
+export const OUTPUT_PATH_VARS = ["{HOME}", "{DATE}", "{PROJECT}", "{USER}", "{AIRTONE_HOME}", "{WORKSPACE}"] as const;
 
 export const SETTINGS_READONLY_KEYS = [
   "db_path",
@@ -8,13 +8,15 @@ export const SETTINGS_READONLY_KEYS = [
   "ffmpeg_path",
   "ffprobe_path",
   "build_timestamp",
+  "workspace_root",
 ] as const;
 
 export const FACTORY_SETTINGS_SCHEMA = z.object({
-  data_dir: z.string().min(1).default("{HOME}/.airtone-studio/data"),
-  upload_dir: z.string().min(1).default("{HOME}/.airtone-studio/uploads"),
-  project_root: z.string().min(1).default("{HOME}/.airtone-studio/projects"),
-  default_export_dir: z.string().min(1).default("{HOME}/.airtone-studio/exports"),
+  workspace_root: z.string().default(""),
+  data_dir: z.string().min(1).default("{WORKSPACE}/workspace/data"),
+  upload_dir: z.string().min(1).default("{WORKSPACE}/workspace/uploads"),
+  project_root: z.string().min(1).default("{WORKSPACE}/workspace/projects"),
+  default_export_dir: z.string().min(1).default("{WORKSPACE}/workspace/exports"),
   preview_sample_rate_hz: z.number().int().min(8000).max(192000).default(44100),
   default_ir_id: z.number().int().nullable().default(1),
   default_mastering_preset: z.string().default("default"),
@@ -40,8 +42,8 @@ export const FACTORY_SETTINGS_SCHEMA = z.object({
   export_default_formats: z.array(z.string()).default(["mp3_320", "wav_16_44k"]),
   api_key_protect: z.string().default(""),
   data_retention_days: z.number().int().min(-1).max(3650).default(30),
-  backup_dir: z.string().default("{HOME}/.airtone-studio/backups"),
-  db_path: z.string().default("{AIRTONE_HOME}/airtone.db"),
+  backup_dir: z.string().default("{WORKSPACE}/workspace/backups"),
+  db_path: z.string().default("{WORKSPACE}/workspace/data/airtone.db"),
   app_version: z.string().default("0.1.0"),
   ffmpeg_path: z.string().default(""),
   ffprobe_path: z.string().default(""),

@@ -8,7 +8,10 @@ export class UploadService {
   private uploadDir: string;
 
   constructor() {
-    this.uploadDir = (process.env.AIRTONE_UPLOAD_DIR ?? "{HOME}/.airtone-studio/uploads").replace(/\{HOME\}/g, os.homedir());
+    const ws = process.env.AIRTONE_WORKSPACE_ROOT?.trim() ? path.resolve(process.env.AIRTONE_WORKSPACE_ROOT.trim()) : process.cwd();
+    this.uploadDir = (process.env.AIRTONE_UPLOAD_DIR ?? "{WORKSPACE}/workspace/uploads")
+      .replace(/\{HOME\}/g, os.homedir())
+      .replace(/\{WORKSPACE\}/g, ws);
   }
 
   async accept(file: { buffer?: Buffer; originalName: string; path?: string }): Promise<{ input_object_key: string; size: number }> {

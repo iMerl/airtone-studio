@@ -16,21 +16,28 @@ dotenv.config({ path: path.resolve(process.cwd(), ".env.local") });
 
 const logger = new Logger("Bootstrap");
 
+function workspaceRoot(): string {
+  const env = process.env.AIRTONE_WORKSPACE_ROOT?.trim();
+  if (env) return path.resolve(env);
+  return process.cwd();
+}
+
 export function expandPath(p: string): string {
   return p
     .replace(/\{HOME\}/g, os.homedir())
-    .replace(/\{AIRTONE_HOME\}/g, process.env.AIRTONE_DATA_DIR ?? path.join(os.homedir(), ".airtone-studio", "data"))
+    .replace(/\{WORKSPACE\}/g, workspaceRoot())
+    .replace(/\{AIRTONE_HOME\}/g, process.env.AIRTONE_DATA_DIR ?? path.join(workspaceRoot(), "workspace", "data"))
     .replace(/\{USER\}/g, process.env.USER ?? "user")
     .replace(/\{PROJECT\}/g, "default");
 }
 
 function ensureDataDirs() {
   const dirs = [
-    process.env.AIRTONE_DATA_DIR ?? "{HOME}/.airtone-studio/data",
-    process.env.AIRTONE_UPLOAD_DIR ?? "{HOME}/.airtone-studio/uploads",
-    process.env.AIRTONE_PROJECT_ROOT ?? "{HOME}/.airtone-studio/projects",
-    process.env.AIRTONE_EXPORT_DIR ?? "{HOME}/.airtone-studio/exports",
-    process.env.AIRTONE_BACKUP_DIR ?? "{HOME}/.airtone-studio/backups",
+    process.env.AIRTONE_DATA_DIR ?? "{WORKSPACE}/workspace/data",
+    process.env.AIRTONE_UPLOAD_DIR ?? "{WORKSPACE}/workspace/uploads",
+    process.env.AIRTONE_PROJECT_ROOT ?? "{WORKSPACE}/workspace/projects",
+    process.env.AIRTONE_EXPORT_DIR ?? "{WORKSPACE}/workspace/exports",
+    process.env.AIRTONE_BACKUP_DIR ?? "{WORKSPACE}/workspace/backups",
   ].map(expandPath);
   for (const d of dirs) if (!fs.existsSync(d)) fs.mkdirSync(d, { recursive: true });
 }
@@ -52,7 +59,7 @@ async function bootstrap() {
   });
   await app.register(fastifyMultipart as any, { limits: { fileSize: 2 * 1024 * 1024 * 1024 } });
   await app.register(fastifyStatic as any, {
-    root: expandPath(process.env.AIRTONE_EXPORT_DIR ?? "{HOME}/.airtone-studio/exports"),
+    root: expandPath(process.env.AIRTONE_EXPORT_DIR ?? "{WORKSPACE}/workspace/exports"),
     prefix: "/static/",
     decorateReply: false,
   });
@@ -61,7 +68,7 @@ async function bootstrap() {
   app.enableShutdownHooks();
 
   await app.listen(port, host);
-  logger.log(`AirTone Studio API listening on http://${host}:${port} · data dir = ${expandPath(process.env.AIRTONE_DATA_DIR ?? "{HOME}/.airtone-studio/data")}`);
+  logger.log(`AirTone Studio API listening on http://${host}:${port} · data dir = ${expandPath(process.env.AIRTONE_DATA_DIR ?? "{WORKSPACE}/workspace/data")}`);
   if (!process.env.AIRTONE_API_KEY) {
     logger.warn("AIRTONE_API_KEY 未设置 → HTTP/WS 接口全局免鉴权（单机模式）");
   }

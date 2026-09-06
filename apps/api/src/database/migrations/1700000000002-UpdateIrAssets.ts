@@ -4,9 +4,16 @@ import * as path from "path";
 import * as fs from "fs";
 import * as os from "os";
 
+const AIRTONE_WORKSPACE_ROOT = (() => {
+  const env = process.env.AIRTONE_WORKSPACE_ROOT?.trim();
+  return env ? path.resolve(env) : process.cwd();
+})();
+
 const AIRTONE_DATA_DIR =
-  process.env.AIRTONE_DATA_DIR?.replace(/\{HOME\}/g, os.homedir()) ??
-  path.join(os.homedir(), ".airtone-studio", "data");
+  process.env.AIRTONE_DATA_DIR
+    ?.replace(/\{HOME\}/g, os.homedir())
+    .replace(/\{WORKSPACE\}/g, AIRTONE_WORKSPACE_ROOT) ??
+  path.join(AIRTONE_WORKSPACE_ROOT, "workspace", "data");
 
 // CC0 源文件目录（编译后位于 apps/api/assets/ir，由 __dirname 反推项目内 assets 目录）
 const CC0_SRC_DIR = path.resolve(__dirname, "../../../assets/ir");

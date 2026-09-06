@@ -19,8 +19,10 @@ export class AeroToneService {
     @InjectRepository(TaskEntity) private readonly tasksRepo: Repository<TaskEntity>,
     @InjectQueue("aerotone") private readonly queue: Queue,
   ) {
-    this.uploadDir = (process.env.AIRTONE_UPLOAD_DIR ?? "{HOME}/.airtone-studio/uploads").replace(/\{HOME\}/g, os.homedir());
-    this.exportDir = (process.env.AIRTONE_EXPORT_DIR ?? "{HOME}/.airtone-studio/exports").replace(/\{HOME\}/g, os.homedir());
+    const ws = process.env.AIRTONE_WORKSPACE_ROOT?.trim() ? path.resolve(process.env.AIRTONE_WORKSPACE_ROOT.trim()) : process.cwd();
+    const expand = (p: string) => p.replace(/\{HOME\}/g, os.homedir()).replace(/\{WORKSPACE\}/g, ws);
+    this.uploadDir = expand(process.env.AIRTONE_UPLOAD_DIR ?? "{WORKSPACE}/workspace/uploads");
+    this.exportDir = expand(process.env.AIRTONE_EXPORT_DIR ?? "{WORKSPACE}/workspace/exports");
   }
 
   async acceptUpload(file: { buffer?: Buffer; originalName: string; path?: string }): Promise<{ input_object_key: string; size: number }> {

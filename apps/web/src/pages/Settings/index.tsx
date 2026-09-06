@@ -59,6 +59,11 @@ export function SettingsPage(): React.ReactElement {
         <section className="lg:col-span-9 panel p-6 space-y-6">
           {tab === "dirs" && (
             <Group title_en="DIRECTORIES" title_zh="目录配置">
+              <div className="rounded-md border px-4 py-3" style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-secondary)" }}>
+                <div className="label-mono">WORKSPACE ROOT · 工作区根（只读）</div>
+                <div className="text-xs mt-0.5" style={{ color: "var(--fg-muted)" }}>由启动目录决定，或通过环境变量 AIRTONE_WORKSPACE_ROOT 覆盖；下方各目录默认基于此。</div>
+                <div className="mt-2 font-mono text-xs break-all" style={{ color: "var(--fg-primary)" }}>{settings.workspace_root || "—"}</div>
+              </div>
               <TextRow label_en="DATA DIR" label_zh="数据存储目录" value={settings.data_dir} onChange={v => patch({ data_dir: v })} />
               <TextRow label_en="UPLOAD DIR" label_zh="上传临时目录" value={settings.upload_dir} onChange={v => patch({ upload_dir: v })} />
               <TextRow label_en="PROJECT ROOT" label_zh="工程根目录" value={settings.project_root} onChange={v => patch({ project_root: v })} />

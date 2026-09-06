@@ -42,14 +42,31 @@ export class SettingsService implements OnModuleInit {
     await this.ensureDefaultRows();
   }
 
+  // 工作区根目录：优先环境变量 AIRTONE_WORKSPACE_ROOT，否则取当前进程工作目录（项目根）。
+  private workspaceRoot(): string {
+    const env = process.env.AIRTONE_WORKSPACE_ROOT?.trim();
+    if (env) return path.resolve(env);
+    return process.cwd();
+  }
+
+  private expandPath(p: string): string {
+    return p
+      .replace(/\{HOME\}/g, require("os").homedir())
+      .replace(/\{WORKSPACE\}/g, this.workspaceRoot())
+      .replace(/\{AIRTONE_HOME\}/g, path.join(this.workspaceRoot(), "workspace", "data"))
+      .replace(/\{USER\}/g, process.env.USER ?? "user")
+      .replace(/\{PROJECT\}/g, "default");
+  }
+
   private readonlyKeys(): ReadonlyOverrides {
     const pkg = { version: process.env.npm_package_version ?? "0.1.0" } as { version?: string };
     const ffmpegPath = findBin("ffmpeg");
     const ffprobePath = findBin("ffprobe");
     const dbPath = process.env.AIRTONE_DATA_DIR
-      ? (process.env.AIRTONE_DATA_DIR.replace(/\{HOME\}/g, require("os").homedir()) + "/airtone.db")
-      : FACTORY_SETTINGS.db_path;
+      ? (this.expandPath(process.env.AIRTONE_DATA_DIR) + "/airtone.db")
+      : this.expandPath(FACTORY_SETTINGS.db_path);
     return {
+      workspace_root: this.workspaceRoot(),
       db_path: dbPath,
       app_version: pkg.version ?? "0.1.0",
       ffmpeg_path: ffmpegPath,
@@ -80,12 +97,19 @@ export class SettingsService implements OnModuleInit {
     }
     const overrides = this.readonlyKeys();
     const merged = { ...obj, ...overrides } as FactorySettings;
-    const expand = (p: string) => p.replace(/\{HOME\}/g, require("os").homedir());
+    const expand = (p: string) => this.expandPath(p);
     if (process.env.AIRTONE_DATA_DIR) merged.data_dir = expand(process.env.AIRTONE_DATA_DIR);
     if (process.env.AIRTONE_UPLOAD_DIR) merged.upload_dir = expand(process.env.AIRTONE_UPLOAD_DIR);
     if (process.env.AIRTONE_PROJECT_ROOT) merged.project_root = expand(process.env.AIRTONE_PROJECT_ROOT);
     if (process.env.AIRTONE_EXPORT_DIR) merged.default_export_dir = expand(process.env.AIRTONE_EXPORT_DIR);
     if (process.env.AIRTONE_BACKUP_DIR) merged.backup_dir = expand(process.env.AIRTONE_BACKUP_DIR);
+    merged.workspace_root = this.workspaceRoot();
+    merged.data_dir = expand(merged.data_dir);
+    merged.upload_dir = expand(merged.upload_dir);
+    merged.project_root = expand(merged.project_root);
+    merged.default_export_dir = expand(merged.default_export_dir);
+    merged.backup_dir = expand(merged.backup_dir);
+    merged.db_path = expand(merged.db_path);
     return FACTORY_SETTINGS_SCHEMA.parse(merged);
   }
 

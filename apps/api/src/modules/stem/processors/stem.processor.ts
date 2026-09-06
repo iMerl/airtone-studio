@@ -69,8 +69,9 @@ export class StemProcessor extends BaseDspProcessor<StemSeparationPayload> {
       // 3. 写出分轨 WAV
       const outputs: Record<string, string> = {};
       const exportRoot = eff.default_export_dir;
+      const ws = process.env.AIRTONE_WORKSPACE_ROOT?.trim() ? path.resolve(process.env.AIRTONE_WORKSPACE_ROOT.trim()) : process.cwd();
       const exportRootAbs = exportRoot.startsWith("{")
-        ? path.join(os.homedir(), ".airtone-studio", "exports")
+        ? path.join(ws, "workspace", "exports")
         : exportRoot;
       const requested = (ctx.payload.stems ?? ["drums", "bass", "other", "vocals"]) as string[];
       for (let i = 0; i < requested.length; i++) {

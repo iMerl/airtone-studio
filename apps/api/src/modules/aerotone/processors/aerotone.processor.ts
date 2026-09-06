@@ -127,8 +127,9 @@ export class AeroToneProcessor extends BaseDspProcessor<AeroTonePayload> {
     const outputs: Record<string, string> = {};
     const absPaths: Record<string, string> = {};
     const exportRoot = (await this.settings.getEffective()).default_export_dir;
+    const ws = process.env.AIRTONE_WORKSPACE_ROOT?.trim() ? path.resolve(process.env.AIRTONE_WORKSPACE_ROOT.trim()) : process.cwd();
     const exportRootAbs = exportRoot.startsWith("{")
-      ? path.join(require("os").homedir(), ".airtone-studio", "exports")
+      ? path.join(ws, "workspace", "exports")
       : exportRoot;
     for (let i = 0; i < formats.length; i++) {
       const fmt = formats[i]!;

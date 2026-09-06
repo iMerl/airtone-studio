@@ -52,12 +52,13 @@ export class DiagnosticsService implements OnModuleInit {
   ) {}
 
   onModuleInit() {
-    this.dataDir = (process.env.AIRTONE_DATA_DIR ?? path.join(os.homedir(), ".airtone-studio", "data"))
-      .replace(/\{HOME\}/g, os.homedir());
-    this.exportDir = (process.env.AIRTONE_EXPORT_DIR ?? path.join(os.homedir(), ".airtone-studio", "exports"))
-      .replace(/\{HOME\}/g, os.homedir());
-    this.uploadDir = (process.env.AIRTONE_UPLOAD_DIR ?? path.join(os.homedir(), ".airtone-studio", "uploads"))
-      .replace(/\{HOME\}/g, os.homedir());
+    const ws = process.env.AIRTONE_WORKSPACE_ROOT?.trim()
+      ? path.resolve(process.env.AIRTONE_WORKSPACE_ROOT.trim())
+      : process.cwd();
+    const expand = (p: string) => p.replace(/\{HOME\}/g, os.homedir()).replace(/\{WORKSPACE\}/g, ws);
+    this.dataDir = expand(process.env.AIRTONE_DATA_DIR ?? "{WORKSPACE}/workspace/data");
+    this.exportDir = expand(process.env.AIRTONE_EXPORT_DIR ?? "{WORKSPACE}/workspace/exports");
+    this.uploadDir = expand(process.env.AIRTONE_UPLOAD_DIR ?? "{WORKSPACE}/workspace/uploads");
   }
 
   async run(opts: { skipQueue?: boolean } = {}): Promise<SelftestRO> {
