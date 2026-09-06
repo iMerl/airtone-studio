@@ -53,7 +53,8 @@ async function api(method, path, bodyObj, { raw = false, adminRecheck = false } 
   if (raw) return r;
   if (r.status === 401) {
     clearToken();
-    showLogin();
+    // 关键修复：只有当前确实在主界面才强制切回登录页；避免"登录成功→refreshStatus 瞬时401→又被拉回登录页"的抖动
+    if (isAppShown()) showLogin();
     throw new Error("UNAUTHORIZED");
   }
   if (!ct.includes("application/json")) {
@@ -86,7 +87,11 @@ async function apiDownload(method, path, filenameHint, bodyObj) {
     body = JSON.stringify(bodyObj ?? {});
   }
   const r = await fetch(url, { method, headers, body });
-  if (r.status === 401) { clearToken(); showLogin(); throw new Error("UNAUTHORIZED"); }
+  if (r.status === 401) {
+    clearToken();
+    if (isAppShown()) showLogin();
+    throw new Error("UNAUTHORIZED");
+  }
   if (!r.ok) {
     const txt = await r.text();
     throw new Error(`HTTP ${r.status}: ${txt.slice(0, 400)}`);
@@ -154,6 +159,10 @@ function modal({ title, body, confirmText = "确定", cancelText = "取消", con
 }
 
 /* ---------- 登录 / 登出 ---------- */
+// view-login.hidden = true  + view-app.hidden = false  → 主界面显示
+function isAppShown()   { return $("#view-login").hidden === true  && $("#view-app").hidden === false; }
+// view-login.hidden = false + view-app.hidden = true   → 登录页显示
+function isLoginShown() { return $("#view-login").hidden === false && $("#view-app").hidden === true;  }
 function showLogin() {
   $("#view-login").hidden = false;
   $("#view-app").hidden = true;

@@ -31,6 +31,14 @@
 }
 
 * { box-sizing: border-box; }
+
+/* ============ 关键：全局强制 [hidden] 真正不可见 ============
+   因为 .view-login / .view-app 类都设置了 display:flex，
+   类选择器特异性高于浏览器原生 UA 的 [hidden] 属性默认样式，
+   导致 JS 设置 .hidden=true 后仍然 display:flex，两个视图同时可见。
+   加一条带 !important 的全局规则兜底，确保 hidden 属性永远生效。 */
+[hidden] { display: none !important; }
+
 html, body { height: 100%; }
 body {
   margin: 0;
