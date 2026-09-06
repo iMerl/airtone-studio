@@ -1,0 +1,57 @@
+{
+  "subtitle": "END USER LICENSE AGREEMENT",
+  "publisher_lines": [
+    "© Melosian Creation — All Rights Reserved",
+    "Distributed by IMERL NETWORK LIMITED",
+    "Standalone Edition · Local Runtime"
+  ],
+  "checkbox": {
+    "en": "I have read, understood and fully accept all terms above.",
+    "zh": "I have read, understood and fully accept all terms above."
+  },
+  "required_read": {
+    "en": "Please scroll to the bottom and accept all terms to continue.",
+    "zh": "Please scroll to the bottom and accept all terms to continue."
+  },
+  "s1": {
+    "title_en": "§1 ACCEPTANCE OF AGREEMENT",
+    "title_zh": "§1 Acceptance of Agreement",
+    "body": "By opening and using AirTone Studio (the \"Software\"), you indicate that you have read, understood and agree to all terms of this End User License Agreement (the \"Agreement\"). If you do not agree to any term, you must immediately cease use of the Software, delete all copies in your possession and uninstall the Software."
+  },
+  "s2": {
+    "title_en": "§2 SOFTWARE NATURE AND ENVIRONMENT",
+    "title_zh": "§2 Software Nature and Runtime",
+    "body": "The Software is a standalone, local-only audio processing workstation. All computation, processing, reading and writing is performed on this machine only. The Software includes no cloud account system; it only applies least-privilege access protection on the local HTTP port when the user explicitly enables and sets a local API Key (X-API-KEY). The Software never proactively uploads any processing data to an external server."
+  },
+  "s3": {
+    "title_en": "§3 LICENSE SCOPE AND OWNERSHIP",
+    "title_zh": "§3 License Scope and Ownership",
+    "body": "Full copyright of the Software, its built-in DSP algorithms, parameter presets, user interface design and visual specifications belongs to Melosian Creation. Distribution, packaging and outward licensing is handled by IMERL NETWORK LIMITED. IR convolution assets bundled with the Software come from the CC0 public domain and involve no third-party copyright. The user is granted only a non-exclusive, non-transferable, non-redistributable local-use license; except as otherwise expressly permitted by law, the user may not reverse engineer, decompile, redistribute, rent, lend, sell the Software, or use it in any online SaaS / platform product."
+  },
+  "s4": {
+    "title_en": "§4 USER-GENERATED CONTENT",
+    "title_zh": "§4 User-Generated Content Responsibility",
+    "body": "The legality, completeness and rights ownership of all audio, metadata and any derivative content the user uploads, processes or exports (collectively, \"User Content\") are the sole responsibility of the user. The user warrants that they hold legal title to or have obtained all necessary authorizations for the input audio and any derivatives, and that no third-party intellectual property, portrait right, privacy right or other lawful right is infringed. Melosian Creation and IMERL NETWORK LIMITED assume no liability for any claim, litigation or loss arising from User Content."
+  },
+  "s5": {
+    "title_en": "§5 DISCLAIMER OF WARRANTIES",
+    "title_zh": "§5 Disclaimer of Warranties",
+    "warning": true,
+    "body": "To the maximum extent permitted by applicable law, the Software is provided on an \"AS IS\" and \"AS AVAILABLE\" basis, without any express or implied warranty whatsoever, including but not limited to warranties of merchantability, fitness for a particular purpose, non-infringement, stable performance, defect-free operation, virus-free operation or correctness of output. The user assumes all risk of using the Software. Melosian Creation and IMERL NETWORK LIMITED shall in no event be liable for any direct, indirect, incidental, special, consequential or punitive damages (including but not limited to lost profits, business interruption, data loss or other commercial loss) arising out of or related to the use or inability to use the Software, even if advised of the possibility of such damage."
+  },
+  "s6": {
+    "title_en": "§6 TERMINATION",
+    "title_zh": "§6 Termination",
+    "body": "If the user breaches any term of this Agreement, the license granted hereunder automatically terminates; the user must immediately cease use of the Software and destroy all copies in their possession. Termination does not affect clauses that by their nature shall survive (including but not limited to ownership, disclaimers, liability limitation and governing law)."
+  },
+  "s7": {
+    "title_en": "§7 AGREEMENT UPDATES",
+    "title_zh": "§7 Agreement Updates",
+    "body": "This Agreement may be updated from time to time for operational or compliance needs; a new version is identified by its version number. Upon upgrade, you will be required to re-review and accept the new terms on first launch before continuing use. If you disagree with the updated terms, please terminate use per §6 above."
+  },
+  "s8": {
+    "title_en": "§8 GOVERNING LAW",
+    "title_zh": "§8 Governing Law",
+    "body": "The formation, validity, performance, interpretation and dispute resolution of this Agreement shall be governed by the laws of the place where the distributor is incorporated (excluding its conflict-of-laws rules); where the law of the distribution jurisdiction imposes mandatory requirements, the relevant clauses shall be governed by the law of that jurisdiction. Any dispute arising out of or in connection with this Agreement shall first be settled through friendly negotiation; if negotiation fails, either party may submit the dispute to the competent forum designated in writing by Melosian Creation."
+  }
+}

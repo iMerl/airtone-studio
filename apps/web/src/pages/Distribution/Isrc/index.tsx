@@ -1,11 +1,6 @@
 import React from "react";
+import { useTranslation } from "react-i18next";
 import { BadgeCheck, Fingerprint, Info, Music2, FileText, Globe2 } from "lucide-react";
-
-const STEPS = [
-  { title_zh: "准备作品信息", title_en: "TRACK METADATA", desc: "曲名、艺人名、词曲作者、时长、词曲版权与录音版权归属。" },
-  { title_zh: "提交发行申请", title_en: "SUBMIT RELEASE", desc: "通过合作发行方录入元数据，系统为每条录音分配唯一 ISRC 编码。" },
-  { title_zh: "核发并回填", title_en: "ISSUE & SYNC", desc: "编码核发后回写至发行系统，随全球上架同步注册至各 DSP 平台。" },
-];
 
 const FORMAT_PARTS = [
   { code: "GX", label_zh: "国家码", label_en: "COUNTRY", desc: "两位大写字母，iMerl Network 专属登记国/地区。" },
@@ -15,6 +10,12 @@ const FORMAT_PARTS = [
 ];
 
 export function IsrcPage(): React.ReactElement {
+  const { t } = useTranslation(["distribution", "common"]);
+  const STEPS = [
+    { title_zh: t("isrc.step1_title"), title_en: "TRACK METADATA", desc: "曲名、艺人名、词曲作者、时长、词曲版权与录音版权归属。" },
+    { title_zh: t("isrc.step2_title"), title_en: "SUBMIT RELEASE", desc: "通过合作发行方录入元数据，系统为每条录音分配唯一 ISRC 编码。" },
+    { title_zh: t("isrc.step3_title"), title_en: "ISSUE & SYNC", desc: "编码核发后回写至发行系统，随全球上架同步注册至各 DSP 平台。" },
+  ];
   return (
     <div className="mx-auto max-w-5xl px-6 py-8 space-y-6">
       {/* HERO */}
@@ -22,15 +23,14 @@ export function IsrcPage(): React.ReactElement {
         <div className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(600px 280px at 90% -20%, var(--accent-weak), transparent 60%)" }} />
         <div className="relative">
           <div className="flex flex-wrap items-center gap-2 mb-3">
-            <span className="chip chip-accent">APPLY ISRC</span>
+            <span className="chip chip-accent">{t("isrc.title_en")}</span>
             <span className="chip">单机版 · 宣传展示</span>
           </div>
           <h1 className="text-3xl font-light tracking-tight" style={{ color: "var(--fg-primary)" }}>
-            申请 ISRC <span style={{ color: "var(--accent)" }}>国际标准录音代码</span>
+            {t("isrc.title_zh")}
           </h1>
           <p className="mt-2 max-w-2xl text-base leading-relaxed" style={{ color: "var(--fg-secondary)" }}>
-            ISRC（International Standard Recording Code）是每条录音的唯一国际标识，用于版权追踪、版税结算与全球 DSP 平台登记。
-            AirTone Studio 单机版在此展示流程，正式编码由发行合作方或版权机构核发。
+            {t("isrc.subtitle")}
           </p>
         </div>
       </section>

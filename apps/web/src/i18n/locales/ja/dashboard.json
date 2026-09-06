@@ -1,0 +1,54 @@
+{
+  "page_title": {
+    "en": "DASHBOARD · 总览中心",
+    "zh": "总览中心"
+  },
+  "hero": {
+    "greeting": "欢迎回来，创作者 — 让每首作品达到发行级标准。",
+    "desc_line1": "AirTone Studio 提供 <b>智能母带</b>（7 平台响度适配）与 <b> 物理音色增强</b>（磁带/胆管/箱体脉冲 IR 6 DSP 链）两条工作流。所有处理均在本地完成，音频文件不出本机、无需联网，即点即用。",
+    "desc_line2": "免费使用：默认 14 天免费试用全部功能；加入官方微信社群、凭机器码领取永久激活码后，即可永久免费使用。",
+    "btn_mastering": "开始智能母带",
+    "btn_aerotone": "AeroTone 音色增强",
+    "chip_brand": "Sony Industrial · Amber",
+    "chip_melosian": "Melosian 品牌联动",
+    "chip_standalone": "单机零登录模式",
+    "selftest_pass": "PASS",
+    "selftest_skip": "SKIP",
+    "selftest_loading": "..."
+  },
+  "kpi": {
+    "total": {
+      "title_en": "TOTAL JOBS",
+      "title_zh": "累计处理任务",
+      "trend": "+0 周同比"
+    },
+    "processing": {
+      "title_en": "PROCESSING",
+      "title_zh": "当前处理中",
+      "trend": "队列实时"
+    },
+    "success_24h": {
+      "title_en": "24H SUCCESS",
+      "title_zh": "近 24 小时完成",
+      "trend_ok": "无失败",
+      "trend_fail": "{count} 失败"
+    }
+  },
+  "runtime": {
+    "title_en": "System Runtime",
+    "row_dsp_engine": "DSP 引擎",
+    "row_concurrency": "并发任务",
+    "row_concurrency_sub": "可在设置调整",
+    "row_preset": "默认母带预设",
+    "row_ir": "IR 资源",
+    "row_ir_sub": "磁带/工作室/SM57/JCM800"
+  },
+  "recent": {
+    "title_en": "RECENT TASKS · 最近 10 条",
+    "subtitle": "点击任意行进入任务详情（进度 · 报告 · 下载）",
+    "view_all": "查看全部",
+    "empty_title": "NO JOBS YET",
+    "empty_desc": "暂无任务，从右上角「开始智能母带」创建你的第一个任务吧。",
+    "duration_label": "时长"
+  }
+}

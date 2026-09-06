@@ -1,0 +1,115 @@
+{
+  "title": {
+    "mastering_en": "SMART MASTERING · 智能母带",
+    "mastering_zh": "智能母带 · CREATE",
+    "aerotone_en": "AEROTONE · 6 DSP CHAIN",
+    "aerotone_zh": "物理音色增强 · CREATE"
+  },
+  "subtitle": {
+    "mastering": "上传音频 → 选择风格 + 目标平台 → 一键母带，达标流媒体发行响度",
+    "aerotone": "上传干声/乐器 → 选择风格 + IR 脉冲响应 → 6 级 DSP 链处理，结果保留物理模拟去痕元数据擦除"
+  },
+  "section": {
+    "input": {
+      "title_en": "INPUT SOURCE",
+      "title_zh": "音频输入源",
+      "tips_en": "TIPS · 小贴士",
+      "drop_title": "拖拽文件到这里",
+      "drop_subtitle": "支持 MP3 / WAV / FLAC / AAC / OGG · 单文件 ≤ 500MB",
+      "tip_source": "建议上传 44.1kHz 16bit WAV 源，输出品质最佳",
+      "tip_platform": "目标平台决定最终 LUFS，发行时请对号入座",
+      "tip_chain": "6 级 DSP 链处理：滤波 → 失真 → 合唱/镶边 → IR 卷积 → 噪声 → 峰值限制"
+    },
+    "preset": {
+      "title_en": "STYLE PRESETS",
+      "title_zh_mastering": "母带风格预设",
+      "title_zh_aerotone": "AeroTone 风格预设"
+    },
+    "mastering_params": {
+      "title_en": "ADVANCED PARAMETERS",
+      "title_zh": "高级参数细调"
+    },
+    "aerotone_params": {
+      "title_en": "6 DSP CHAIN PARAMETERS",
+      "title_zh": "6 级 DSP 链参数细调"
+    }
+  },
+  "label": {
+    "air_db": { "en": "AIR (HIGH SHELF)", "zh": "高频空气感 (dB)" },
+    "dynamic_amount": { "en": "DYNAMICS", "zh": "动态压缩强度 (%)" },
+    "makeup_gain_db": { "en": "MAKEUP GAIN", "zh": "补偿增益 (dB)" },
+    "target_lufs": { "en": "TARGET LUFS", "zh": "目标集成响度 (LUFS)" },
+    "ceiling_db": { "en": "TRUE PEAK CEILING", "zh": "峰值上限 (dBTP)" },
+    "eq_high_shelf_db": { "en": "HIGH EQ 10k SHELF", "zh": "高频均衡 (dB)" },
+    "eq_mid_peak_db": { "en": "MID EQ 1k PEAK", "zh": "中频均衡 (dB)" },
+    "eq_low_shelf_db": { "en": "LOW EQ 150 SHELF", "zh": "低频均衡 (dB)" },
+    "enable_deesser": { "en": "DE-ESSER", "zh": "齿音消除" },
+    "enable_deesser_desc": "人声 / 对白强烈推荐开启",
+    "enable_sheet_music": { "en": "SHEET MUSIC", "zh": "曲谱转谱" },
+    "enable_sheet_music_desc": "开启后额外 15~60s：MIDI + 五线谱 PDF"
+  },
+  "chain": {
+    "filter": {
+      "en": "FILTER",
+      "zh": "高通/低通滤波",
+      "desc": "去除音频上下方无用频段，预留响度空间",
+      "hp": { "en": "HIGH-PASS", "zh": "高通截止 (Hz)" },
+      "lp": { "en": "LOW-PASS",  "zh": "低通截止 (Hz)" }
+    },
+    "distortion": {
+      "en": "HARMONIC DISTORTION",
+      "zh": "谐波失真",
+      "desc": "4 种模式：磁带 / 胆管 / 二极管 / 无",
+      "mode": {
+        "tape": "TAPE · 磁带饱和",
+        "tube": "TUBE · 胆管偶次谐波",
+        "diode": "DIODE · 二极管削波",
+        "none": "NONE · 禁用"
+      },
+      "amount": { "en": "AMOUNT", "zh": "失真量 (%)" }
+    },
+    "chorus": {
+      "en": "CHORUS / FLANGER",
+      "zh": "合唱/镶边 LFO 调制",
+      "desc": "模拟 BBD 延迟线的 3D 空间感",
+      "mode": {
+        "chorus": "CHORUS · 合唱",
+        "flanger": "FLANGER · 镶边",
+        "none": "NONE · 禁用"
+      },
+      "rate": { "en": "RATE", "zh": "LFO 速率 (Hz)" },
+      "depth": { "en": "DEPTH", "zh": "调制深度 (%)" }
+    },
+    "convolve": {
+      "en": "CONVOLVE IR",
+      "zh": "脉冲响应卷积（可选）",
+      "desc": "CC0 公共领域真实吉他箱体 IR，默认关闭，需手动选择",
+      "ir1": "#1 Cambridge 1x12 开放式箱体",
+      "ir2": "#2 Allston 2x12 封闭式箱体",
+      "ir3": "#3 Northbridge 4x12 直线式箱体",
+      "ir4": "#4 Worcester 4x12 斜面堆叠箱体",
+      "none": "NONE · 不使用 IR",
+      "mix": { "en": "IR MIX (DRY/WET)", "zh": "干湿比 (%)" }
+    },
+    "noise": {
+      "en": "AMBIENT NOISE",
+      "zh": "环境噪声注入",
+      "desc": "模拟真实媒介的空气声/磁带嘶声/乙烯基噼啪",
+      "type": {
+        "tape_hiss": "TAPE HISS · 磁带嘶声",
+        "vinyl_crackle": "VINYL · 乙烯基噼啪",
+        "room_tone": "ROOM TONE · 室内底噪",
+        "none": "NONE · 禁用"
+      },
+      "gain": { "en": "NOISE GAIN", "zh": "噪声电平 (dB)" }
+    },
+    "limit": {
+      "en": "LIMIT",
+      "zh": "峰值限制",
+      "desc": "输出成品自动去除元数据与音频指纹，保护作品信息",
+      "ceiling": { "en": "LIMIT CEILING", "zh": "峰值上限 (dBTP)" },
+      "release": { "en": "RELEASE", "zh": "释放时间 (ms)" }
+    }
+  },
+  "license_hint": "试用已到期，前往【激活】页面凭机器码申请永久免费激活码"
+}

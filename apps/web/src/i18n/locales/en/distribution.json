@@ -1,0 +1,65 @@
+{
+  "isrc": {
+    "title_en": "APPLY ISRC",
+    "title_zh": "Apply for ISRC Codes",
+    "subtitle": "ISRC is a 12-character global unique identifier for each recording. It is used for streaming royalty accounting and YouTube Content ID claims. Melosian as a registrant can issue ISRCs in batch for you.",
+    "step1_title": "1. Track Information",
+    "step2_title": "2. Submit Registration",
+    "step3_title": "3. Issued Within 24 Hours",
+    "field_title": "Track Title",
+    "field_artist": "Artist / Performer",
+    "field_album": "Album (optional)",
+    "field_iswc": "ISWC (Composition Code, optional)",
+    "field_language": "Lyric Language",
+    "field_version": "Version Type",
+    "version_original": "Original",
+    "version_instrumental": "Instrumental",
+    "version_acoustic": "Acoustic",
+    "version_remix": "Remix",
+    "version_live": "Live",
+    "btn_submit": "Submit ISRC Application",
+    "success_hint": "Submitted! Ops will issue ISRC codes via email within 24 hours."
+  },
+  "release": {
+    "title_en": "GLOBAL RELEASE",
+    "title_zh": "Global DSP Release",
+    "subtitle": "One-click upload to 30+ global platforms including Spotify, Apple Music, TikTok, QQ Music, NetEase Cloud. Supports UGC whitelisting and Content ID asset claiming.",
+    "section_metadata": {
+      "en": "RELEASE METADATA",
+      "zh": "Release Metadata"
+    },
+    "section_platforms": {
+      "en": "TARGET PLATFORMS",
+      "zh": "Target Platforms"
+    },
+    "section_assets": {
+      "en": "UPLOAD ASSETS",
+      "zh": "Release Assets"
+    },
+    "field_release_title": "Release Title",
+    "field_release_type": "Release Type",
+    "type_single": "Single",
+    "type_ep": "EP",
+    "type_album": "Album",
+    "field_release_date": "Planned Release Date",
+    "field_upc": "UPC/EAN (optional)",
+    "field_genre": "Genre",
+    "field_label": "Label (optional)",
+    "platform_spotify": "Spotify",
+    "platform_apple": "Apple Music",
+    "platform_tiktok": "TikTok / Douyin",
+    "platform_qq": "QQ Music",
+    "platform_netease": "NetEase Cloud Music",
+    "platform_youtube": "YouTube Music",
+    "platform_amazon": "Amazon Music",
+    "platform_deezer": "Deezer",
+    "platform_tidal": "TIDAL",
+    "platform_pandora": "Pandora",
+    "asset_cover": "Cover Art (3000x3000, JPG/PNG)",
+    "asset_audio": "Master Audio (WAV/FLAC)",
+    "asset_lyrics": "Lyrics (LRC/TXT, optional)",
+    "asset_credits": "Credits / Liner Notes (optional)",
+    "btn_submit": "Submit Release",
+    "tip_whitelist": "Check this box to automatically apply for UGC whitelisting on each platform, preventing false copyright claims against your own work."
+  }
+}

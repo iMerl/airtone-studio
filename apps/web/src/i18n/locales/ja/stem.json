@@ -1,0 +1,27 @@
+{
+  "page_title": {
+    "en": "STEM CREATE · 音乐分轨",
+    "zh": "音乐分轨 · CREATE"
+  },
+  "subtitle": "上传整首歌曲 → 自动分离为 人声 / 鼓组 / 贝斯 / 其它 四轨，导出分轨 WAV 用于二次混音。",
+  "section": {
+    "input": {
+      "title_en": "INPUT SOURCE",
+      "title_zh": "音频输入源",
+      "tips_en": "TIPS · 小贴士",
+      "tip_lossless": "建议上传无损 FLAC / WAV，分离品质最佳",
+      "tip_length": "单首歌曲建议 ≤ 10 分钟，超过时分段处理",
+      "tip_formats": "输出格式：每轨独立 WAV 16bit 44.1kHz"
+    },
+    "model": {
+      "title_en": "SEPARATION MODEL",
+      "title_zh": "分离模型选择",
+      "balanced": { "en": "BALANCED · 均衡", "zh": "均衡（推荐）", "desc": "速度与质量平衡，日常首选" },
+      "hq": { "en": "HIGH QUALITY", "zh": "高质量", "desc": "品质更佳，耗时翻倍" },
+      "fast": { "en": "FAST PREVIEW", "zh": "快速预览", "desc": "速度优先，试听用" }
+    }
+  },
+  "btn": {
+    "start": "开始分轨处理"
+  }
+}

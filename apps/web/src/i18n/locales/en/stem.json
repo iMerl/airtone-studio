@@ -1,0 +1,27 @@
+{
+  "page_title": {
+    "en": "STEM CREATE · Stem Separation",
+    "zh": "Stem Separation · CREATE"
+  },
+  "subtitle": "Upload a full song → auto-separate into 4 stems: Vocal / Drums / Bass / Other. Export each stem as WAV for re-mixing.",
+  "section": {
+    "input": {
+      "title_en": "INPUT SOURCE",
+      "title_zh": "Audio Input",
+      "tips_en": "TIPS",
+      "tip_lossless": "Upload lossless FLAC / WAV for best separation quality",
+      "tip_length": "One song at a time, ≤ 10 minutes recommended (split long tracks)",
+      "tip_formats": "Output: per-stem WAV 16bit 44.1kHz"
+    },
+    "model": {
+      "title_en": "SEPARATION MODEL",
+      "title_zh": "Separation Model",
+      "balanced": { "en": "BALANCED", "zh": "Balanced (Recommended)", "desc": "Speed vs quality trade-off, daily default" },
+      "hq": { "en": "HIGH QUALITY", "zh": "High Quality", "desc": "Better quality, double the processing time" },
+      "fast": { "en": "FAST PREVIEW", "zh": "Fast Preview", "desc": "Speed first, for quick preview only" }
+    }
+  },
+  "btn": {
+    "start": "Start Stem Separation"
+  }
+}

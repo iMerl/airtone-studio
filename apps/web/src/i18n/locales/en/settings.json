@@ -1,0 +1,129 @@
+{
+  "page_title": {
+    "en": "SETTINGS · Preferences",
+    "zh": "Workstation Settings"
+  },
+  "subtitle": "All changes are saved instantly. No login required in single-user mode.",
+  "tabs": {
+    "dirs":   { "key": "dirs",   "label_zh": "Directories" },
+    "engine": { "key": "engine", "label_zh": "Engine" },
+    "ui":     { "key": "ui",     "label_zh": "Appearance" },
+    "notify": { "key": "notify", "label_zh": "Notifications" },
+    "data":   { "key": "data",   "label_zh": "Data" },
+    "about":  { "key": "about",  "label_zh": "About" }
+  },
+  "group": {
+    "dirs": {
+      "en": "DIRECTORIES",
+      "zh": "Directory Config",
+      "workspace_root": {
+        "en": "WORKSPACE ROOT · (read-only)",
+        "zh": "Workspace Root (read-only)",
+        "desc": "Determined by startup cwd. Override with AIRTONE_WORKSPACE_ROOT env var; all sub-directories default relative to this."
+      },
+      "data_dir":        { "en": "DATA DIR",         "zh": "Data Storage" },
+      "upload_dir":      { "en": "UPLOAD DIR",       "zh": "Upload Temp" },
+      "project_root":    { "en": "PROJECT ROOT",     "zh": "Project Root" },
+      "default_export":  { "en": "DEFAULT EXPORT",   "zh": "Default Export Dir" },
+      "backup_dir":      { "en": "BACKUP DIR",       "zh": "Backup Dir" }
+    },
+    "engine": {
+      "en": "DSP ENGINE",
+      "zh": "DSP Engine",
+      "engine":           { "en": "ENGINE",                    "zh": "Default Engine" },
+      "engine_hint_ffmpeg": "Default engine — stable & reliable",
+      "engine_hint_native": "Experimental engine — auto falls back on errors",
+      "concurrency":      { "en": "FFMPEG CONCURRENCY",        "zh": "Max Concurrent Jobs" },
+      "loudnorm_windows": { "en": "LOUDNORM PASS 2 WINDOW",     "zh": "Loudnorm Pass-2 Windows" },
+      "deesser_freq":     { "en": "DE-ESSER FREQ",             "zh": "De-Esser Center Freq (Hz)" },
+      "api_key_title": "LAN API Key Protection (optional)",
+      "api_key_desc": "Blank = standalone, zero-check. After setting, all HTTP/WS requests must carry X-API-KEY header or query.",
+      "api_key_placeholder": "Enter a random secret (recommend > 24 chars)"
+    },
+    "ui": {
+      "en": "APPEARANCE",
+      "zh": "Appearance & Theme",
+      "theme": { "en": "UI THEME", "zh": "Theme" },
+      "accent": {
+        "en": "ACCENT · Brand Color",
+        "zh": "Brand Accent",
+        "desc": "Amber is the default Melosian brand color."
+      },
+      "scale":    { "en": "UI SCALE",                    "zh": "UI Scale" },
+      "language": { "en": "LANGUAGE",                    "zh": "UI Language" },
+      "preset_mastering": { "en": "DEFAULT MASTERING PRESET", "zh": "Default Mastering Preset" },
+      "preset_aerotone":   { "en": "DEFAULT AEROTONE PRESET",  "zh": "Default AeroTone Preset" }
+    },
+    "notify": {
+      "en": "NOTIFICATIONS",
+      "zh": "Notifications",
+      "notify_task":  { "en": "NOTIFY ON TASK",   "zh": "On Task Complete", "desc": "Browser system Notification" },
+      "notify_error": { "en": "NOTIFY ON ERROR",  "zh": "On Task Failure",  "desc": "Priority: system popup + sound" },
+      "notify_sound": { "en": "NOTIFY SOUND",     "zh": "Alert Sound",      "desc": "Play a tone on complete/fail" },
+      "preview_sound":{ "en": "PREVIEW SOUND",    "zh": "Playback Preview", "desc": "Click to play on export done" },
+      "visual_glow":  { "en": "VISUAL GLOW",      "zh": "Breathing Glow",   "desc": "Glow on primary buttons / active states" }
+    },
+    "data": {
+      "en": "DATA",
+      "zh": "Data Maintenance",
+      "retention": { "en": "DATA RETENTION", "zh": "Task History Retention", "unit": "days" },
+      "reset_title": "Reset All Settings to Factory",
+      "reset_desc": "Clears all entries in setting_kv table and re-seeds defaults"
+    },
+    "about": {
+      "en": "ABOUT AIRTONES STUDIO",
+      "zh": "About Workstation",
+      "version": "Version: v{version}",
+      "standalone_chip": "Standalone Zero-Login",
+      "desc_1": "A single-box audio workstation for creators: mastering, timbre enhancement, stem separation.",
+      "desc_2": "Brand accent: Amber #f59e0b · Melosian Sony Industrial themed.",
+      "desc_3": "Runs locally on Windows / macOS / Linux. No internet required.",
+      "copyright": {
+        "line1": "AeroTone is part of the <b>Melosian Creation</b> ecosystem.",
+        "line2": "Melosian Creation is a complete music content monetization system covering creation, enhancement, copyright registration, DSP distribution (global), sub-distribution, YouTube asset management, YouTube whitelisting, worldwide royalty stats and more.",
+        "line3": "Melosian Creation is a music-ecosystem product of <b>IMERL NETWORK LIMITED</b>."
+      },
+      "eula": {
+        "title": "EULA · End-User License Agreement Version",
+        "accepted": "Accepted v{version} · {date}",
+        "not_accepted": "Not yet accepted — please accept the EULA before use",
+        "btn_view": "View EULA Again",
+        "btn_revoke": "Revoke Acceptance & Restart",
+        "confirm_revoke": "After revoking EULA acceptance the workstation will restart and ask for confirmation again. Continue?"
+      },
+      "license": {
+        "title": "LICENSE · License Status (Machine-bound · Perpetual Free)",
+        "machine_id_title": "MACHINE ID · Used to apply for activation keys",
+        "machine_id_not_loaded_title": "MACHINE ID NOT LOADED",
+        "machine_id_not_loaded_desc": "The real Machine ID has not yet loaded from the server (common causes: license 404 / API not running). Click 'Refresh Machine ID' top-right or restart. Do NOT apply for a key with the placeholder ID — binding will fail.",
+        "trial_hint": "Free trial {current}/{total} days left",
+        "tail_hint": "Tail {tail}",
+        "activated_hint": "Activated {date}",
+        "expired_hint": "Free trial expired. Click Activate Now below to enter the activation page and claim a free perpetual key from the official group using your Machine ID.",
+        "invalid_hint": "License invalid on this machine: {error}. Re-check your Machine ID and key, or contact the official group for a free re-issue.",
+        "btn_activate": "Activate Now / View Activation Page",
+        "btn_revoke": "Unbind This Machine's License",
+        "btn_refresh": "Refresh License Info",
+        "confirm_revoke": "Really unbind the license on this machine? You will return to free trial state immediately and can re-apply any time with your Machine ID.",
+        "usage_desc": "Distributed by IMERL NETWORK LIMITED, © Melosian Creation. Granted a personal & commercial, non-exclusive, non-transferable, single-machine local license. Redistribution, SaaS-ification, reverse engineering, or use in any online platform service is prohibited. See full terms via 'View EULA Again' above.",
+        "factory_defaults": "Factory defaults:"
+      }
+    }
+  },
+  "options": {
+    "dsp_engine": {
+      "ffmpeg": "FFMPEG",
+      "native": "NATIVE"
+    },
+    "ui_theme": {
+      "sony-industrial": "SONY-INDUSTRIAL",
+      "dark": "DARK",
+      "light": "LIGHT"
+    },
+    "language": {
+      "zh": "中文",
+      "en": "English",
+      "ja": "日本語"
+    }
+  }
+}

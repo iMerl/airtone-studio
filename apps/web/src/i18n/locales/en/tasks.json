@@ -1,0 +1,63 @@
+{
+  "list": {
+    "title_en": "TASK LIST",
+    "title_zh": "Task List",
+    "filter_all": "All",
+    "filter_mastering": "Smart Mastering",
+    "filter_aerotone": "AeroTone",
+    "filter_stem": "Stem Separation",
+    "filter_processing": "Processing",
+    "filter_completed": "Completed",
+    "filter_failed": "Failed",
+    "empty": "No task records yet",
+    "col_title": "Title",
+    "col_module": "Module",
+    "col_status": "Status",
+    "col_created": "Created",
+    "col_duration": "Duration",
+    "col_action": "Action",
+    "view_detail": "Details",
+    "download": "Download",
+    "batch_action": "Batch Actions"
+  },
+  "detail": {
+    "title_en": "TASK DETAIL",
+    "title_zh": "Task Detail",
+    "section_basic": {
+      "en": "BASIC INFO",
+      "zh": "Basic Info"
+    },
+    "section_progress": {
+      "en": "PROCESSING PROGRESS",
+      "zh": "Processing Progress"
+    },
+    "section_report": {
+      "en": "AUDIO REPORT",
+      "zh": "Audio Analysis Report"
+    },
+    "section_outputs": {
+      "en": "OUTPUT FILES",
+      "zh": "Export Files"
+    },
+    "info_id": "Task ID",
+    "info_title": "Title",
+    "info_module": "Module",
+    "info_created": "Created",
+    "info_duration": "Source Duration",
+    "info_preset": "Preset",
+    "info_platform": "Target Platform",
+    "progress_processing": "Step {step} of {total}",
+    "progress_queue": "Queued, waiting for worker…",
+    "progress_completed": "Completed",
+    "progress_failed": "Failed",
+    "error_reason": "Failure Reason",
+    "report_lufs_in": "Input LUFS",
+    "report_lufs_out": "Output LUFS",
+    "report_peak_in": "Input Peak",
+    "report_peak_out": "Output Peak",
+    "report_dynamic_range": "Dynamic Range",
+    "download_all": "Download All (ZIP)",
+    "retry": "Retry This Task",
+    "new_task": "New Task With Same Params"
+  }
+}

@@ -1,4 +1,5 @@
 import React from "react";
+import { useTranslation } from "react-i18next";
 import { useSettings } from "@/contexts/SettingsContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useApiKey } from "@/contexts/ApiKeyContext";
@@ -13,17 +14,10 @@ import { ACTIVATION_ROUTE, WEB_LICENSE_TRIAL_DAYS, LICENSE_STATUS_LABEL_EN, LICE
 import { Copy, KeyRound, RefreshCw } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const TABS = [
-  { key: "dirs",   label_zh: "目录" },
-  { key: "engine", label_zh: "引擎" },
-  { key: "ui",     label_zh: "外观" },
-  { key: "notify", label_zh: "通知" },
-  { key: "data",   label_zh: "数据" },
-  { key: "about",  label_zh: "关于" },
-] as const;
-type TabKey = typeof TABS[number]["key"];
+type TabKey = "dirs" | "engine" | "ui" | "notify" | "data" | "about";
 
 export function SettingsPage(): React.ReactElement {
+  const { t } = useTranslation(["settings", "common"]);
   const [tab, setTab] = React.useState<TabKey>("dirs");
   const { settings, loading, patch, reset } = useSettings();
   const { theme, accent, setTheme, setAccent, scale, setScale } = useTheme();
@@ -34,74 +28,90 @@ export function SettingsPage(): React.ReactElement {
   const { info: license, revoke: revokeLicense, refresh: refreshLicense } = useLicense();
   const nav = useNavigate();
 
-  if (loading || !settings) return <div className="mx-auto max-w-5xl px-6 py-10 text-sm" style={{ color: "var(--fg-muted)" }}>加载中...</div>;
+  const TABS: { key: TabKey; label_zh: string }[] = [
+    { key: "dirs",   label_zh: t("settings:tabs.dirs.label_zh") },
+    { key: "engine", label_zh: t("settings:tabs.engine.label_zh") },
+    { key: "ui",     label_zh: t("settings:tabs.ui.label_zh") },
+    { key: "notify", label_zh: t("settings:tabs.notify.label_zh") },
+    { key: "data",   label_zh: t("settings:tabs.data.label_zh") },
+    { key: "about",  label_zh: t("settings:tabs.about.label_zh") },
+  ];
+
+  if (loading || !settings) return <div className="mx-auto max-w-5xl px-6 py-10 text-sm" style={{ color: "var(--fg-muted)" }}>{t("common:status.loading")}</div>;
+
+  const appVersion = settings.app_version || "0.1.0";
+  const versionPrefix = t("settings:group.about.version", { version: appVersion }).split(`v${appVersion}`)[0];
+  const desc2 = t("settings:group.about.desc_2");
+  const desc2Sep = desc2.indexOf(" · ");
+  const desc2Prefix = desc2Sep >= 0 ? desc2.slice(0, desc2Sep + 3) : desc2;
+  const desc2Chip = desc2Sep >= 0 ? desc2.slice(desc2Sep + 3) : "";
 
   return (
     <div className="mx-auto max-w-5xl px-6 py-8 space-y-6">
       <header className="flex flex-col gap-1">
-        <span className="font-mono text-[10px] uppercase tracking-[0.22em]" style={{ color: "var(--fg-muted)" }}>SETTINGS · 偏好设置</span>
-        <h1 className="text-3xl font-light tracking-tight" style={{ color: "var(--fg-primary)" }}>工作站设置</h1>
-        <p className="text-sm" style={{ color: "var(--fg-secondary)" }}>所有变更即时保存，单用户模式下不需要登录。</p>
+        <span className="font-mono text-[10px] uppercase tracking-[0.22em]" style={{ color: "var(--fg-muted)" }}>{t("settings:page_title.en")}</span>
+        <h1 className="text-3xl font-light tracking-tight" style={{ color: "var(--fg-primary)" }}>{t("settings:page_title.zh")}</h1>
+        <p className="text-sm" style={{ color: "var(--fg-secondary)" }}>{t("settings:subtitle")}</p>
       </header>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <nav className="lg:col-span-3 panel p-2 h-max">
-          {TABS.map(t => (
-            <button key={t.key} onClick={() => setTab(t.key)}
+          {TABS.map(t_item => (
+            <button key={t_item.key} onClick={() => setTab(t_item.key)}
               className={["flex w-full items-center gap-3 rounded-md px-3 py-2.5 text-sm transition-colors",
-                tab === t.key ? "text-[var(--fg-primary)] bg-[var(--accent-weak)] border-l-2 border-[var(--accent)]" : "text-[var(--fg-secondary)]"].join(" ")}>
-              <span className="label-mono">{t.key}</span>
-              <span className="ml-auto">{t.label_zh}</span>
+                tab === t_item.key ? "text-[var(--fg-primary)] bg-[var(--accent-weak)] border-l-2 border-[var(--accent)]" : "text-[var(--fg-secondary)]"].join(" ")}>
+              <span className="label-mono">{t_item.key}</span>
+              <span className="ml-auto">{t_item.label_zh}</span>
             </button>
           ))}
         </nav>
 
         <section className="lg:col-span-9 panel p-6 space-y-6">
           {tab === "dirs" && (
-            <Group title_en="DIRECTORIES" title_zh="目录配置">
+            <Group title_en={t("settings:group.dirs.en")} title_zh={t("settings:group.dirs.zh")}>
               <div className="rounded-md border px-4 py-3" style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-secondary)" }}>
-                <div className="label-mono">WORKSPACE ROOT · 工作区根（只读）</div>
-                <div className="text-xs mt-0.5" style={{ color: "var(--fg-muted)" }}>由启动目录决定，或通过环境变量 AIRTONE_WORKSPACE_ROOT 覆盖；下方各目录默认基于此。</div>
+                <div className="label-mono">{t("settings:group.dirs.workspace_root.en")}</div>
+                <div className="text-xs mt-0.5" style={{ color: "var(--fg-muted)" }}>{t("settings:group.dirs.workspace_root.desc")}</div>
                 <div className="mt-2 font-mono text-xs break-all" style={{ color: "var(--fg-primary)" }}>{settings.workspace_root || "—"}</div>
               </div>
-              <TextRow label_en="DATA DIR" label_zh="数据存储目录" value={settings.data_dir} onChange={v => patch({ data_dir: v })} />
-              <TextRow label_en="UPLOAD DIR" label_zh="上传临时目录" value={settings.upload_dir} onChange={v => patch({ upload_dir: v })} />
-              <TextRow label_en="PROJECT ROOT" label_zh="工程根目录" value={settings.project_root} onChange={v => patch({ project_root: v })} />
-              <TextRow label_en="DEFAULT EXPORT" label_zh="默认导出目录" value={settings.default_export_dir} onChange={v => patch({ default_export_dir: v })} />
-              <TextRow label_en="BACKUP DIR" label_zh="备份目录" value={settings.backup_dir} onChange={v => patch({ backup_dir: v })} />
+              <TextRow label_en={t("settings:group.dirs.data_dir.en")} label_zh={t("settings:group.dirs.data_dir.zh")} value={settings.data_dir} onChange={v => patch({ data_dir: v })} />
+              <TextRow label_en={t("settings:group.dirs.upload_dir.en")} label_zh={t("settings:group.dirs.upload_dir.zh")} value={settings.upload_dir} onChange={v => patch({ upload_dir: v })} />
+              <TextRow label_en={t("settings:group.dirs.project_root.en")} label_zh={t("settings:group.dirs.project_root.zh")} value={settings.project_root} onChange={v => patch({ project_root: v })} />
+              <TextRow label_en={t("settings:group.dirs.default_export.en")} label_zh={t("settings:group.dirs.default_export.zh")} value={settings.default_export_dir} onChange={v => patch({ default_export_dir: v })} />
+              <TextRow label_en={t("settings:group.dirs.backup_dir.en")} label_zh={t("settings:group.dirs.backup_dir.zh")} value={settings.backup_dir} onChange={v => patch({ backup_dir: v })} />
             </Group>
           )}
 
           {tab === "engine" && (
-            <Group title_en="DSP ENGINE" title_zh="DSP 引擎配置">
-              <SelectRow label_en="ENGINE" label_zh="默认引擎" value={settings.dsp_engine} options={["ffmpeg", "native"]} onChange={v => patch({ dsp_engine: v as any })} hint={settings.dsp_engine === "native" ? "实验性引擎，如遇问题会自动回退到默认引擎" : "默认引擎，稳定可靠"} />
-              <SliderWithNumber label_en="FFMPEG CONCURRENCY" label_zh="最大并发任务" value={settings.ffmpeg_concurrency} min={1} max={16} step={1} onCommit={v => patch({ ffmpeg_concurrency: v })} unit="条" />
-              <SliderWithNumber label_en="LOUDNORM PASS 2 WINDOW" label_zh="Loudnorm 二阶段滑窗数" value={settings.loudnorm_pass_2_windows} min={1} max={15} step={1} onCommit={v => patch({ loudnorm_pass_2_windows: v })} />
-              <SliderWithNumber label_en="DE-ESSER FREQ" label_zh="齿音消除中心频率" value={settings.deesser_freq_hz} min={2000} max={20000} step={100} onCommit={v => patch({ deesser_freq_hz: v })} unit="Hz" />
+            <Group title_en={t("settings:group.engine.en")} title_zh={t("settings:group.engine.zh")}>
+              <SelectRow label_en={t("settings:group.engine.engine.en")} label_zh={t("settings:group.engine.engine.zh")} value={settings.dsp_engine} options={["ffmpeg", "native"]} onChange={v => patch({ dsp_engine: v as any })} hint={settings.dsp_engine === "native" ? t("settings:group.engine.engine_hint_native") : t("settings:group.engine.engine_hint_ffmpeg")} optionNamespace="settings:options.dsp_engine" />
+              <SliderWithNumber label_en={t("settings:group.engine.concurrency.en")} label_zh={t("settings:group.engine.concurrency.zh")} value={settings.ffmpeg_concurrency} min={1} max={16} step={1} onCommit={v => patch({ ffmpeg_concurrency: v })} unit="条" />
+              <SliderWithNumber label_en={t("settings:group.engine.loudnorm_windows.en")} label_zh={t("settings:group.engine.loudnorm_windows.zh")} value={settings.loudnorm_pass_2_windows} min={1} max={15} step={1} onCommit={v => patch({ loudnorm_pass_2_windows: v })} />
+              <SliderWithNumber label_en={t("settings:group.engine.deesser_freq.en")} label_zh={t("settings:group.engine.deesser_freq.zh")} value={settings.deesser_freq_hz} min={2000} max={20000} step={100} onCommit={v => patch({ deesser_freq_hz: v })} unit="Hz" />
               <div className="mt-2 rounded-md border p-4" style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-secondary)" }}>
                 <div className="flex items-center justify-between mb-1">
                   <div>
-                    <div className="text-sm font-medium" style={{ color: "var(--fg-primary)" }}>内网 API Key 保护（可选）</div>
-                    <div className="font-mono text-[10px] uppercase tracking-widest" style={{ color: "var(--fg-muted)" }}>留空 = 单机零登录免校验 · 设置后所有 HTTP/WS 请求必须带 X-API-KEY Header 或 query</div>
+                    <div className="text-sm font-medium" style={{ color: "var(--fg-primary)" }}>{t("settings:group.engine.api_key_title")}</div>
+                    <div className="font-mono text-[10px] uppercase tracking-widest" style={{ color: "var(--fg-muted)" }}>{t("settings:group.engine.api_key_desc")}</div>
                   </div>
                 </div>
                 <div className="mt-2 flex items-center gap-2">
                   <input value={apiKey} onChange={e => setApiKey(e.target.value)}
-                    placeholder="输入一串随机密钥（建议 > 24 字符）"
+                    placeholder={t("settings:group.engine.api_key_placeholder")}
                     className="flex-1 rounded-md border px-3 py-2 bg-[var(--bg-primary)] outline-none text-sm"
                     style={{ borderColor: "var(--border-primary)", color: "var(--fg-primary)" }} />
-                  <button className="btn-ghost" onClick={() => patch({ api_key_protect: apiKey }).then(() => toast.success({ title: "已保存内网 API Key" }))}>保存到服务端</button>
+                  <button className="btn-ghost" onClick={() => patch({ api_key_protect: apiKey }).then(() => toast.success({ title: t("common:toast.success.api_key_saved") }))}>{t("common:btn.save_api_key")}</button>
                 </div>
               </div>
             </Group>
           )}
 
           {tab === "ui" && (
-            <Group title_en="APPEARANCE" title_zh="外观 & 主题">
-              <SelectRow label_en="UI THEME" label_zh="主题" value={theme} options={["sony-industrial", "dark", "light"]} onChange={v => setTheme(v as any)} />
+            <Group title_en={t("settings:group.ui.en")} title_zh={t("settings:group.ui.zh")}>
+              <SelectRow label_en={t("settings:group.ui.theme.en")} label_zh={t("settings:group.ui.theme.zh")} value={theme} options={["sony-industrial", "dark", "light"]} onChange={v => setTheme(v as any)} optionNamespace="settings:options.ui_theme" />
               <div>
-                <div className="label-mono">ACCENT · 品牌强调色</div>
-                <div className="text-sm mt-0.5 mb-2" style={{ color: "var(--fg-secondary)" }}>与 Melosian 品牌联动默认选用琥珀金。</div>
+                <div className="label-mono">{t("settings:group.ui.accent.en")}</div>
+                <div className="text-sm mt-0.5 mb-2" style={{ color: "var(--fg-secondary)" }}>{t("settings:group.ui.accent.desc")}</div>
                 <div className="flex items-center gap-2 flex-wrap">
                   {([["amber", "#f59e0b"], ["cobalt", "#3b82f6"], ["emerald", "#10b981"], ["rose", "#f43f5e"]] as const).map(([k, c]) => (
                     <button key={k} onClick={() => setAccent(k as any)}
@@ -113,28 +123,28 @@ export function SettingsPage(): React.ReactElement {
                   ))}
                 </div>
               </div>
-              <SliderWithNumber label_en="UI SCALE" label_zh="界面缩放倍率" value={scale} min={0.8} max={1.5} step={0.05} onCommit={v => setScale(v)} unit="x" />
-              <SelectRow label_en="LANGUAGE" label_zh="界面语言" value={settings.language} options={["zh", "en", "ja"]} onChange={v => patch({ language: v as any })} />
-              <SelectRow label_en="DEFAULT MASTERING PRESET" label_zh="默认母带预设" value={settings.default_mastering_preset} options={[...MASTERING_PRESET_LIST]} onChange={v => patch({ default_mastering_preset: v })} />
-              <SelectRow label_en="DEFAULT AEROTONE PRESET" label_zh="默认 AeroTone 预设" value={settings.default_aerotone_preset} options={["default_clarity", "warm_retro", "modern_mid", "bass_focus", "vocal_lucidity", "broadcast_smart"]} onChange={v => patch({ default_aerotone_preset: v })} />
+              <SliderWithNumber label_en={t("settings:group.ui.scale.en")} label_zh={t("settings:group.ui.scale.zh")} value={scale} min={0.8} max={1.5} step={0.05} onCommit={v => setScale(v)} unit="x" />
+              <SelectRow label_en={t("settings:group.ui.language.en")} label_zh={t("settings:group.ui.language.zh")} value={settings.language} options={["zh", "en", "ja"]} onChange={v => patch({ language: v as any })} optionNamespace="settings:options.language" />
+              <SelectRow label_en={t("settings:group.ui.preset_mastering.en")} label_zh={t("settings:group.ui.preset_mastering.zh")} value={settings.default_mastering_preset} options={[...MASTERING_PRESET_LIST]} onChange={v => patch({ default_mastering_preset: v })} />
+              <SelectRow label_en={t("settings:group.ui.preset_aerotone.en")} label_zh={t("settings:group.ui.preset_aerotone.zh")} value={settings.default_aerotone_preset} options={["default_clarity", "warm_retro", "modern_mid", "bass_focus", "vocal_lucidity", "broadcast_smart"]} onChange={v => patch({ default_aerotone_preset: v })} />
             </Group>
           )}
 
           {tab === "notify" && (
-            <Group title_en="NOTIFICATIONS" title_zh="通知">
-              <SwitchRow label_en="NOTIFY ON TASK" label_zh="任务完成时提示" desc="浏览器系统级 Notification" value={settings.notify_on_task} onToggle={v => patch({ notify_on_task: v })} />
-              <SwitchRow label_en="NOTIFY ON ERROR" label_zh="任务失败时提示" desc="优先系统弹窗 + 声音" value={settings.notify_on_error} onToggle={v => patch({ notify_on_error: v })} />
-              <SwitchRow label_en="NOTIFY SOUND" label_zh="提示音效" desc="完成/失败时播放系统提示音" value={settings.notify_sound} onToggle={v => patch({ notify_sound: v })} />
-              <SwitchRow label_en="PREVIEW SOUND" label_zh="播放预览试听" desc="导出完成点击即播放" value={settings.enable_preview_sound} onToggle={v => patch({ enable_preview_sound: v })} />
-              <SwitchRow label_en="VISUAL GLOW" label_zh="呼吸光晕动效" desc="主按钮 / 激活状态启用辉光" value={settings.enable_visual_glow} onToggle={v => patch({ enable_visual_glow: v })} />
+            <Group title_en={t("settings:group.notify.en")} title_zh={t("settings:group.notify.zh")}>
+              <SwitchRow label_en={t("settings:group.notify.notify_task.en")} label_zh={t("settings:group.notify.notify_task.zh")} desc={t("settings:group.notify.notify_task.desc")} value={settings.notify_on_task} onToggle={v => patch({ notify_on_task: v })} />
+              <SwitchRow label_en={t("settings:group.notify.notify_error.en")} label_zh={t("settings:group.notify.notify_error.zh")} desc={t("settings:group.notify.notify_error.desc")} value={settings.notify_on_error} onToggle={v => patch({ notify_on_error: v })} />
+              <SwitchRow label_en={t("settings:group.notify.notify_sound.en")} label_zh={t("settings:group.notify.notify_sound.zh")} desc={t("settings:group.notify.notify_sound.desc")} value={settings.notify_sound} onToggle={v => patch({ notify_sound: v })} />
+              <SwitchRow label_en={t("settings:group.notify.preview_sound.en")} label_zh={t("settings:group.notify.preview_sound.zh")} desc={t("settings:group.notify.preview_sound.desc")} value={settings.enable_preview_sound} onToggle={v => patch({ enable_preview_sound: v })} />
+              <SwitchRow label_en={t("settings:group.notify.visual_glow.en")} label_zh={t("settings:group.notify.visual_glow.zh")} desc={t("settings:group.notify.visual_glow.desc")} value={settings.enable_visual_glow} onToggle={v => patch({ enable_visual_glow: v })} />
             </Group>
           )}
 
           {tab === "data" && (
-            <Group title_en="DATA" title_zh="数据维护">
-              <SliderWithNumber label_en="DATA RETENTION" label_zh="任务历史保留天数" value={settings.data_retention_days} min={-1} max={3650} step={1} onCommit={v => patch({ data_retention_days: v })} unit="天" />
+            <Group title_en={t("settings:group.data.en")} title_zh={t("settings:group.data.zh")}>
+              <SliderWithNumber label_en={t("settings:group.data.retention.en")} label_zh={t("settings:group.data.retention.zh")} value={settings.data_retention_days} min={-1} max={3650} step={1} onCommit={v => patch({ data_retention_days: v })} unit={t("settings:group.data.retention.unit")} />
               <div className="panel p-4" style={{ backgroundColor: "var(--bg-primary)" }}>
-                <div className="label-mono">READONLY · 运行时只读项</div>
+                <div className="label-mono">{t("common:label_en.readonly")}</div>
                 <div className="mt-3 space-y-2 text-xs font-mono" style={{ color: "var(--fg-secondary)" }}>
                   <Row k="DB PATH" v={settings.db_path} />
                   <Row k="APP VERSION" v={settings.app_version} />
@@ -145,53 +155,53 @@ export function SettingsPage(): React.ReactElement {
               </div>
               <div className="flex items-center justify-between panel p-4" style={{ backgroundColor: "var(--bg-primary)" }}>
                 <div>
-                  <div className="text-sm font-medium" style={{ color: "var(--fg-primary)" }}>重置全部设置为出厂</div>
-                  <div className="font-mono text-[10px] uppercase tracking-widest" style={{ color: "var(--fg-muted)" }}>会从 setting_kv 表删除所有条目并重新 Seed</div>
+                  <div className="text-sm font-medium" style={{ color: "var(--fg-primary)" }}>{t("settings:group.data.reset_title")}</div>
+                  <div className="font-mono text-[10px] uppercase tracking-widest" style={{ color: "var(--fg-muted)" }}>{t("settings:group.data.reset_desc")}</div>
                 </div>
-                <button className="btn-ghost" onClick={() => reset().then(() => toast.success({ title: "已重置为出厂设置" }))}>重置</button>
+                <button className="btn-ghost" onClick={() => reset().then(() => toast.success({ title: t("common:toast.success.settings_reset") }))}>{t("common:btn.reset")}</button>
               </div>
             </Group>
           )}
 
           {tab === "about" && (
-            <Group title_en="ABOUT AIRTONES STUDIO" title_zh="关于工作站">
+            <Group title_en={t("settings:group.about.en")} title_zh={t("settings:group.about.zh")}>
               <div className="panel p-5" style={{ backgroundColor: "var(--bg-primary)" }}>
                 <div className="text-sm leading-relaxed space-y-3" style={{ color: "var(--fg-secondary)" }}>
-                  <p>版本：<b style={{color: "var(--fg-primary)"}}>v{settings.app_version || "0.1.0"}</b>（<span className="chip chip-accent">单机零登录版</span>）</p>
-                  <p>一款面向创作者的单机音频工作站，集母带处理、音色增强、分轨于一体。</p>
-                  <p>品牌强调色：Amber #f59e0b · <span className="chip chip-accent">Melosian Sony Industrial 风格联动</span></p>
-                  <p>支持 Windows / macOS / Linux 三大平台，本地安装运行，无需联网。</p>
+                  <p>{versionPrefix}<b style={{color: "var(--fg-primary)"}}>v{appVersion}</b>（<span className="chip chip-accent">{t("settings:group.about.standalone_chip")}</span>）</p>
+                  <p>{t("settings:group.about.desc_1")}</p>
+                  <p>{desc2Prefix}<span className="chip chip-accent">{desc2Chip}</span></p>
+                  <p>{t("settings:group.about.desc_3")}</p>
                   <div className="pt-3 border-t" style={{ borderColor: "var(--border-primary)" }}>
-                    <div className="label-mono mb-2">COPYRIGHT · 软件说明与版权</div>
-                    <p>AeroTone 是 <b style={{ color: "var(--fg-primary)" }}>Melosian Creation</b> 系统的一部分。</p>
-                    <p>Melosian Creation 是一套完善音乐内容生态价值变现系统，包括但不限于音乐创作、音乐优化、版权注册、音乐发行（全球 DSP）、音乐分销、YouTube 音乐资产管理、YouTube 白名单、全球收益统计等等。</p>
-                    <p>Melosian Creation 是 <b style={{ color: "var(--fg-primary)" }}>IMERL NETWORK LIMITED</b> 的音乐生态产品。</p>
+                    <div className="label-mono mb-2">{t("common:label_en.copyright")}</div>
+                    <p dangerouslySetInnerHTML={{ __html: t("settings:group.about.copyright.line1").replace(/<b>/g, '<b style="color: var(--fg-primary)">') }} />
+                    <p>{t("settings:group.about.copyright.line2")}</p>
+                    <p dangerouslySetInnerHTML={{ __html: t("settings:group.about.copyright.line3").replace(/<b>/g, '<b style="color: var(--fg-primary)">') }} />
                   </div>
                   <div className="pt-3 border-t space-y-4" style={{ borderColor: "var(--border-primary)" }}>
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div>
-                        <div className="label-mono">EULA · 用户协议版本</div>
+                        <div className="label-mono">{t("settings:group.about.eula.title")}</div>
                         <div className="mt-1 text-sm" style={{ color: "var(--fg-primary)" }}>
                           {accepted ? (
-                            <span>已接受 v{acceptance?.version ?? version} · {acceptance?.acceptedAt ? new Date(acceptance.acceptedAt).toLocaleString() : "-"}</span>
+                            <span>{t("settings:group.about.eula.accepted", { version: acceptance?.version ?? version, date: acceptance?.acceptedAt ? new Date(acceptance.acceptedAt).toLocaleString() : "-" })}</span>
                           ) : (
-                            <span style={{ color: "var(--accent)" }}>尚未接受协议 · 请先接受协议后使用</span>
+                            <span style={{ color: "var(--accent)" }}>{t("settings:group.about.eula.not_accepted")}</span>
                           )}
                         </div>
                       </div>
                       <div className="flex gap-2">
                         <button className="btn-ghost" onClick={() => setShowEula(true)}>
-                          重新查看协议
+                          {t("common:btn.view_eula")}
                         </button>
                         <button
                           className="btn-ghost"
                           onClick={() => {
-                            if (!confirm("撤销协议同意后，工作站将立即重启并再次要求您确认协议。继续？")) return;
+                            if (!confirm(t("settings:group.about.eula.confirm_revoke"))) return;
                             resetEula();
                             setTimeout(() => revoke(true), 150);
                           }}
                         >
-                          撤销同意并重启
+                          {t("common:btn.revoke_eula")}
                         </button>
                       </div>
                     </div>
@@ -237,7 +247,7 @@ export function SettingsPage(): React.ReactElement {
                         </div>
                         <div className="min-w-0 flex-1 space-y-3">
                           <div>
-                            <div className="label-mono" style={{ color: "var(--fg-muted)" }}>LICENSE · 授权状态（机器码绑定 · 永久免费版）</div>
+                            <div className="label-mono" style={{ color: "var(--fg-muted)" }}>{t("settings:group.about.license.title")}</div>
                             <div className="mt-1 flex flex-wrap items-center gap-2">
                               <span
                                 className="chip"
@@ -261,39 +271,39 @@ export function SettingsPage(): React.ReactElement {
                                 {!license ? "LOADING" : LICENSE_STATUS_LABEL_EN[license.status]}
                               </span>
                               <span className="text-sm font-medium" style={{ color: "var(--fg-primary)" }}>
-                                {!license ? "正在读取授权状态…" : LICENSE_STATUS_LABEL_ZH[license.status]}
+                                {!license ? t("common:status.loading_license") : LICENSE_STATUS_LABEL_ZH[license.status]}
                               </span>
                               {license?.status === "trial" ? (
-                                <span className="chip chip-accent">免费试用剩 {license.trial_days_left}/{WEB_LICENSE_TRIAL_DAYS} 天</span>
+                                <span className="chip chip-accent">{t("settings:group.about.license.trial_hint", { current: license.trial_days_left, total: WEB_LICENSE_TRIAL_DAYS })}</span>
                               ) : null}
                               {license?.status === "activated" && license.license_key_tail ? (
-                                <span className="chip" style={{ borderColor: "rgba(34,197,94,0.55)", color: "#16a34a" }}>尾号 {license.license_key_tail}</span>
+                                <span className="chip" style={{ borderColor: "rgba(34,197,94,0.55)", color: "#16a34a" }}>{t("settings:group.about.license.tail_hint", { tail: license.license_key_tail })}</span>
                               ) : null}
                               {license?.activated_at ? (
-                                <span className="chip">激活于 {new Date(license.activated_at * 1000).toLocaleString()}</span>
+                                <span className="chip">{t("settings:group.about.license.activated_hint", { date: new Date(license.activated_at * 1000).toLocaleString() })}</span>
                               ) : null}
                             </div>
                             {(license?.status === "expired" || license?.status === "invalid") ? (
                               <div className="mt-2 text-sm" style={{ color: "#ef4444" }}>
                                 {license.status === "expired"
-                                  ? `免费试用已到期。请立即使用下方【立即激活】按钮进入激活页，向官方微信社群凭机器码申请永久免费激活码。`
-                                  : `本机授权无效：${license.error ?? "UNKNOWN"}。请重新核对机器码与激活码，或联系官方社群免费补发。`}
+                                  ? t("settings:group.about.license.expired_hint")
+                                  : t("settings:group.about.license.invalid_hint", { error: license.error ?? "UNKNOWN" })}
                               </div>
                             ) : null}
                           </div>
 
                           <div>
                             <div className="flex items-center justify-between">
-                              <div className="label-mono" style={{ color: "var(--fg-muted)" }}>MACHINE ID · 本机机器码（用于申请激活码）</div>
+                              <div className="label-mono" style={{ color: "var(--fg-muted)" }}>{t("settings:group.about.license.machine_id_title")}</div>
                               <div className="flex items-center gap-2">
                                 {isPlaceholderMachineId(license?.machine_id_display) ? (
                                   <button
                                     type="button"
                                     className="btn-ghost inline-flex items-center gap-1 !py-1 !px-2 text-[11px]"
                                     style={{ borderColor: "var(--border-accent)", color: "var(--accent)" }}
-                                    onClick={() => { void refreshLicense().then(r => { toast.info({ title: r && !isPlaceholderMachineId(r.machine_id_display) ? "机器码已刷新" : "刷新失败，请稍后重试" }); }); }}
+                                    onClick={() => { void refreshLicense().then(r => { toast.info({ title: r && !isPlaceholderMachineId(r.machine_id_display) ? t("common:toast.success.machine_id_refreshed") : t("common:toast.error.refresh_failed_retry") }); }); }}
                                   >
-                                    <RefreshCw size={12} /> 刷新获取真实机器码
+                                    <RefreshCw size={12} /> {t("common:btn.refresh_machine_id")}
                                   </button>
                                 ) : (
                                   <button
@@ -303,23 +313,22 @@ export function SettingsPage(): React.ReactElement {
                                       if (!license) return;
                                       try {
                                         await navigator.clipboard.writeText(license.machine_id_display);
-                                        toast.success({ title: "机器码已复制", description: license.machine_id_display });
+                                        toast.success({ title: t("common:toast.success.copied"), description: license.machine_id_display });
                                       } catch {
-                                        toast.warn({ title: "复制失败", description: "请手动选中机器码文本后按 ⌘C / Ctrl+C 复制。" });
+                                        toast.warn({ title: t("common:toast.error.copy_failed"), description: t("common:toast.warn.copy_fallback") });
                                       }
                                     }}
                                   >
-                                    <Copy size={12} /> 复制机器码
+                                    <Copy size={12} /> {t("common:btn.copy")}
                                   </button>
                                 )}
                               </div>
                             </div>
                             {isPlaceholderMachineId(license?.machine_id_display) ? (
                               <div className="mt-1 rounded-md border px-3 py-3 text-sm" style={{ borderColor: "rgba(245,158,11,0.5)", backgroundColor: "var(--accent-weak)", color: "var(--accent)" }}>
-                                <div className="font-mono text-[10px] uppercase tracking-[0.2em] mb-1">MACHINE ID NOT LOADED</div>
+                                <div className="font-mono text-[10px] uppercase tracking-[0.2em] mb-1">{t("settings:group.about.license.machine_id_not_loaded_title")}</div>
                                 <div className="text-xs leading-relaxed">
-                                  本机真实机器码还没成功从服务端加载（常见原因：授权接口 404/服务未启动）。
-                                  请先点击右上角【刷新获取真实机器码】，或重启工作站。不要用当前显示的占位机器码申请激活码，否则激活会绑定失败。
+                                  {t("settings:group.about.license.machine_id_not_loaded_desc")}
                                 </div>
                               </div>
                             ) : (
@@ -331,32 +340,32 @@ export function SettingsPage(): React.ReactElement {
 
                           <div className="flex flex-wrap gap-2 pt-1">
                             <button type="button" className="btn btn-primary inline-flex items-center gap-2" onClick={() => nav(ACTIVATION_ROUTE)}>
-                              <KeyRound size={14} /> 立即激活 / 查看激活页
+                              <KeyRound size={14} /> {t("settings:group.about.license.btn_activate")}
                             </button>
                             <button
                               type="button"
                               className="btn btn-ghost inline-flex items-center gap-2"
                               onClick={() => {
                                 if (!license?.license_key_tail) {
-                                  toast.info({ title: "当前未激活", description: "无需解绑授权。" });
+                                  toast.info({ title: t("common:toast.info.not_activated"), description: t("common:desc.not_activated_desc") });
                                   return;
                                 }
-                                if (!confirm("确认解绑本机授权？解绑后立即回到免费试用状态，可随时凭机器码重新申请激活码。")) return;
+                                if (!confirm(t("settings:group.about.license.confirm_revoke"))) return;
                                 void revokeLicense().then(() => {
-                                  toast.success({ title: "已解绑本机授权", description: "工作站已回到免费试用状态。" });
+                                  toast.success({ title: t("common:toast.success.license_revoked"), description: t("common:desc.license_revoked_desc") });
                                 });
                               }}
                             >
-                              解绑本机授权
+                              {t("common:btn.revoke_license")}
                             </button>
                             <button
                               type="button"
                               className="btn btn-ghost inline-flex items-center gap-2 ml-auto"
                               onClick={() => {
-                                void refreshLicense().then(() => toast.info({ title: "授权状态已刷新" }));
+                                void refreshLicense().then(() => toast.info({ title: t("common:toast.success.license_refreshed") }));
                               }}
                             >
-                              刷新授权信息
+                              {t("common:btn.refresh_license")}
                             </button>
                           </div>
                         </div>
@@ -364,13 +373,13 @@ export function SettingsPage(): React.ReactElement {
                     </div>
 
                     <div className="rounded-md border p-4" style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-secondary)" }}>
-                      <div className="label-mono mb-2">LICENSE · 使用许可</div>
+                      <div className="label-mono mb-2">{t("common:label_en.license")}</div>
                       <p className="text-xs leading-relaxed">
-                        本软件由 IMERL NETWORK LIMITED 分发，Melosian Creation 版权所有。仅授予单机本地非独占、不可转让的个人与商用使用权；禁止再分发、SaaS 化、反向工程或用于任何在线平台服务。完整条款请点击上方「重新查看协议」。
+                        {t("settings:group.about.license.usage_desc")}
                       </p>
                     </div>
                   </div>
-                  <p className="pt-2 border-t" style={{ borderColor: "var(--border-primary)" }}>出厂默认设置：</p>
+                  <p className="pt-2 border-t" style={{ borderColor: "var(--border-primary)" }}>{t("settings:group.about.license.factory_defaults")}</p>
                   <pre className="font-mono text-[11px] rounded-md border p-3 overflow-x-auto" style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-secondary)" }}>
 {JSON.stringify(FACTORY_SETTINGS, null, 2)}
                   </pre>
@@ -416,7 +425,8 @@ function TextRow({ label_en, label_zh, value, onChange }: { label_en: string; la
   );
 }
 
-function SelectRow({ label_en, label_zh, value, options, onChange, hint }: { label_en: string; label_zh: string; value: string; options: string[]; onChange: (v: string) => void; hint?: string }) {
+function SelectRow({ label_en, label_zh, value, options, onChange, hint, optionNamespace }: { label_en: string; label_zh: string; value: string; options: string[]; onChange: (v: string) => void; hint?: string; optionNamespace?: string }) {
+  const { t } = useTranslation(["settings", "common"]);
   return (
     <div className="grid grid-cols-1 md:grid-cols-3 gap-3 items-center">
       <div>
@@ -427,7 +437,15 @@ function SelectRow({ label_en, label_zh, value, options, onChange, hint }: { lab
       <select value={value} onChange={e => onChange(e.target.value)}
         className="md:col-span-2 rounded-md border px-3 py-2 bg-[var(--bg-primary)] outline-none text-sm"
         style={{ borderColor: "var(--border-primary)", color: "var(--fg-primary)" }}>
-        {options.map(o => <option key={o} value={o}>{o.toUpperCase()}</option>)}
+        {options.map(o => {
+          if (optionNamespace) {
+            const translated = t(`${optionNamespace}.${o}` as any);
+            if (translated !== `${optionNamespace}.${o}`) {
+              return <option key={o} value={o}>{translated as any}</option>;
+            }
+          }
+          return <option key={o} value={o}>{o.toUpperCase()}</option>;
+        })}
       </select>
     </div>
   );

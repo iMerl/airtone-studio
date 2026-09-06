@@ -1,15 +1,8 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Zap, AlertTriangle, CheckCircle2, X } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { useEula } from "@/hooks/useEula";
-import {
-  EULA_VERSION,
-  EULA_SUBTITLE,
-  EULA_PUBLISHER_LINES,
-  EULA_SECTIONS,
-  EULA_CHECKBOX_LABEL,
-  EULA_REQUIRED_READ_NOTICE,
-} from "@/constants/eula";
-import type { EulaSection } from "@/constants/eula";
+import { EULA_VERSION } from "@/constants/eula";
 
 interface Props {
   forceOpen?: boolean;
@@ -24,8 +17,25 @@ export function EulaModal({
   allowDismiss = false,
   onDismiss,
 }: Props): React.ReactElement | null {
+  const { t } = useTranslation(["eula", "common"]);
   const { accept, accepted, reset } = useEula();
   const scrollerRef = useRef<HTMLDivElement>(null);
+
+  const eulaSections = useMemo(() => {
+    const ids = ["s1", "s2", "s3", "s4", "s5", "s6", "s7", "s8"] as const;
+    return ids.map((id) => ({
+      id,
+      title_en: t(`eula:${id}.title_en`),
+      title_zh: t(`eula:${id}.title_zh`),
+      body: t(`eula:${id}.body`),
+      warning: id === "s5",
+    }));
+  }, [t]);
+
+  const publisherLines = useMemo(() => {
+    const lines = t("eula:publisher_lines", { returnObjects: true } as any);
+    return Array.isArray(lines) ? (lines as string[]) : [];
+  }, [t]);
 
   const [scrolledToBottom, setScrolledToBottom] = useState(false);
   const [agreed, setAgreed] = useState(false);
@@ -95,7 +105,7 @@ export function EulaModal({
           </div>
           <div className="min-w-0 flex-1">
             <div className="label-mono" style={{ color: "var(--fg-muted)" }}>
-              {EULA_SUBTITLE}
+              {t("eula:subtitle")}
             </div>
             <h2 id="eula-title" className="mt-1 text-xl font-light tracking-tight">
               AirTone Studio
@@ -104,8 +114,8 @@ export function EulaModal({
               </span>
             </h2>
             <div className="mt-2 space-y-0.5 text-xs leading-relaxed" style={{ color: "var(--fg-secondary)" }}>
-              {EULA_PUBLISHER_LINES.map((l: string) => (
-                <div key={l}>{l}</div>
+              {publisherLines.map((l: string, i: number) => (
+                <div key={i}>{l}</div>
               ))}
             </div>
           </div>
@@ -131,7 +141,7 @@ export function EulaModal({
           }}
         >
           <div className="space-y-4 px-6 py-6">
-            {EULA_SECTIONS.map((s: EulaSection) => (
+            {eulaSections.map((s) => (
               <section
                 key={s.id}
                 className={["rounded-md border p-5", s.warning ? "" : ""].join(" ")}
@@ -164,7 +174,10 @@ export function EulaModal({
           {!canAccept && (
             <div className="mb-3 flex items-start gap-2 text-xs" style={{ color: "var(--accent)" }}>
               <AlertTriangle size={14} className="mt-0.5 shrink-0" />
-              <div>{EULA_REQUIRED_READ_NOTICE.zh}</div>
+              <div className="space-y-0.5">
+                <div>{t("eula:required_read.zh")}</div>
+                <div className="font-mono uppercase tracking-wider opacity-80">{t("eula:required_read.en")}</div>
+              </div>
             </div>
           )}
           <label className="flex items-start gap-3 rounded-md border p-4 cursor-pointer transition-colors"
@@ -182,10 +195,10 @@ export function EulaModal({
             />
             <div className="min-w-0 flex-1">
               <div className="text-sm font-medium" style={{ color: "var(--fg-primary)" }}>
-                {EULA_CHECKBOX_LABEL.zh}
+                {t("eula:checkbox.zh")}
               </div>
               <div className="mt-0.5 font-mono text-[10px] uppercase tracking-widest" style={{ color: "var(--fg-muted)" }}>
-                {EULA_CHECKBOX_LABEL.en}
+                {t("eula:checkbox.en")}
               </div>
             </div>
             {agreed && <CheckCircle2 size={18} style={{ color: "var(--accent)" }} className="mt-0.5 shrink-0" />}
@@ -194,11 +207,11 @@ export function EulaModal({
           <div className="mt-5 flex flex-col-reverse gap-3 md:flex-row md:justify-end">
             {allowDismiss ? (
               <button onClick={onRefuse} className="btn-ghost">
-                暂不接受
+                {t("common:btn.revoke_eula")}
               </button>
             ) : (
               <button disabled={true} className="btn-ghost opacity-40 cursor-not-allowed" onClick={onRefuse}>
-                暂不接受（不可关闭）
+                {t("common:btn.revoke_eula")}
               </button>
             )}
             <button
@@ -206,7 +219,7 @@ export function EulaModal({
               onClick={onAccept}
               className={["btn-primary", !canAccept ? "opacity-60 cursor-not-allowed" : ""].join(" ")}
             >
-              接受并进入 AirTone Studio →
+              {t("eula:checkbox.zh")}
             </button>
           </div>
         </div>

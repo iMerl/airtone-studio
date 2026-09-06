@@ -1,0 +1,65 @@
+{
+  "isrc": {
+    "title_en": "APPLY ISRC · ISRC 申请",
+    "title_zh": "申请 ISRC 国际标准录音代码",
+    "subtitle": "ISRC 是每首录音作品的全球唯一 12 位标识符，用于流媒体版税统计、YouTube 资产认领。Melosian 作为登记机构可为您批量申请。",
+    "step1_title": "填写作品信息",
+    "step2_title": "提交登记",
+    "step3_title": "24 小时内下发",
+    "field_title": "作品标题",
+    "field_artist": "演唱者/艺人",
+    "field_album": "所属专辑（可选）",
+    "field_iswc": "ISWC 词曲代码（可选）",
+    "field_language": "歌词语言",
+    "field_version": "版本类型",
+    "version_original": "Original · 原版",
+    "version_instrumental": "Instrumental · 纯音乐",
+    "version_acoustic": "Acoustic · 不插电",
+    "version_remix": "Remix · 混音版",
+    "version_live": "Live · 现场版",
+    "btn_submit": "提交 ISRC 申请",
+    "success_hint": "提交成功！运营同事会在 24 小时内通过邮箱下发 ISRC 编码。"
+  },
+  "release": {
+    "title_en": "GLOBAL RELEASE · 全球发行",
+    "title_zh": "全球 DSP 发行",
+    "subtitle": "一键上传至 Spotify / Apple Music / TikTok / QQ 音乐 / 网易云音乐 等 30+ 全球平台，支持 UGC 白名单与 Content ID 资产认领。",
+    "section_metadata": {
+      "en": "RELEASE METADATA",
+      "zh": "发行元数据"
+    },
+    "section_platforms": {
+      "en": "TARGET PLATFORMS",
+      "zh": "目标平台"
+    },
+    "section_assets": {
+      "en": "UPLOAD ASSETS",
+      "zh": "上传发行资产"
+    },
+    "field_release_title": "发行标题",
+    "field_release_type": "发行类型",
+    "type_single": "Single · 单曲",
+    "type_ep": "EP · 迷你专辑",
+    "type_album": "Album · 专辑",
+    "field_release_date": "计划发行日期",
+    "field_upc": "UPC/EAN 条形码（可选）",
+    "field_genre": "流派",
+    "field_label": "发行厂牌（可选）",
+    "platform_spotify": "Spotify",
+    "platform_apple": "Apple Music",
+    "platform_tiktok": "TikTok / 抖音",
+    "platform_qq": "QQ 音乐",
+    "platform_netease": "网易云音乐",
+    "platform_youtube": "YouTube Music",
+    "platform_amazon": "Amazon Music",
+    "platform_deezer": "Deezer",
+    "platform_tidal": "TIDAL",
+    "platform_pandora": "Pandora",
+    "asset_cover": "封面（3000x3000，JPG/PNG）",
+    "asset_audio": "母带音频（WAV/FLAC）",
+    "asset_lyrics": "歌词文件（LRC/TXT，可选）",
+    "asset_credits": "参与人员名单（可选）",
+    "btn_submit": "提交发行",
+    "tip_whitelist": "勾选后将自动为您的作品申请各平台 UGC 白名单，防止被误判侵权下架。"
+  }
+}

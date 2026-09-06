@@ -1,0 +1,15 @@
+{
+  "title": {
+    "en": "AEROTONE · 6 DSP CHAIN",
+    "zh": "物理音色增强 · CREATE"
+  },
+  "subtitle": "上传干声/乐器 → 选择风格 + IR 脉冲响应 → 6 级 DSP 链处理，结果保留物理模拟去痕元数据擦除",
+  "section_params": {
+    "en": "6 DSP CHAIN PARAMETERS",
+    "zh": "6 级 DSP 链参数细调"
+  },
+  "btn": {
+    "start": "开始 AeroTone 处理"
+  },
+  "chain_step": "STEP"
+}

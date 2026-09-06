@@ -1,0 +1,138 @@
+{
+  "app_name": "AirTone Studio",
+  "app_version_label": "单机版",
+  "local_creator": "本地创作者",
+  "standalone_mode": "单机模式",
+  "btn": {
+    "start_mastering": "开始母带处理",
+    "start_aerotone": "开始 AeroTone 处理",
+    "start_processing": "开始处理",
+    "save_template": "存为我的模板",
+    "copy": "复制",
+    "copy_machine_id": "一键复制机器码",
+    "copy_machine_id_loading": "真实机器码加载后即可复制",
+    "refresh": "刷新",
+    "refresh_status": "刷新状态",
+    "refresh_license": "刷新授权信息",
+    "refresh_machine_id": "刷新获取真实机器码",
+    "activate": "立即激活",
+    "activate_busy": "正在校验激活码…",
+    "activated_back": "已激活 · 返回总览",
+    "goto_activation": "前往激活",
+    "goto_dashboard": "先不激活，继续试用 →",
+    "goto_distribution": "查看合作发行平台",
+    "goto_distribution_dsp": "查看我们的合作发行 DSP →",
+    "view_all": "查看全部",
+    "reset": "重置",
+    "save": "保存",
+    "save_api_key": "保存到服务端",
+    "reset_factory": "重置为出厂设置",
+    "revoke_eula": "撤销同意并重启",
+    "view_eula": "重新查看协议",
+    "revoke_license": "解绑本机授权",
+    "browse_files": "浏览文件",
+    "create_new": "创建新任务"
+  },
+  "status": {
+    "trial": "试用中",
+    "expired": "试用已到期",
+    "activated": "永久免费版",
+    "invalid": "授权无效",
+    "loading": "加载中...",
+    "loading_license": "正在读取授权状态…",
+    "completed": "已完成",
+    "processing": "处理中",
+    "pending": "等待中",
+    "queued": "已入队",
+    "failed": "失败",
+    "cancelled": "已取消",
+    "bound": "已绑定",
+    "not_activated": "未激活"
+  },
+  "status_en": {
+    "trial": "TRIAL",
+    "expired": "EXPIRED",
+    "activated": "PERPETUAL",
+    "invalid": "INVALID",
+    "loading": "LOADING"
+  },
+  "label_en": {
+    "loading": "LOADING",
+    "step": "STEP",
+    "tips": "TIPS",
+    "note": "NOTE",
+    "data": "Data",
+    "self_test": "Self-test",
+    "system_runtime": "System Runtime",
+    "readonly": "READONLY · 运行时只读项",
+    "copyright": "COPYRIGHT · 软件说明与版权",
+    "license": "LICENSE · 使用许可",
+    "about_airtone": "ABOUT AIRTONES STUDIO"
+  },
+  "chip": {
+    "recommended": "推荐",
+    "perpetual_free": "永久免费版",
+    "no_time_limit": "无时间限制",
+    "data_data": "Data",
+    "sony_industrial": "Sony Industrial",
+    "license_perpetual": "授权：永久免费",
+    "trial_days_left": "试用 {current}/{total}",
+    "license_need_activate": "授权需要激活"
+  },
+  "toast": {
+    "success": {
+      "upload_done": "上传完成",
+      "enqueued": "已入队处理",
+      "saved": "已保存",
+      "copied": "机器码已复制",
+      "activated": "激活成功 · 永久免费版",
+      "settings_reset": "已重置为出厂设置",
+      "api_key_saved": "已保存内网 API Key",
+      "machine_id_refreshed": "机器码已刷新",
+      "license_refreshed": "授权状态已刷新",
+      "license_revoked": "已解绑本机授权",
+      "template_saved": "模板保存",
+      "settings_saved": "设置已保存"
+    },
+    "error": {
+      "upload_failed": "上传失败",
+      "create_failed": "创建失败",
+      "activation_failed": "激活失败",
+      "copy_failed": "复制失败",
+      "refresh_failed": "刷新失败，请检查服务是否启动",
+      "refresh_failed_retry": "刷新失败，请稍后重试"
+    },
+    "info": {
+      "not_activated": "当前未激活",
+      "template_save_hint": "模板保存",
+      "machine_id_placeholder": "真实机器码还未加载"
+    },
+    "warn": {
+      "machine_id_not_ready": "真实机器码还未加载",
+      "machine_id_not_ready_desc": "请点击刷新按钮重试，或确认授权服务正常启动后再来申请激活码。",
+      "copy_fallback": "请手动选中机器码文本后按 ⌘C / Ctrl+C 复制。"
+    }
+  },
+  "desc": {
+    "copied_desc": "可直接粘贴至官方微信社群领取免费激活码。",
+    "activated_desc": "感谢加入 AirTone Studio 官方社群，祝您创作愉快 🎧",
+    "not_activated_desc": "无需解绑授权。",
+    "license_revoked_desc": "工作站已回到免费试用状态。",
+    "copyright_lines": {
+      "line1": "本地处理 · 作品数据全程在本机",
+      "line2": "单机零登录 · 可选内网 API Key 保护",
+      "line3": "Melosian Amber #f59e0b 风格联动"
+    }
+  },
+  "format": {
+    "uploaded": "已上传 ✓",
+    "days_left": "剩 {current}/{total} 天",
+    "trial_days": "免费试用 {current}/{total} 天",
+    "free_trial_days": "免费试用 {days}/{total} 天",
+    "key_length": "已输入字符（去重/去符号）：{current} / 132（ATSK + 128）",
+    "key_incomplete": "完整粘贴后即可激活",
+    "key_ready": "长度满足，可以点击【立即激活】",
+    "license_tail": "尾号 {tail}",
+    "activated_at": "激活于 {date}"
+  }
+}

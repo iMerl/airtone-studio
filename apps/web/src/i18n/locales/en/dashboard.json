@@ -1,0 +1,54 @@
+{
+  "page_title": {
+    "en": "DASHBOARD · Overview Hub",
+    "zh": "Dashboard"
+  },
+  "hero": {
+    "greeting": "Welcome back, creator — <span>make every track release-ready.</span>",
+    "desc_line1": "AirTone Studio gives you two workflows: <b>Smart Mastering</b> (7-platform loudness) and <b>Timbre Enhance</b> (Tape/Tube/Cab IR 6-DSP chain). Everything runs locally — no uploads, no network required.",
+    "desc_line2": "Free to use: 14-day full-feature trial by default. Join the official WeChat group, submit your Machine ID and get a perpetual key forever.",
+    "btn_mastering": "Start Smart Mastering",
+    "btn_aerotone": "AeroTone Timbre Enhance",
+    "chip_brand": "Sony Industrial · Amber",
+    "chip_melosian": "Melosian Brand",
+    "chip_standalone": "Standalone Zero-Login",
+    "selftest_pass": "PASS",
+    "selftest_skip": "SKIP",
+    "selftest_loading": "..."
+  },
+  "kpi": {
+    "total": {
+      "title_en": "TOTAL JOBS",
+      "title_zh": "Total Jobs Processed",
+      "trend": "+0 WoW"
+    },
+    "processing": {
+      "title_en": "PROCESSING",
+      "title_zh": "Currently Processing",
+      "trend": "Realtime queue"
+    },
+    "success_24h": {
+      "title_en": "24H SUCCESS",
+      "title_zh": "Completed (24h)",
+      "trend_ok": "No failures",
+      "trend_fail": "{count} failed"
+    }
+  },
+  "runtime": {
+    "title_en": "System Runtime",
+    "row_dsp_engine": "DSP Engine",
+    "row_concurrency": "Concurrency",
+    "row_concurrency_sub": "Adjust in Settings",
+    "row_preset": "Default Mastering Preset",
+    "row_ir": "IR Asset",
+    "row_ir_sub": "Tape/Studio/SM57/JCM800"
+  },
+  "recent": {
+    "title_en": "RECENT TASKS · Last 10",
+    "subtitle": "Click any row for details (progress · report · download)",
+    "view_all": "View All",
+    "empty_title": "NO JOBS YET",
+    "empty_desc": "No jobs yet. Create your first task from the top-right Smart Mastering button.",
+    "duration_label": "Duration"
+  }
+}

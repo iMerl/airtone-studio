@@ -1,0 +1,44 @@
+{
+  "page_title": {
+    "en": "ACTIVATION · Activate Workstation",
+    "zh": "Activate AirTone Studio · Perpetual Free"
+  },
+  "subtitle": "AirTone Studio standalone includes a 14-day free trial. Join the official WeChat group, provide your Machine ID, and the team will issue a perpetual activation key for lifelong use of all features.",
+  "step1": {
+    "en": "STEP 1 · MACHINE ID",
+    "zh": "Copy Your Machine ID",
+    "label_machine_id": "MACHINE ID · 24-char uppercase HEX",
+    "placeholder_loading": "Loading Machine ID… click Refresh on the right to retry",
+    "placeholder_reading": "Reading Machine ID…",
+    "security_title": "Machine ID Privacy",
+    "security_desc": "Your Machine ID is a one-way hash of hardware & OS info — it contains no personal data. It remains stable on the same hardware; a major hardware change or OS reinstall will require re-issuance."
+  },
+  "step2": {
+    "en": "STEP 2 · JOIN GROUP",
+    "zh": "Join the Official WeChat Group",
+    "group_name": "AirTone Studio · Official Creators Group",
+    "group_desc": "Post your Machine ID in the group. The team will issue a free perpetual activation key within business hours.",
+    "chip_perpetual": "Perpetual Free",
+    "chip_eula": "EULA Accepted",
+    "chip_bound": "Machine Bound",
+    "qr_placeholder": {
+      "title": "WECHAT QR PLACEHOLDER",
+      "line1": "WeChat QR placeholder",
+      "line2": "Contact Melosian Ops for the real QR image",
+      "line3": "Replace at: apps/web/public/assets/wechat-group-qr.png"
+    }
+  },
+  "step3": {
+    "en": "STEP 3 · ACTIVATE KEY",
+    "zh": "Paste your activation key (ATS prefix + 128 chars · supports full paste)",
+    "placeholder": "Paste the key issued by the team here (ATS... dashes are auto-stripped)\n\nExample:\nATSK-XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX...",
+    "activated_title": "This machine is activated. License: Perpetual Free. Key tail: ",
+    "error_signature_invalid": "Signature verification failed. Ensure the key is complete and exactly as issued.",
+    "error_machine_mismatch": "Key does not match this Machine ID. Submit the new Machine ID to the group and re-apply.",
+    "error_format": "Key format incorrect. Verify it is fully pasted and no segments are missing.",
+    "error_payload": "Key payload parse failed — version mismatch or content was tampered.",
+    "error_request": "Invalid request parameters.",
+    "error_unknown": "Activation failed ({reason}). Check your input or contact the official group.",
+    "tip_footer": "Tip: Activation keys are bound to this Machine ID only. After hardware change / reinstall you need a new key. You can re-enter this page or unbind the license from Preferences → About → License Info."
+  }
+}

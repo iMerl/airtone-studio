@@ -1,0 +1,44 @@
+{
+  "page_title": {
+    "en": "ACTIVATION · 激活工作站",
+    "zh": "激活 AirTone Studio · 永久免费版"
+  },
+  "subtitle": "AirTone Studio 单机版提供 14 天免费试用。加入官方微信社群，提供您的「机器码」后，由同事发放永久免费激活码，激活后即可长期使用全部功能。",
+  "step1": {
+    "en": "STEP 1 · MACHINE ID",
+    "zh": "复制您的机器码",
+    "label_machine_id": "MACHINE ID · 24 位大写 HEX",
+    "placeholder_loading": "真实机器码加载中…点击右侧刷新按钮重试",
+    "placeholder_reading": "正在读取机器码…",
+    "security_title": "机器码隐私说明",
+    "security_desc": "机器码由本机硬件与系统信息单向哈希后生成，不包含个人隐私数据。同一台机器稳定；更换主要硬件或系统重装后需要重新申请。"
+  },
+  "step2": {
+    "en": "STEP 2 · JOIN GROUP",
+    "zh": "加入官方微信社群",
+    "group_name": "AirTone Studio · 官方创作者社群",
+    "group_desc": "加群后，把【机器码】粘贴到群内即可。同事会在工作时间内发放永久免费激活码。",
+    "chip_perpetual": "永久免费",
+    "chip_eula": "EULA 已同意",
+    "chip_bound": "机器码绑定",
+    "qr_placeholder": {
+      "title": "WECHAT QR PLACEHOLDER",
+      "line1": "群二维码占位",
+      "line2": "请联系 Melosian 运营提供真实二维码图片",
+      "line3": "替换：apps/web/public/assets/wechat-group-qr.png"
+    }
+  },
+  "step3": {
+    "en": "STEP 3 · ACTIVATE KEY",
+    "zh": "输入激活码（ATS 前缀 + 128 字符 · 支持整体粘贴）",
+    "placeholder": "将同事发放的激活码粘贴到这里即可，ATS...  分段的连字符会自动忽略\n\n例如：\nATSK-XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX...",
+    "activated_title": "本机已激活，授权：永久免费版。激活码尾号：",
+    "error_signature_invalid": "激活码签名校验失败，请确认激活码完整且与同事发放的完全一致。",
+    "error_machine_mismatch": "激活码与本机机器码不匹配。请将机器码重新发至官方社群重新申请。",
+    "error_format": "激活码格式不正确。请检查是否粘贴完整、或是否遗漏分段。",
+    "error_payload": "激活码内容解析失败，版本不匹配或内容被篡改。",
+    "error_request": "请求参数非法。",
+    "error_unknown": "激活失败（{reason}）。请检查输入或联系官方社群。",
+    "tip_footer": "提示：激活码仅与本机机器码绑定，换机/换硬件/重装系统需要重新申请。您可随时在【偏好设置 → 关于 → 授权信息】处重新进入本页或解绑本机授权。"
+  }
+}

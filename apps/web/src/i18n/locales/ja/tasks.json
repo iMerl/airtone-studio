@@ -1,0 +1,63 @@
+{
+  "list": {
+    "title_en": "TASK LIST · 任务列表",
+    "title_zh": "任务列表",
+    "filter_all": "全部",
+    "filter_mastering": "智能母带",
+    "filter_aerotone": "AeroTone",
+    "filter_stem": "音乐分轨",
+    "filter_processing": "处理中",
+    "filter_completed": "已完成",
+    "filter_failed": "失败",
+    "empty": "暂无任务记录",
+    "col_title": "任务标题",
+    "col_module": "模块",
+    "col_status": "状态",
+    "col_created": "创建时间",
+    "col_duration": "音频时长",
+    "col_action": "操作",
+    "view_detail": "查看详情",
+    "download": "下载",
+    "batch_action": "批量操作"
+  },
+  "detail": {
+    "title_en": "TASK DETAIL · 任务详情",
+    "title_zh": "任务详情",
+    "section_basic": {
+      "en": "BASIC INFO",
+      "zh": "基础信息"
+    },
+    "section_progress": {
+      "en": "PROCESSING PROGRESS",
+      "zh": "处理进度"
+    },
+    "section_report": {
+      "en": "AUDIO REPORT",
+      "zh": "音频分析报告"
+    },
+    "section_outputs": {
+      "en": "OUTPUT FILES",
+      "zh": "导出文件"
+    },
+    "info_id": "任务 ID",
+    "info_title": "标题",
+    "info_module": "模块",
+    "info_created": "创建时间",
+    "info_duration": "原音频时长",
+    "info_preset": "使用预设",
+    "info_platform": "目标平台",
+    "progress_processing": "正在处理第 {step} 步，共 {total} 步",
+    "progress_queue": "已入队，等待处理资源…",
+    "progress_completed": "处理完成",
+    "progress_failed": "处理失败",
+    "error_reason": "失败原因",
+    "report_lufs_in": "输入 LUFS",
+    "report_lufs_out": "输出 LUFS",
+    "report_peak_in": "输入峰值",
+    "report_peak_out": "输出峰值",
+    "report_dynamic_range": "动态范围",
+    "download_all": "打包下载全部",
+    "retry": "重试此任务",
+    "new_task": "新建同参数任务"
+  }
+}

@@ -1,4 +1,5 @@
 import React from "react";
+import { useTranslation } from "react-i18next";
 import { Globe2, Rocket, Info, CheckCircle2 } from "lucide-react";
 
 interface DspGroup {
@@ -143,6 +144,7 @@ const FEATURES = [
 ];
 
 export function ReleasePage(): React.ReactElement {
+  const { t } = useTranslation(["distribution", "common"]);
   return (
     <div className="mx-auto max-w-5xl px-6 py-8 space-y-6">
       {/* HERO */}
@@ -150,15 +152,14 @@ export function ReleasePage(): React.ReactElement {
         <div className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(600px 280px at 90% -20%, var(--accent-weak), transparent 60%)" }} />
         <div className="relative">
           <div className="flex flex-wrap items-center gap-2 mb-3">
-            <span className="chip chip-accent">GLOBAL RELEASE</span>
+            <span className="chip chip-accent">{t("release.title_en")}</span>
             <span className="chip">单机版 · 宣传展示</span>
           </div>
           <h1 className="text-3xl font-light tracking-tight" style={{ color: "var(--fg-primary)" }}>
-            全球发行 <span style={{ color: "var(--accent)" }}>让作品触达每一位听众</span>
+            {t("release.title_zh")}
           </h1>
           <p className="mt-2 max-w-2xl text-base leading-relaxed" style={{ color: "var(--fg-secondary)" }}>
-            将已完成母带的作品分发至全球主流音乐平台。AirTone Studio 单机版在此展示发行能力，
-            正式发行通过 Melosian Creation 发行网络（IMERL NETWORK LIMITED）完成。
+            {t("release.subtitle")}
           </p>
           <div className="mt-5 flex flex-wrap gap-3">
             {FEATURES.map(f => (
@@ -178,22 +179,37 @@ export function ReleasePage(): React.ReactElement {
       <section className="panel">
         <div className="flex items-center gap-2 border-b px-6 py-4" style={{ borderColor: "var(--border-primary)" }}>
           <Globe2 size={16} style={{ color: "var(--accent)" }} />
-          <span className="label-mono">DSP PLATFORMS · 发行平台</span>
+          <span className="label-mono">{t("release.section_platforms.en")} · {t("release.section_platforms.zh")}</span>
         </div>
         <div className="grid grid-cols-1 gap-4 p-6 md:grid-cols-2">
-          {DSP_GROUPS.map(g => (
-            <div key={g.region_en} className="rounded-md border p-5" style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-tertiary)" }}>
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-base font-medium" style={{ color: "var(--fg-primary)" }}>{g.region_zh}</span>
-                <span className="font-mono text-[10px] uppercase tracking-widest" style={{ color: "var(--accent)" }}>{g.region_en}</span>
+          {DSP_GROUPS.map(g => {
+            const pLabelMap: Record<string, string> = {
+              "Spotify": t("release.platform_spotify"),
+              "Apple Music": t("release.platform_apple"),
+              "TikTok": t("release.platform_tiktok"),
+              "Douyin (抖音)": t("release.platform_tiktok"),
+              "QQ Music (腾讯)": t("release.platform_qq"),
+              "Netease (网易云音乐)": t("release.platform_netease"),
+              "YouTube Music": t("release.platform_youtube"),
+              "Amazon Music": t("release.platform_amazon"),
+              "Deezer": t("release.platform_deezer"),
+              "Tidal": t("release.platform_tidal"),
+              "Pandora": t("release.platform_pandora"),
+            };
+            return (
+              <div key={g.region_en} className="rounded-md border p-5" style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-tertiary)" }}>
+                <div className="flex items-center justify-between mb-3">
+                  <span className="text-base font-medium" style={{ color: "var(--fg-primary)" }}>{g.region_zh}</span>
+                  <span className="font-mono text-[10px] uppercase tracking-widest" style={{ color: "var(--accent)" }}>{g.region_en}</span>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {g.platforms.map(p => (
+                    <span key={p} className="chip">{pLabelMap[p] ?? p}</span>
+                  ))}
+                </div>
               </div>
-              <div className="flex flex-wrap gap-2">
-                {g.platforms.map(p => (
-                  <span key={p} className="chip">{p}</span>
-                ))}
-              </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </section>
 

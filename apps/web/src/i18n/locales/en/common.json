@@ -1,0 +1,138 @@
+{
+  "app_name": "AirTone Studio",
+  "app_version_label": "Standalone Edition",
+  "local_creator": "Local Creator",
+  "standalone_mode": "Standalone Mode",
+  "btn": {
+    "start_mastering": "Start Mastering",
+    "start_aerotone": "Start AeroTone",
+    "start_processing": "Start Processing",
+    "save_template": "Save As Template",
+    "copy": "Copy",
+    "copy_machine_id": "Copy Machine ID",
+    "copy_machine_id_loading": "Load machine ID first",
+    "refresh": "Refresh",
+    "refresh_status": "Refresh Status",
+    "refresh_license": "Refresh License",
+    "refresh_machine_id": "Refresh Machine ID",
+    "activate": "Activate Now",
+    "activate_busy": "Verifying key…",
+    "activated_back": "Activated · Back to Dashboard",
+    "goto_activation": "Go to Activation",
+    "goto_dashboard": "Skip & Continue Trial →",
+    "goto_distribution": "View Partner DSPs",
+    "goto_distribution_dsp": "View Our DSP Partners →",
+    "view_all": "View All",
+    "reset": "Reset",
+    "save": "Save",
+    "save_api_key": "Save to Server",
+    "reset_factory": "Reset to Factory Defaults",
+    "revoke_eula": "Revoke & Restart",
+    "view_eula": "View EULA Again",
+    "revoke_license": "Unbind License",
+    "browse_files": "Browse Files",
+    "create_new": "Create New"
+  },
+  "status": {
+    "trial": "In Trial",
+    "expired": "Trial Expired",
+    "activated": "Perpetual License",
+    "invalid": "Invalid License",
+    "loading": "Loading...",
+    "loading_license": "Reading license status…",
+    "completed": "Completed",
+    "processing": "Processing",
+    "pending": "Pending",
+    "queued": "Queued",
+    "failed": "Failed",
+    "cancelled": "Cancelled",
+    "bound": "Bound",
+    "not_activated": "Not Activated"
+  },
+  "status_en": {
+    "trial": "TRIAL",
+    "expired": "EXPIRED",
+    "activated": "PERPETUAL",
+    "invalid": "INVALID",
+    "loading": "LOADING"
+  },
+  "label_en": {
+    "loading": "LOADING",
+    "step": "STEP",
+    "tips": "TIPS",
+    "note": "NOTE",
+    "data": "Data",
+    "self_test": "Self-test",
+    "system_runtime": "System Runtime",
+    "readonly": "READONLY · Runtime Read-Only",
+    "copyright": "COPYRIGHT · Software & License",
+    "license": "LICENSE · Usage Terms",
+    "about_airtone": "ABOUT AIRTONES STUDIO"
+  },
+  "chip": {
+    "recommended": "RECOMMENDED",
+    "perpetual_free": "Perpetual Free",
+    "no_time_limit": "No Time Limit",
+    "data_data": "Data",
+    "sony_industrial": "Sony Industrial",
+    "license_perpetual": "License: Perpetual",
+    "trial_days_left": "Trial {current}/{total}",
+    "license_need_activate": "Activation Required"
+  },
+  "toast": {
+    "success": {
+      "upload_done": "Upload complete",
+      "enqueued": "Queued for processing",
+      "saved": "Saved",
+      "copied": "Machine ID copied",
+      "activated": "Activated · Perpetual License",
+      "settings_reset": "Reset to factory defaults",
+      "api_key_saved": "LAN API Key saved",
+      "machine_id_refreshed": "Machine ID refreshed",
+      "license_refreshed": "License status refreshed",
+      "license_revoked": "License unbound",
+      "template_saved": "Template saved",
+      "settings_saved": "Settings saved"
+    },
+    "error": {
+      "upload_failed": "Upload failed",
+      "create_failed": "Create failed",
+      "activation_failed": "Activation failed",
+      "copy_failed": "Copy failed",
+      "refresh_failed": "Refresh failed, check service status",
+      "refresh_failed_retry": "Refresh failed, retry later"
+    },
+    "info": {
+      "not_activated": "Not activated currently",
+      "template_save_hint": "Template save",
+      "machine_id_placeholder": "Machine ID not loaded yet"
+    },
+    "warn": {
+      "machine_id_not_ready": "Machine ID not loaded yet",
+      "machine_id_not_ready_desc": "Click the refresh button or ensure the license service is running before applying.",
+      "copy_fallback": "Select the machine ID text manually, then press ⌘C / Ctrl+C to copy."
+    }
+  },
+  "desc": {
+    "copied_desc": "Paste it into the official WeChat group to claim your free activation key.",
+    "activated_desc": "Welcome to the AirTone Studio community. Enjoy creating! 🎧",
+    "not_activated_desc": "No license to unbind.",
+    "license_revoked_desc": "Workstation has been returned to free trial mode.",
+    "copyright_lines": {
+      "line1": "Local processing · all audio stays on this machine",
+      "line2": "Standalone zero-login mode · optional LAN API Key protection",
+      "line3": "Melosian Amber #f59e0b themed"
+    }
+  },
+  "format": {
+    "uploaded": "UPLOADED ✓",
+    "days_left": "{current}/{total} days left",
+    "trial_days": "Free Trial {current}/{total} days",
+    "free_trial_days": "Free trial {days}/{total} days",
+    "key_length": "Characters entered (whitespace stripped): {current} / 132 (ATSK + 128)",
+    "key_incomplete": "Paste the complete key to activate",
+    "key_ready": "Length OK, click Activate Now",
+    "license_tail": "Tail {tail}",
+    "activated_at": "Activated {date}"
+  }
+}

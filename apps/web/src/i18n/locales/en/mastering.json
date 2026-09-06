@@ -1,0 +1,124 @@
+{
+  "title": {
+    "mastering_en": "SMART MASTERING · Smart Mastering",
+    "mastering_zh": "Smart Mastering · CREATE",
+    "aerotone_en": "AEROTONE · 6 DSP CHAIN",
+    "aerotone_zh": "Analog Tone Boost · CREATE"
+  },
+  "page_title": {
+    "en": "SMART MASTERING · Smart Mastering",
+    "zh": "Smart Mastering · CREATE"
+  },
+  "subtitle": {
+    "mastering": "Upload audio → choose style + target platform → one-click mastering to streaming loudness standards",
+    "aerotone": "Upload stems/instruments → choose style + IR → 6-stage DSP chain with analog-like de-metadata"
+  },
+  "section": {
+    "input": {
+      "title_en": "INPUT SOURCE",
+      "title_zh": "Audio Input",
+      "tips_en": "TIPS",
+      "drop_title": "Drop files here",
+      "drop_subtitle": "MP3 / WAV / FLAC / AAC / OGG supported · ≤ 500MB per file",
+      "tip_source": "Upload 44.1kHz 16bit WAV source for best output quality",
+      "tip_platform": "Target platform drives final LUFS — match it to your release",
+      "tip_chain": "6 DSP stages: Filter → Distortion → Chorus/Flanger → IR Convolve → Noise → Peak Limiter"
+    },
+    "preset": {
+      "title_en": "STYLE PRESETS",
+      "title_zh_mastering": "Mastering Presets",
+      "title_zh_aerotone": "AeroTone Presets"
+    },
+    "mastering_params": {
+      "title_en": "ADVANCED PARAMETERS",
+      "title_zh": "Advanced Tuning"
+    },
+    "aerotone_params": {
+      "title_en": "6 DSP CHAIN PARAMETERS",
+      "title_zh": "6-Stage DSP Tuning"
+    }
+  },
+  "label": {
+    "air_db": { "en": "AIR (HIGH SHELF)", "zh": "Air (High Shelf) (dB)" },
+    "dynamic_amount": { "en": "DYNAMICS", "zh": "Dynamic Compression (%)" },
+    "makeup_gain_db": { "en": "MAKEUP GAIN", "zh": "Makeup Gain (dB)" },
+    "target_lufs": { "en": "TARGET LUFS", "zh": "Integrated Loudness (LUFS)" },
+    "ceiling_db": { "en": "TRUE PEAK CEILING", "zh": "True Peak Ceiling (dBTP)" },
+    "eq_high_shelf_db": { "en": "HIGH EQ 10k SHELF", "zh": "High EQ (dB)" },
+    "eq_mid_peak_db": { "en": "MID EQ 1k PEAK", "zh": "Mid EQ (dB)" },
+    "eq_low_shelf_db": { "en": "LOW EQ 150 SHELF", "zh": "Low EQ (dB)" },
+    "enable_deesser": { "en": "DE-ESSER", "zh": "De-Esser" },
+    "enable_deesser_desc": "Strongly recommended for vocals / dialogue",
+    "enable_sheet_music": { "en": "SHEET MUSIC", "zh": "Score Transcription" },
+    "enable_sheet_music_desc": "+15~60s extra: MIDI + Sheet PDF"
+  },
+  "chain": {
+    "filter": {
+      "en": "FILTER",
+      "zh": "High/Low-Pass Filter",
+      "desc": "Cut unused bands to reserve loudness headroom",
+      "hp": { "en": "HIGH-PASS", "zh": "High-Pass Cutoff (Hz)" },
+      "lp": { "en": "LOW-PASS",  "zh": "Low-Pass Cutoff (Hz)" }
+    },
+    "distortion": {
+      "en": "HARMONIC DISTORTION",
+      "zh": "Harmonic Distortion",
+      "desc": "4 modes: Tape / Tube / Diode / None",
+      "mode": {
+        "tape": "TAPE · Saturation",
+        "tube": "TUBE · Even Harmonics",
+        "diode": "DIODE · Clipping",
+        "none": "NONE · Disabled"
+      },
+      "amount": { "en": "AMOUNT", "zh": "Distortion Amount (%)" }
+    },
+    "chorus": {
+      "en": "CHORUS / FLANGER",
+      "zh": "Chorus/Flanger LFO Modulation",
+      "desc": "BBD-style delay-line 3D width",
+      "mode": {
+        "chorus": "CHORUS",
+        "flanger": "FLANGER",
+        "none": "NONE · Disabled"
+      },
+      "rate": { "en": "RATE", "zh": "LFO Rate (Hz)" },
+      "depth": { "en": "DEPTH", "zh": "Modulation Depth (%)" }
+    },
+    "convolve": {
+      "en": "CONVOLVE IR",
+      "zh": "Impulse Response (optional)",
+      "desc": "CC0 real guitar cab IRs, disabled by default",
+      "ir1": "#1 Cambridge 1x12 Open Back",
+      "ir2": "#2 Allston 2x12 Closed Back",
+      "ir3": "#3 Northbridge 4x12 Straight",
+      "ir4": "#4 Worcester 4x12 Slant Stack",
+      "none": "NONE · No IR",
+      "mix": { "en": "IR MIX (DRY/WET)", "zh": "Dry/Wet Mix (%)" }
+    },
+    "noise": {
+      "en": "AMBIENT NOISE",
+      "zh": "Ambient Noise Injection",
+      "desc": "Simulate air hiss / tape hiss / vinyl crackle",
+      "type": {
+        "tape_hiss": "TAPE HISS",
+        "vinyl_crackle": "VINYL · Crackle",
+        "room_tone": "ROOM TONE",
+        "none": "NONE · Disabled"
+      },
+      "gain": { "en": "NOISE GAIN", "zh": "Noise Level (dB)" }
+    },
+    "limit": {
+      "en": "LIMIT",
+      "zh": "Peak Limiter",
+      "desc": "Auto-strips metadata & audio fingerprints on output",
+      "ceiling": { "en": "LIMIT CEILING", "zh": "Ceiling (dBTP)" },
+      "release": { "en": "RELEASE", "zh": "Release (ms)" }
+    }
+  },
+  "license_hint": "Trial expired. Go to Activation to claim a free perpetual key with your Machine ID.",
+  "btn": {
+    "start_mastering_en": "START MASTERING",
+    "start_aerotone_en": "START AEROTONE",
+    "save_template_en": "SAVE AS TEMPLATE"
+  }
+}

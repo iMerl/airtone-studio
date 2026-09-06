@@ -1,0 +1,59 @@
+{
+  "group": {
+    "overview": "概览",
+    "audio": "音频处理",
+    "distribution": "音乐发行",
+    "system": "系统"
+  },
+  "breadcrumb": {
+    "workspace": "WORKSPACE"
+  },
+  "items": {
+    "dashboard": {
+      "label_en": "DASHBOARD",
+      "label_zh": "总览中心"
+    },
+    "aerotone": {
+      "label_en": "AEROTONE",
+      "label_zh": "物理音色",
+      "badge": "6 DSP 链"
+    },
+    "mastering": {
+      "label_en": "SMART MASTERING",
+      "label_zh": "智能母带",
+      "badge": "智能"
+    },
+    "stem": {
+      "label_en": "STEM SEPARATION",
+      "label_zh": "音乐分轨",
+      "badge": "AI 分轨"
+    },
+    "tasks": {
+      "label_en": "TASKS",
+      "label_zh": "任务列表"
+    },
+    "distribution": {
+      "label_en": "DISTRIBUTION",
+      "label_zh": "音乐发行",
+      "isrc": {
+        "label_en": "APPLY ISRC",
+        "label_zh": "申请ISRC"
+      },
+      "release": {
+        "label_en": "GLOBAL RELEASE",
+        "label_zh": "全球发行"
+      }
+    },
+    "settings": {
+      "label_en": "SETTINGS",
+      "label_zh": "偏好设置"
+    }
+  },
+  "footer": {
+    "copyright": "© AirTone Studio · Melosian Creation 系统的一部分",
+    "publisher": "IMERL NETWORK LIMITED"
+  },
+  "user_panel": {
+    "about_title": "关于本工作站"
+  }
+}

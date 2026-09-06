@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
+import { useTranslation } from "react-i18next";
 import { Upload, FolderOpen, AudioLines, CheckCircle2, Sparkles, Drum, Music2, Mic2, Layers, AlertTriangle } from "lucide-react";
 import { DropZone } from "@/components/common/DropZone";
 import { CollapsibleSection } from "@/components/common/CollapsibleSection";
@@ -19,6 +20,7 @@ const STEM_OPTIONS: { key: StemName; label_en: string; label_zh: string; icon: t
 ];
 
 export function StemCreatePage(): React.ReactElement {
+  const { t } = useTranslation(["stem", "common", "presets"]);
   const nav = useNavigate();
   const { fetchWithAuth } = useApiKey();
   const toast = useToast();
@@ -47,9 +49,9 @@ export function StemCreatePage(): React.ReactElement {
       if (!r.ok) throw new Error(r.statusText);
       const d = await r.json();
       setUploadKey(d.input_object_key);
-      toast.success({ title: "上传完成", description: `${f.name} · ${(f.size / 1024 / 1024).toFixed(1)} MB` });
+      toast.success({ title: t("common:toast.success.upload_done"), description: `${f.name} · ${(f.size / 1024 / 1024).toFixed(1)} MB` });
     } catch (e: any) {
-      toast.error({ title: "上传失败", description: e?.message ?? String(e) });
+      toast.error({ title: t("common:toast.error.upload_failed"), description: e?.message ?? String(e) });
     }
   };
 
@@ -75,22 +77,22 @@ export function StemCreatePage(): React.ReactElement {
       });
       if (!r.ok) throw new Error(r.statusText);
       const { taskId } = await r.json();
-      toast.success({ title: "已入队处理" });
+      toast.success({ title: t("common:toast.success.enqueued") });
       setTimeout(() => nav(`/tasks/${taskId}`), 500);
     } catch (e: any) {
-      toast.error({ title: "创建失败", description: e?.message ?? String(e) });
+      toast.error({ title: t("common:toast.error.create_failed"), description: e?.message ?? String(e) });
     }
   };
 
   return (
     <div className="mx-auto flex max-w-7xl flex-col gap-6 px-6 py-8 pb-32">
       <header className="flex flex-col gap-1">
-        <span className="font-mono text-[10px] uppercase tracking-[0.22em]" style={{ color: "var(--fg-muted)" }}>STEM SEPARATION · 音乐分轨</span>
-        <h1 className="text-3xl font-light tracking-tight" style={{ color: "var(--fg-primary)" }}>音乐分轨 · CREATE</h1>
-        <p className="text-sm" style={{ color: "var(--fg-secondary)" }}>上传混音歌曲 → 本地 AI 智能分离出鼓组 / 贝斯 / 其他乐器 / 人声四条独立音轨</p>
+        <span className="font-mono text-[10px] uppercase tracking-[0.22em]" style={{ color: "var(--fg-muted)" }}>{t("stem:page_title.en")}</span>
+        <h1 className="text-3xl font-light tracking-tight" style={{ color: "var(--fg-primary)" }}>{t("stem:page_title.zh")}</h1>
+        <p className="text-sm" style={{ color: "var(--fg-secondary)" }}>{t("stem:subtitle")}</p>
       </header>
 
-      <CollapsibleSection defaultOpen title_en="INPUT SOURCE" title_zh="音频输入源" step={1} accent={!file} ok={!!file}>
+      <CollapsibleSection defaultOpen title_en={t("stem:section.input.title_en")} title_zh={t("stem:section.input.title_zh")} step={1} accent={!file} ok={!!file}>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <div className="md:col-span-2">
             <DropZone multiple={false} maxSize={500 * 1024 * 1024} onAccepted={onAccepted} accept={["audio/*"]}>
@@ -99,12 +101,12 @@ export function StemCreatePage(): React.ReactElement {
                   <Upload size={32} />
                 </motion.div>
                 <div>
-                  <p className="text-lg font-medium" style={{ color: "var(--fg-primary)" }}>拖拽文件到这里</p>
-                  <p className="mt-1 text-sm" style={{ color: "var(--fg-secondary)" }}>支持 MP3 / WAV / FLAC / AAC · 单文件 ≤ 500MB</p>
+                  <p className="text-lg font-medium" style={{ color: "var(--fg-primary)" }}>{t("stem:section.input.drop_title", "拖拽文件到这里")}</p>
+                  <p className="mt-1 text-sm" style={{ color: "var(--fg-secondary)" }}>{t("stem:section.input.drop_subtitle", "支持 MP3 / WAV / FLAC / AAC · 单文件 ≤ 500MB")}</p>
                 </div>
                 <div className="inline-flex items-center gap-2 rounded-md border px-4 py-2 text-sm hover:border-[var(--accent)] hover:text-[var(--accent)]"
                   style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-secondary)", color: "var(--fg-secondary)" }}>
-                  <FolderOpen size={16} /> 浏览文件
+                  <FolderOpen size={16} /> {t("common:btn.browse_files")}
                 </div>
               </div>
             </DropZone>
@@ -113,18 +115,18 @@ export function StemCreatePage(): React.ReactElement {
                 <AudioLines style={{ color: "var(--accent)" }} size={20} />
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-sm font-medium" style={{ color: "var(--fg-primary)" }}>{file.name}</div>
-                  <div className="font-mono text-[10px] uppercase tracking-widest" style={{ color: "var(--fg-muted)" }}>{(file.size / 1024 / 1024).toFixed(1)} MB · UPLOADED ✓</div>
+                  <div className="font-mono text-[10px] uppercase tracking-widest" style={{ color: "var(--fg-muted)" }}>{(file.size / 1024 / 1024).toFixed(1)} MB · {t("common:format.uploaded")}</div>
                 </div>
                 <CheckCircle2 style={{ color: "var(--success)" }} size={18} />
               </motion.div>
             )}
           </div>
           <div className="rounded-md border p-4" style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-secondary)" }}>
-            <div className="font-mono text-[10px] uppercase tracking-[0.2em] mb-3" style={{ color: "var(--fg-muted)" }}>TIPS · 小贴士</div>
+            <div className="font-mono text-[10px] uppercase tracking-[0.2em] mb-3" style={{ color: "var(--fg-muted)" }}>{t("stem:section.input.tips_en")}</div>
             <ul className="space-y-2 text-sm" style={{ color: "var(--fg-secondary)" }}>
-              <li className="flex gap-2"><Sparkles size={14} className="mt-0.5 shrink-0" style={{ color: "var(--accent)" }} />本地 AI 分离，音频不上传，保护隐私</li>
-              <li className="flex gap-2"><Layers size={14} className="mt-0.5 shrink-0" style={{ color: "var(--accent)" }} />输出 4 条独立 WAV：鼓组 / 贝斯 / 其他乐器 / 人声</li>
-              <li className="flex gap-2"><Music2 size={14} className="mt-0.5 shrink-0" style={{ color: "var(--accent)" }} />建议上传 44.1kHz 立体声混音，分离质量最佳</li>
+              <li className="flex gap-2"><Sparkles size={14} className="mt-0.5 shrink-0" style={{ color: "var(--accent)" }} />{t("stem:section.input.tip_lossless")}</li>
+              <li className="flex gap-2"><Layers size={14} className="mt-0.5 shrink-0" style={{ color: "var(--accent)" }} />{t("stem:section.input.tip_length")}</li>
+              <li className="flex gap-2"><Music2 size={14} className="mt-0.5 shrink-0" style={{ color: "var(--accent)" }} />{t("stem:section.input.tip_formats")}</li>
             </ul>
           </div>
         </div>
@@ -152,7 +154,7 @@ export function StemCreatePage(): React.ReactElement {
       </CollapsibleSection>
 
       <CtaBar
-        primary={{ label_en: "START SEPARATION", label_zh: "开始分轨", disabled: !canSubmit, onClick: submit, icon: Sparkles }}
+        primary={{ label_en: t("stem:btn.start", { lng: "en" }), label_zh: t("stem:btn.start", { lng: "zh" }), disabled: !canSubmit, onClick: submit, icon: Sparkles }}
         secondary={{ label_en: "CLEAR", label_zh: "清空选择", onClick: () => setSelectedStems([]), icon: Layers, disabled: selectedStems.length === 0 }}
       />
       {licenseHintText ? (

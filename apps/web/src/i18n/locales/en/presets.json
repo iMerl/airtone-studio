@@ -1,0 +1,76 @@
+{
+  "mastering": {
+    "default": {
+      "label_en": "DEFAULT",
+      "label_zh": "Balanced Default",
+      "description": "All-purpose balance; top choice for streaming release"
+    },
+    "pop_bright": {
+      "label_en": "POP BRIGHT",
+      "label_zh": "Pop Bright",
+      "description": "Treble lift, vocals pushed forward"
+    },
+    "hiphop_punch": {
+      "label_en": "HIPHOP PUNCH",
+      "label_zh": "Hip-Hop Punch",
+      "description": "Tight low-end, controlled dynamics"
+    },
+    "warm_vintage": {
+      "label_en": "WARM VINTAGE",
+      "label_zh": "Warm Vintage",
+      "description": "Tape simulation, rich midrange"
+    },
+    "vocal_focus": {
+      "label_en": "VOCAL FOCUS",
+      "label_zh": "Vocal Priority",
+      "description": "Podcast / audiobook optimized"
+    },
+    "punch_drums": {
+      "label_en": "PUNCH DRUMS",
+      "label_zh": "Drum Impact",
+      "description": "EDM / electronic dance"
+    },
+    "cinematic_huge": {
+      "label_en": "CINEMATIC",
+      "label_zh": "Cinematic Scale",
+      "description": "Sub-bass + wide soundstage"
+    },
+    "classical_balance": {
+      "label_en": "CLASSICAL",
+      "label_zh": "Classical Balance",
+      "description": "Low compression, high fidelity"
+    }
+  },
+  "aerotone": {
+    "default_clarity": {
+      "label_en": "DEFAULT CLARITY",
+      "label_zh": "Clear & Transparent",
+      "description": "Top choice for vocal / dialogue clarity"
+    },
+    "warm_retro": {
+      "label_en": "WARM RETRO",
+      "label_zh": "Warm Retro",
+      "description": "Tape saturation + tape hiss"
+    },
+    "modern_mid": {
+      "label_en": "MODERN MID",
+      "label_zh": "Modern Midrange",
+      "description": "R&B / pop signature tone"
+    },
+    "bass_focus": {
+      "label_en": "BASS FOCUS",
+      "label_zh": "Rich Low End",
+      "description": "Hip-Hop / Trap hard-hitting kick"
+    },
+    "vocal_lucidity": {
+      "label_en": "VOCAL LUCIDITY",
+      "label_zh": "Vocal Lucidity",
+      "description": "Podcast / voice-over pro-grade"
+    },
+    "broadcast_smart": {
+      "label_en": "BROADCAST",
+      "label_zh": "Broadcast Standard",
+      "description": "EBU R128 loudness + de-noise"
+    }
+  }
+}

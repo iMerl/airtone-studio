@@ -1,0 +1,129 @@
+{
+  "page_title": {
+    "en": "SETTINGS · 偏好设置",
+    "zh": "工作站设置"
+  },
+  "subtitle": "所有变更即时保存，单用户模式下不需要登录。",
+  "tabs": {
+    "dirs":   { "key": "dirs",   "label_zh": "目录" },
+    "engine": { "key": "engine", "label_zh": "引擎" },
+    "ui":     { "key": "ui",     "label_zh": "外观" },
+    "notify": { "key": "notify", "label_zh": "通知" },
+    "data":   { "key": "data",   "label_zh": "数据" },
+    "about":  { "key": "about",  "label_zh": "关于" }
+  },
+  "group": {
+    "dirs": {
+      "en": "DIRECTORIES",
+      "zh": "目录配置",
+      "workspace_root": {
+        "en": "WORKSPACE ROOT · 工作区根（只读）",
+        "zh": "工作区根（只读）",
+        "desc": "由启动目录决定，或通过环境变量 AIRTONE_WORKSPACE_ROOT 覆盖；下方各目录默认基于此。"
+      },
+      "data_dir":        { "en": "DATA DIR",         "zh": "数据存储目录" },
+      "upload_dir":      { "en": "UPLOAD DIR",       "zh": "上传临时目录" },
+      "project_root":    { "en": "PROJECT ROOT",     "zh": "工程根目录" },
+      "default_export":  { "en": "DEFAULT EXPORT",   "zh": "默认导出目录" },
+      "backup_dir":      { "en": "BACKUP DIR",       "zh": "备份目录" }
+    },
+    "engine": {
+      "en": "DSP ENGINE",
+      "zh": "DSP 引擎配置",
+      "engine":           { "en": "ENGINE",                    "zh": "默认引擎" },
+      "engine_hint_ffmpeg": "默认引擎，稳定可靠",
+      "engine_hint_native": "实验性引擎，如遇问题会自动回退到默认引擎",
+      "concurrency":      { "en": "FFMPEG CONCURRENCY",        "zh": "最大并发任务" },
+      "loudnorm_windows": { "en": "LOUDNORM PASS 2 WINDOW",     "zh": "Loudnorm 二阶段滑窗数" },
+      "deesser_freq":     { "en": "DE-ESSER FREQ",             "zh": "齿音消除中心频率" },
+      "api_key_title": "内网 API Key 保护（可选）",
+      "api_key_desc": "留空 = 单机零登录免校验 · 设置后所有 HTTP/WS 请求必须带 X-API-KEY Header 或 query",
+      "api_key_placeholder": "输入一串随机密钥（建议 > 24 字符）"
+    },
+    "ui": {
+      "en": "APPEARANCE",
+      "zh": "外观 & 主题",
+      "theme": { "en": "UI THEME", "zh": "主题" },
+      "accent": {
+        "en": "ACCENT · 品牌强调色",
+        "zh": "品牌强调色",
+        "desc": "与 Melosian 品牌联动默认选用琥珀金。"
+      },
+      "scale":    { "en": "UI SCALE",                    "zh": "界面缩放倍率" },
+      "language": { "en": "LANGUAGE",                    "zh": "界面语言" },
+      "preset_mastering": { "en": "DEFAULT MASTERING PRESET", "zh": "默认母带预设" },
+      "preset_aerotone":   { "en": "DEFAULT AEROTONE PRESET",  "zh": "默认 AeroTone 预设" }
+    },
+    "notify": {
+      "en": "NOTIFICATIONS",
+      "zh": "通知",
+      "notify_task":  { "en": "NOTIFY ON TASK",   "zh": "任务完成时提示", "desc": "浏览器系统级 Notification" },
+      "notify_error": { "en": "NOTIFY ON ERROR",  "zh": "任务失败时提示", "desc": "优先系统弹窗 + 声音" },
+      "notify_sound": { "en": "NOTIFY SOUND",     "zh": "提示音效",       "desc": "完成/失败时播放系统提示音" },
+      "preview_sound":{ "en": "PREVIEW SOUND",    "zh": "播放预览试听",   "desc": "导出完成点击即播放" },
+      "visual_glow":  { "en": "VISUAL GLOW",      "zh": "呼吸光晕动效",   "desc": "主按钮 / 激活状态启用辉光" }
+    },
+    "data": {
+      "en": "DATA",
+      "zh": "数据维护",
+      "retention": { "en": "DATA RETENTION", "zh": "任务历史保留天数", "unit": "天" },
+      "reset_title": "重置全部设置为出厂",
+      "reset_desc": "会从 setting_kv 表删除所有条目并重新 Seed"
+    },
+    "about": {
+      "en": "ABOUT AIRTONES STUDIO",
+      "zh": "关于工作站",
+      "version": "版本：v{version}",
+      "standalone_chip": "单机零登录版",
+      "desc_1": "一款面向创作者的单机音频工作站，集母带处理、音色增强、分轨于一体。",
+      "desc_2": "品牌强调色：Amber #f59e0b · Melosian Sony Industrial 风格联动",
+      "desc_3": "支持 Windows / macOS / Linux 三大平台，本地安装运行，无需联网。",
+      "copyright": {
+        "line1": "AeroTone 是 <b>Melosian Creation</b> 系统的一部分。",
+        "line2": "Melosian Creation 是一套完善音乐内容生态价值变现系统，包括但不限于音乐创作、音乐优化、版权注册、音乐发行（全球 DSP）、音乐分销、YouTube 音乐资产管理、YouTube 白名单、全球收益统计等等。",
+        "line3": "Melosian Creation 是 <b>IMERL NETWORK LIMITED</b> 的音乐生态产品。"
+      },
+      "eula": {
+        "title": "EULA · 用户协议版本",
+        "accepted": "已接受 v{version} · {date}",
+        "not_accepted": "尚未接受协议 · 请先接受协议后使用",
+        "btn_view": "重新查看协议",
+        "btn_revoke": "撤销同意并重启",
+        "confirm_revoke": "撤销协议同意后，工作站将立即重启并再次要求您确认协议。继续？"
+      },
+      "license": {
+        "title": "LICENSE · 授权状态（机器码绑定 · 永久免费版）",
+        "machine_id_title": "MACHINE ID · 本机机器码（用于申请激活码）",
+        "machine_id_not_loaded_title": "MACHINE ID NOT LOADED",
+        "machine_id_not_loaded_desc": "本机真实机器码还没成功从服务端加载（常见原因：授权接口 404/服务未启动）。请先点击右上角【刷新获取真实机器码】，或重启工作站。不要用当前显示的占位机器码申请激活码，否则激活会绑定失败。",
+        "trial_hint": "免费试用剩 {current}/{total} 天",
+        "tail_hint": "尾号 {tail}",
+        "activated_hint": "激活于 {date}",
+        "expired_hint": "免费试用已到期。请立即使用下方【立即激活】按钮进入激活页，向官方微信社群凭机器码申请永久免费激活码。",
+        "invalid_hint": "本机授权无效：{error}。请重新核对机器码与激活码，或联系官方社群免费补发。",
+        "btn_activate": "立即激活 / 查看激活页",
+        "btn_revoke": "解绑本机授权",
+        "btn_refresh": "刷新授权信息",
+        "confirm_revoke": "确认解绑本机授权？解绑后立即回到免费试用状态，可随时凭机器码重新申请激活码。",
+        "usage_desc": "本软件由 IMERL NETWORK LIMITED 分发，Melosian Creation 版权所有。仅授予单机本地非独占、不可转让的个人与商用使用权；禁止再分发、SaaS 化、反向工程或用于任何在线平台服务。完整条款请点击上方「重新查看协议」。",
+        "factory_defaults": "出厂默认设置："
+      }
+    }
+  },
+  "options": {
+    "dsp_engine": {
+      "ffmpeg": "FFMPEG",
+      "native": "NATIVE"
+    },
+    "ui_theme": {
+      "sony-industrial": "SONY-INDUSTRIAL",
+      "dark": "DARK",
+      "light": "LIGHT"
+    },
+    "language": {
+      "zh": "中文",
+      "en": "English",
+      "ja": "日本語"
+    }
+  }
+}

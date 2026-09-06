@@ -1,0 +1,15 @@
+{
+  "title": {
+    "en": "AEROTONE · 6 DSP CHAIN",
+    "zh": "Timbre Enhance · CREATE"
+  },
+  "subtitle": "Upload stems/instruments → choose style + IR → 6-stage DSP chain with analog-like de-metadata",
+  "section_params": {
+    "en": "6 DSP CHAIN PARAMETERS",
+    "zh": "6-Stage DSP Tuning"
+  },
+  "btn": {
+    "start": "Start AeroTone"
+  },
+  "chain_step": "STEP"
+}

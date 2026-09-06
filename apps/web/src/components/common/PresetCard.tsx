@@ -1,6 +1,7 @@
 import React from "react";
 import { motion } from "framer-motion";
 import { CheckCircle2, Sparkles } from "lucide-react";
+import { useTranslation } from "react-i18next";
 import { cn } from "@/lib/utils";
 
 export interface PresetKind {
@@ -11,12 +12,18 @@ export interface PresetKind {
   accent?: boolean;
 }
 
-export function PresetCard({ kind, active, onClick, className }: {
+export function PresetCard({ kind, active, onClick, className, presetKey, presetId }: {
   kind: PresetKind;
   active: boolean;
   onClick: () => void;
   className?: string;
+  presetKey?: "mastering" | "aerotone";
+  presetId?: string;
 }): React.ReactElement {
+  const { t } = useTranslation(["presets", "common"]);
+  const labelEn = presetKey && presetId ? t(`presets:${presetKey}.${presetId}.label_en`, kind.label_en) : kind.label_en;
+  const labelZh = presetKey && presetId ? t(`presets:${presetKey}.${presetId}.label_zh`, kind.label_zh) : kind.label_zh;
+  const description = presetKey && presetId ? t(`presets:${presetKey}.${presetId}.description`, kind.description ?? "") : kind.description;
   return (
     <motion.button
       whileHover={{ y: -2 }}
@@ -35,13 +42,13 @@ export function PresetCard({ kind, active, onClick, className }: {
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
             <span className="font-mono text-[11px] uppercase tracking-[0.2em]" style={{ color: active ? "var(--accent)" : "var(--fg-muted)" }}>
-              {kind.label_en}
+              {labelEn}
             </span>
-            {kind.accent && !active && <span className="chip chip-accent">推荐</span>}
+            {kind.accent && !active && <span className="chip chip-accent">{t("common:chip.recommended")}</span>}
           </div>
-          <div className="mt-1 text-base font-medium" style={{ color: "var(--fg-primary)" }}>{kind.label_zh}</div>
-          {kind.description && (
-            <p className="mt-1 text-sm leading-relaxed" style={{ color: "var(--fg-secondary)" }}>{kind.description}</p>
+          <div className="mt-1 text-base font-medium" style={{ color: "var(--fg-primary)" }}>{labelZh}</div>
+          {description && (
+            <p className="mt-1 text-sm leading-relaxed" style={{ color: "var(--fg-secondary)" }}>{description}</p>
           )}
         </div>
         <div className="shrink-0">

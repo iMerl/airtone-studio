@@ -1,0 +1,59 @@
+{
+  "group": {
+    "overview": "Overview",
+    "audio": "Audio Processing",
+    "distribution": "Music Distribution",
+    "system": "System"
+  },
+  "breadcrumb": {
+    "workspace": "WORKSPACE"
+  },
+  "items": {
+    "dashboard": {
+      "label_en": "DASHBOARD",
+      "label_zh": "Dashboard"
+    },
+    "aerotone": {
+      "label_en": "AEROTONE",
+      "label_zh": "Timbre Enhance",
+      "badge": "6 DSP Chain"
+    },
+    "mastering": {
+      "label_en": "SMART MASTERING",
+      "label_zh": "Smart Mastering",
+      "badge": "AI"
+    },
+    "stem": {
+      "label_en": "STEM SEPARATION",
+      "label_zh": "Stem Separation",
+      "badge": "AI Split"
+    },
+    "tasks": {
+      "label_en": "TASKS",
+      "label_zh": "Task List"
+    },
+    "distribution": {
+      "label_en": "DISTRIBUTION",
+      "label_zh": "Music Distribution",
+      "isrc": {
+        "label_en": "APPLY ISRC",
+        "label_zh": "Apply ISRC"
+      },
+      "release": {
+        "label_en": "GLOBAL RELEASE",
+        "label_zh": "Global Release"
+      }
+    },
+    "settings": {
+      "label_en": "SETTINGS",
+      "label_zh": "Preferences"
+    }
+  },
+  "footer": {
+    "copyright": "© AirTone Studio · Part of Melosian Creation",
+    "publisher": "IMERL NETWORK LIMITED"
+  },
+  "user_panel": {
+    "about_title": "About this Workstation"
+  }
+}

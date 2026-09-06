@@ -5,6 +5,8 @@ import { SettingsProvider } from "./contexts/SettingsContext.js";
 import { ApiKeyProvider } from "./contexts/ApiKeyContext.js";
 import { LicenseProvider, useLicense } from "./contexts/LicenseContext.js";
 import { ToastProvider } from "./components/ui/toast.js";
+import { I18nProvider } from "./i18n/I18nProvider.js";
+import { useTranslation } from "react-i18next";
 import { AppLayout } from "./components/layout/AppLayout.js";
 import { DashboardPage } from "./pages/Dashboard/index.js";
 import { MasteringCreatePage } from "./pages/Mastering/Create/index.js";
@@ -60,6 +62,7 @@ class RouteErrorBoundary extends React.Component<{ children: React.ReactNode }, 
 function LicenseBanner(): React.ReactElement | null {
   const { info, loading } = useLicense();
   const nav = useNavigate();
+  const { t } = useTranslation("common");
   if (loading || !info) return null;
   const { status, trial_days_left: days } = info;
   if (status === "activated") return null;
@@ -79,14 +82,14 @@ function LicenseBanner(): React.ReactElement | null {
       </div>
       <div style={{ color: "var(--fg-primary)" }}>
         {expired
-          ? `免费试用已到期。请加入官方微信社群领取永久免费激活码，或直接进入【激活】页面完成激活。`
-          : `免费试用中：剩余 ${days}/${WEB_LICENSE_TRIAL_DAYS} 天。支持全部 DSP 功能；加入官方微信社群即可免费领取永久激活码。`}
+          ? t("status.expired") + "。请加入官方微信社群领取永久免费激活码，或直接进入【激活】页面完成激活。"
+          : t("status.trial") + `：剩余 ${days}/${WEB_LICENSE_TRIAL_DAYS} 天。支持全部 DSP 功能；加入官方微信社群即可免费领取永久激活码。`}
       </div>
       <div className="flex-1" />
       <div className="flex flex-wrap gap-2">
         <button type="button" onClick={() => nav(ACTIVATION_ROUTE)} className={cn(expired ? "btn btn-primary" : "btn btn-secondary")} style={expired ? { backgroundColor: "#ef4444", borderColor: "#ef4444", color: "#fff" } : undefined}>
           {expired ? <BadgeCheck size={14} /> : <MessageCircle size={14} />}
-          {expired ? "立即激活" : "获取永久免费激活码"}
+          {expired ? t("btn.activate") : "获取永久免费激活码"}
         </button>
         {!expired && (
           <span className="chip chip-accent">{LICENSE_STATUS_LABEL_ZH.trial} · 剩 {days} 天</span>
@@ -117,34 +120,36 @@ function LicenseGateRedirect(): null {
 function WorkspaceRoot(): React.ReactElement {
   const { accepted } = useEula();
   return (
-    <div className="flex h-screen w-full flex-col overflow-hidden" style={{ backgroundColor: "var(--bg-primary)" }}>
-      <LicenseBanner />
-      <LicenseGateRedirect />
-      <div className="flex min-h-0 flex-1">
-        <AppLayout>
-          <div style={{ opacity: accepted ? 1 : 0, pointerEvents: accepted ? "auto" : "none", minHeight: "100%", width: "100%" }}>
-            <RouteErrorBoundary>
-              <Routes>
-                <Route path="/" element={<Navigate to="/dashboard" replace />} />
-                <Route path={ACTIVATION_ROUTE} element={<ActivationPage />} />
-                <Route path="/dashboard" element={<DashboardPage />} />
-                <Route path="/mastering/create" element={<MasteringCreatePage />} />
-                <Route path="/mastering/tasks" element={<MasteringListPage />} />
-                <Route path="/mastering/tasks/:taskId" element={<TaskDetailPage module="smart_mastering" />} />
-                <Route path="/aerotone/create" element={<MasteringCreatePage aerotone />} />
-                <Route path="/stem/create" element={<StemCreatePage />} />
-                <Route path="/tasks/:taskId" element={<TaskDetailPage module={null as any} />} />
-                <Route path="/distribution/isrc" element={<IsrcPage />} />
-                <Route path="/distribution/release" element={<ReleasePage />} />
-                <Route path="/settings" element={<SettingsPage />} />
-                <Route path="*" element={<NotFoundPage />} />
-              </Routes>
-            </RouteErrorBoundary>
-          </div>
-          <EulaModal allowDismiss={false} />
-        </AppLayout>
+    <I18nProvider>
+      <div className="flex h-screen w-full flex-col overflow-hidden" style={{ backgroundColor: "var(--bg-primary)" }}>
+        <LicenseBanner />
+        <LicenseGateRedirect />
+        <div className="flex min-h-0 flex-1">
+          <AppLayout>
+            <div style={{ opacity: accepted ? 1 : 0, pointerEvents: accepted ? "auto" : "none", minHeight: "100%", width: "100%" }}>
+              <RouteErrorBoundary>
+                <Routes>
+                  <Route path="/" element={<Navigate to="/dashboard" replace />} />
+                  <Route path={ACTIVATION_ROUTE} element={<ActivationPage />} />
+                  <Route path="/dashboard" element={<DashboardPage />} />
+                  <Route path="/mastering/create" element={<MasteringCreatePage />} />
+                  <Route path="/mastering/tasks" element={<MasteringListPage />} />
+                  <Route path="/mastering/tasks/:taskId" element={<TaskDetailPage module="smart_mastering" />} />
+                  <Route path="/aerotone/create" element={<MasteringCreatePage aerotone />} />
+                  <Route path="/stem/create" element={<StemCreatePage />} />
+                  <Route path="/tasks/:taskId" element={<TaskDetailPage module={null as any} />} />
+                  <Route path="/distribution/isrc" element={<IsrcPage />} />
+                  <Route path="/distribution/release" element={<ReleasePage />} />
+                  <Route path="/settings" element={<SettingsPage />} />
+                  <Route path="*" element={<NotFoundPage />} />
+                </Routes>
+              </RouteErrorBoundary>
+            </div>
+            <EulaModal allowDismiss={false} />
+          </AppLayout>
+        </div>
       </div>
-    </div>
+    </I18nProvider>
   );
 }
 
