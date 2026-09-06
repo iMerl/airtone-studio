@@ -8,8 +8,8 @@ const STEPS = [
 ];
 
 const FORMAT_PARTS = [
-  { code: "CC", label_zh: "国家码", label_en: "COUNTRY", desc: "两位大写字母，标识登记国/地区。" },
-  { code: "XXX", label_zh: "登记者码", label_en: "REGISTRANT", desc: "三位字母数字，标识 ISRC 登记者。" },
+  { code: "GX", label_zh: "国家码", label_en: "COUNTRY", desc: "两位大写字母，iMerl Network 专属登记国/地区。" },
+  { code: "KSP", label_zh: "登记者码", label_en: "REGISTRANT", desc: "三位字母数字，iMerl Network 专属登记者码。" },
   { code: "YY", label_zh: "年份", label_en: "YEAR", desc: "两位数字，标识录制/发行年份。" },
   { code: "NNNNN", label_zh: "序号", label_en: "DESIGNATION", desc: "五位数字，由登记者自行分配的流水号。" },
 ];
@@ -41,7 +41,7 @@ export function IsrcPage(): React.ReactElement {
           <Fingerprint size={16} style={{ color: "var(--accent)" }} />
           <span className="label-mono">CODE FORMAT · 编码格式</span>
         </div>
-        <p className="text-sm mb-4" style={{ color: "var(--fg-secondary)" }}>12 位字母数字，固定结构如下：</p>
+        <p className="text-sm mb-4" style={{ color: "var(--fg-secondary)" }}>12 位字母数字，固定结构如下（iMerl Network 专属前缀 GXKSP）：</p>
         <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
           {FORMAT_PARTS.map(p => (
             <div key={p.code} className="rounded-md border p-4" style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-tertiary)" }}>
