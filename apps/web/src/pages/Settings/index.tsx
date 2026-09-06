@@ -74,7 +74,7 @@ export function SettingsPage(): React.ReactElement {
 
           {tab === "engine" && (
             <Group title_en="DSP ENGINE" title_zh="DSP 引擎配置">
-              <SelectRow label_en="ENGINE" label_zh="默认引擎" value={settings.dsp_engine} options={["ffmpeg", "native"]} onChange={v => patch({ dsp_engine: v as any })} hint={settings.dsp_engine === "native" ? "P1 阶段可用，当前会自动回退 ffmpeg" : "P0 默认 · 100% 稳定兜底"} />
+              <SelectRow label_en="ENGINE" label_zh="默认引擎" value={settings.dsp_engine} options={["ffmpeg", "native"]} onChange={v => patch({ dsp_engine: v as any })} hint={settings.dsp_engine === "native" ? "实验性引擎，如遇问题会自动回退到默认引擎" : "默认引擎，稳定可靠"} />
               <SliderWithNumber label_en="FFMPEG CONCURRENCY" label_zh="最大并发任务" value={settings.ffmpeg_concurrency} min={1} max={16} step={1} onCommit={v => patch({ ffmpeg_concurrency: v })} unit="条" />
               <SliderWithNumber label_en="LOUDNORM PASS 2 WINDOW" label_zh="Loudnorm 二阶段滑窗数" value={settings.loudnorm_pass_2_windows} min={1} max={15} step={1} onCommit={v => patch({ loudnorm_pass_2_windows: v })} />
               <SliderWithNumber label_en="DE-ESSER FREQ" label_zh="齿音消除中心频率" value={settings.deesser_freq_hz} min={2000} max={20000} step={100} onCommit={v => patch({ deesser_freq_hz: v })} unit="Hz" />
@@ -158,9 +158,9 @@ export function SettingsPage(): React.ReactElement {
               <div className="panel p-5" style={{ backgroundColor: "var(--bg-primary)" }}>
                 <div className="text-sm leading-relaxed space-y-3" style={{ color: "var(--fg-secondary)" }}>
                   <p>版本：<b style={{color: "var(--fg-primary)"}}>v{settings.app_version || "0.1.0"}</b>（<span className="chip chip-accent">单机零登录版</span>）</p>
-                  <p>技术栈：NestJS 11 + Fastify + BullMQ + TypeORM SQLite · Vite 6 + React 19 + Tailwind + Radix + Framer Motion + lucide-react</p>
+                  <p>一款面向创作者的单机音频工作站，集母带处理、音色增强、分轨于一体。</p>
                   <p>品牌强调色：Amber #f59e0b · <span className="chip chip-accent">Melosian Sony Industrial 风格联动</span></p>
-                  <p>打包：@yao-pkg/pkg 单二进制（Windows/macOS/Linux）双击自动开浏览器访问 127.0.0.1:4000 · 或内网工作室 Docker Compose 部署</p>
+                  <p>支持 Windows / macOS / Linux 三大平台，本地安装运行，无需联网。</p>
                   <div className="pt-3 border-t" style={{ borderColor: "var(--border-primary)" }}>
                     <div className="label-mono mb-2">COPYRIGHT · 软件说明与版权</div>
                     <p>AeroTone 是 <b style={{ color: "var(--fg-primary)" }}>Melosian Creation</b> 系统的一部分。</p>

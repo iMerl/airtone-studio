@@ -85,9 +85,9 @@ export function StemCreatePage(): React.ReactElement {
   return (
     <div className="mx-auto flex max-w-7xl flex-col gap-6 px-6 py-8 pb-32">
       <header className="flex flex-col gap-1">
-        <span className="font-mono text-[10px] uppercase tracking-[0.22em]" style={{ color: "var(--fg-muted)" }}>STEM SEPARATION · Demucs 分轨</span>
+        <span className="font-mono text-[10px] uppercase tracking-[0.22em]" style={{ color: "var(--fg-muted)" }}>STEM SEPARATION · 音乐分轨</span>
         <h1 className="text-3xl font-light tracking-tight" style={{ color: "var(--fg-primary)" }}>音乐分轨 · CREATE</h1>
-        <p className="text-sm" style={{ color: "var(--fg-secondary)" }}>上传混音歌曲 → 本地 Demucs 模型分离出鼓组 / 贝斯 / 其他乐器 / 人声四条独立音轨</p>
+        <p className="text-sm" style={{ color: "var(--fg-secondary)" }}>上传混音歌曲 → 本地 AI 智能分离出鼓组 / 贝斯 / 其他乐器 / 人声四条独立音轨</p>
       </header>
 
       <CollapsibleSection defaultOpen title_en="INPUT SOURCE" title_zh="音频输入源" step={1} accent={!file} ok={!!file}>
@@ -122,7 +122,7 @@ export function StemCreatePage(): React.ReactElement {
           <div className="rounded-md border p-4" style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-secondary)" }}>
             <div className="font-mono text-[10px] uppercase tracking-[0.2em] mb-3" style={{ color: "var(--fg-muted)" }}>TIPS · 小贴士</div>
             <ul className="space-y-2 text-sm" style={{ color: "var(--fg-secondary)" }}>
-              <li className="flex gap-2"><Sparkles size={14} className="mt-0.5 shrink-0" style={{ color: "var(--accent)" }} />基于 Meta HT-Demucs 模型（fp32），本地推理不上传</li>
+              <li className="flex gap-2"><Sparkles size={14} className="mt-0.5 shrink-0" style={{ color: "var(--accent)" }} />本地 AI 分离，音频不上传，保护隐私</li>
               <li className="flex gap-2"><Layers size={14} className="mt-0.5 shrink-0" style={{ color: "var(--accent)" }} />输出 4 条独立 WAV：鼓组 / 贝斯 / 其他乐器 / 人声</li>
               <li className="flex gap-2"><Music2 size={14} className="mt-0.5 shrink-0" style={{ color: "var(--accent)" }} />建议上传 44.1kHz 立体声混音，分离质量最佳</li>
             </ul>

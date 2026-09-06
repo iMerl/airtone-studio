@@ -327,7 +327,7 @@ function AeroToneParamsBlock({ payload, setPayload }: {
             <SliderWithNumber label_en="NOISE GAIN" label_zh="噪声电平 (dB)" value={payload.noise_gain_db} min={-60} max={0} step={1} onCommit={v => patch({ noise_gain_db: v })} unit="dB" />
           </div>
         </DspChainStep>
-        <DspChainStep k="06" icon={Sparkles} title_en="LIMIT" title_zh="峰值限制" description="纯 TS 架构输出 WAV 天然无元数据，指纹去痕默认生效">
+        <DspChainStep k="06" icon={Sparkles} title_en="LIMIT" title_zh="峰值限制" description="输出成品自动去除元数据与音频指纹，保护作品信息">
           <div className="grid grid-cols-2 gap-4">
             <SliderWithNumber label_en="LIMIT CEILING" label_zh="峰值上限 (dBTP)" value={payload.alimiter_ceiling_db} min={-2} max={0} step={0.1} onCommit={v => patch({ alimiter_ceiling_db: v })} unit="dB" />
             <SliderWithNumber label_en="RELEASE" label_zh="释放时间 (ms)" value={payload.alimiter_release_ms} min={1} max={2000} step={1} onCommit={v => patch({ alimiter_release_ms: v })} unit="ms" />

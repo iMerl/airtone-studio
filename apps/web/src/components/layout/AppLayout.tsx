@@ -31,7 +31,7 @@ const NAV: NavItem[] = [
   { to: "/dashboard",            icon: LayoutDashboard,  label_zh: "总览中心",    label_en: "DASHBOARD",        group: "概览" },
   { to: "/aerotone/create",      icon: AudioWaveform,        label_zh: "物理音色",    label_en: "AEROTONE",       group: "音频处理", badge: "6 DSP 链" },
   { to: "/mastering/create",     icon: AudioLines,       label_zh: "智能母带",    label_en: "SMART MASTERING", group: "音频处理", badge: "智能" },
-  { to: "/stem/create",          icon: Music3,              label_zh: "音乐分轨",    label_en: "STEM SEPARATION", group: "音频处理", badge: "Demucs" },
+  { to: "/stem/create",          icon: Music3,              label_zh: "音乐分轨",    label_en: "STEM SEPARATION", group: "音频处理", badge: "AI 分轨" },
   { to: "/mastering/tasks",      icon: Activity,        label_zh: "任务列表",    label_en: "TASKS",            group: "音频处理" },
   { icon: Globe2, label_zh: "音乐发行", label_en: "DISTRIBUTION", group: "音乐发行", children: [
     { to: "/distribution/isrc",    icon: BadgeCheck, label_zh: "申请ISRC",  label_en: "APPLY ISRC" },
@@ -100,7 +100,7 @@ export function AppLayout({ children }: { children: React.ReactNode }): React.Re
             <div className="mt-2 rounded-md border p-3 text-xs" style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-secondary)", color: "var(--fg-secondary)" }}>
               <div className="font-mono text-[10px] uppercase tracking-widest mb-2" style={{ color: "var(--fg-muted)" }}>关于本工作站</div>
               <ul className="space-y-1 list-disc pl-4">
-                <li>纯 B/S 架构 · 全 TypeScript 栈</li>
+                <li>本地处理 · 作品数据全程在本机</li>
                 <li>单机零登录 · 可选内网 API Key 保护</li>
                 <li>Melosian Amber #f59e0b 风格联动</li>
               </ul>
