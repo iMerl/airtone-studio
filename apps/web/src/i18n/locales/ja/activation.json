@@ -19,7 +19,7 @@
     "group_name": "AirTone Studio · 公式運営 WeChat Work",
     "group_desc": "QRコードをスキャンして運営スタッフのWeChat Workを追加してください。追加後、コピーしたメッセージを送信すると、公式クリエイターグループへ招待され、永久無料のアクティベーションキーが発行されます。",
     "message_label": "以下のメッセージを送信",
-    "message_template": "AirTone Studioをアクティベート、マシンID：{{machine}}",
+    "message_template": "AirTone Studioをアクティベート、マシンID：{machine}",
     "message_copy": "アクティベーションメッセージをコピー",
     "chip_perpetual": "永久無料",
     "chip_eula": "EULA 同意済み",

@@ -156,6 +156,8 @@ void i18n
     },
     interpolation: {
       escapeValue: false,
+      prefix: "{",
+      suffix: "}",
     },
     returnNull: false,
     returnEmptyString: true,
