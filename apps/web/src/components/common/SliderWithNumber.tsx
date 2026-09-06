@@ -1,4 +1,4 @@
-import React, { useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { motion } from "framer-motion";
 import { cn } from "@/lib/utils";
 
@@ -18,6 +18,10 @@ export function SliderWithNumber({
   const [v, setV] = useState(value);
   const [editing, setEditing] = useState(false);
   const rangeRef = useRef<HTMLInputElement>(null);
+
+  // 预设切换等外部 value 变化时，同步内部显示值
+  useEffect(() => setV(value), [value]);
+
   const pct = Math.max(0, Math.min(100, ((v - min) / (max - min)) * 100));
 
   const commit = (nv: number) => {
