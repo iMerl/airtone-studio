@@ -29,7 +29,7 @@ const MASTERING_PRESETS: PresetKind[] = MASTERING_PRESET_META.map(m => ({
 
 const AEROTONE_PRESETS: PresetKind[] = [
   { key: "default_clarity", label_en: "DEFAULT CLARITY", label_zh: "清晰通透", description: "人声/对白清晰度提升首选", accent: true },
-  { key: "warm_retro",      label_en: "WARM RETRO",      label_zh: "温暖复古", description: "磁带嘶声 + 胆管失真" },
+  { key: "warm_retro",      label_en: "WARM RETRO",      label_zh: "温暖复古", description: "磁带饱和 + 磁带嘶声" },
   { key: "modern_mid",      label_en: "MODERN MID",      label_zh: "现代中频", description: "R&B / 流行主音色" },
   { key: "bass_focus",      label_en: "BASS FOCUS",      label_zh: "低频饱满", description: "Hip-Hop / Trap 重击底鼓" },
   { key: "vocal_lucidity",  label_en: "VOCAL LUCIDITY",  label_zh: "人声透澈", description: "播客 / 旁白专业级" },

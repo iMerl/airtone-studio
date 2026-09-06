@@ -41,7 +41,7 @@ export const AEROTONE_PRESET_OVERRIDES: Record<AeroTonePreset, Partial<AeroToneP
   // 现代中频：胆管偶次谐波，中频温暖、高频稍收
   modern_mid:      { distortion_mode: "tube", distortion_amount: 18, chorus_mode: "none", noise_type: "none", hp_hz: 90, lp_hz: 16000 },
   // 低频重击：二极管削波 + 低通收窄，突出底鼓 / 贝斯
-  bass_focus:      { distortion_mode: "diode", distortion_amount: 24, chorus_mode: "none", noise_type: "none", hp_hz: 35, lp_hz: 11000 },
+  bass_focus:      { distortion_mode: "diode", distortion_amount: 24, chorus_mode: "none", noise_type: "none", hp_hz: 40, lp_hz: 11000 },
   // 人声透澈：干净，但更高 HP 去除低频隆隆，保留高频清晰度
   vocal_lucidity:  { distortion_mode: "none", distortion_amount: 0, chorus_mode: "none", noise_type: "none", hp_hz: 110, lp_hz: 18000 },
   // 广电标准：轻微胆管温暖 + 室内底噪模拟广播氛围 + 更严峰值限制
