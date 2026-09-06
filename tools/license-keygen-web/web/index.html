@@ -1,0 +1,269 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>AirTone Studio · 激活码签发</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <meta name="color-scheme" content="dark" />
+</head>
+<body>
+  <!-- ============ 访问口令输入页 ============ -->
+  <section id="view-login" class="view-login" hidden>
+    <div class="login-card">
+      <div class="brand">
+        <div class="brand-mark">AT</div>
+        <div class="brand-name">AirTone Studio</div>
+        <div class="brand-sub">License Keygen · 内网签发服务</div>
+      </div>
+      <form id="login-form">
+        <label class="field">
+          <span class="label">访问口令</span>
+          <div class="hint" id="login-hint">请向部署服务的同事索取</div>
+          <input id="login-token" type="text" autocomplete="off" spellcheck="false"
+                 placeholder="ATSK-XXXX-XXXX-XXXX" autofocus />
+        </label>
+        <div id="login-error" class="error" hidden></div>
+        <button type="submit" class="btn btn-primary">进入</button>
+        <div class="login-foot">
+          <div id="login-foot">部署机本机 <code>127.0.0.1:4004</code> 仅能使用【密钥工具】Tab；内网机器只有签发/校验功能
+        </div>
+      </form>
+    </div>
+  </section>
+
+  <!-- ============ 主界面 ============ -->
+  <section id="view-app" class="view-app" hidden>
+    <header class="app-head">
+      <div class="app-head-left">
+        <div class="brand-mark sm">AT</div>
+        <div>
+          <div class="app-title">AirTone Studio · 激活码签发</div>
+          <div class="app-sub" id="app-subtitle">内网签发服务</div>
+        </div>
+      </div>
+      <div class="app-head-right">
+        <div class="chip" id="chip-pem" title="私钥状态">
+          <span class="chip-dot chip-dot-gray"></span>
+          <span id="chip-text">私钥检测中…</span>
+        </div>
+        <div class="chip chip-ip" id="chip-deploy-ips" title="内网访问地址"></div>
+        <button class="btn btn-ghost" id="btn-logout" title="清除本地访问口令登出">登出</button>
+      </div>
+    </header>
+
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="issue" role="tab">🎯 激活码签发</button>
+      <button class="tab" data-tab="verify" role="tab">🔍 激活码校验</button>
+      <button class="tab" data-tab="keytols" id="tab-keytols-tab" role="tab" hidden>🔧 密钥工具</button>
+    </nav>
+
+    <main class="container">
+      <!-- ============ 签发 ============ -->
+      <section id="tab-issue" class="tab-panel active">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">① 粘贴用户机器码</div>
+            <div class="card-sub">支持带横杠 / 无横杠 / 小写 均可，系统自动规范化</div>
+          </div>
+          <div class="field">
+            <textarea id="issue-mid" rows="3" placeholder="例：A1B2-C3D4-E5F6-G7H8-I9J0-K1L2&#10;或直接粘贴无横杠的 24 位字符"></textarea>
+            <div class="row-inline">
+              <div class="mono" id="issue-mid-norm" style="flex:1; padding:8px 12px; background:#0b1220; border:1px solid #273244; border-radius:6px; color:#f59e0b;"></div>
+              <button class="btn btn-ghost" id="btn-copy-mid" disabled>复制机器码</button>
+            </div>
+          </div>
+
+          <div class="row-actions">
+            <button class="btn btn-primary btn-lg" id="btn-issue">签发激活码</button>
+            <button class="btn btn-ghost" id="btn-clear-issue">清空</button>
+          </div>
+
+          <div id="issue-error" class="error" hidden></div>
+          <div id="issue-result" class="issue-result" hidden>
+            <div class="ir-head">
+              <span class="badge badge-ok">✅ 签发成功</span>
+              <span class="text-gray" id="issue-ts"></span>
+            </div>
+            <div class="kv">
+              <div class="kv-k">机器码</div>
+              <div class="kv-v mono" id="issue-r-mid"></div>
+            </div>
+            <div class="kv">
+              <div class="kv-k">授权版本</div>
+              <div class="kv-v">永久免费版</div>
+            </div>
+            <div class="kv kv-highlight">
+              <div class="kv-k">
+                激活码（分段）
+                <div class="text-gray text-sm">点击「一键复制」后可直接发给用户粘贴到软件激活页面</div>
+              </div>
+              <div class="kv-v">
+                <div class="mono code-block code-display" id="issue-r-display"></div>
+                <button class="btn btn-primary" data-copy="issue-r-display">一键复制</button>
+              </div>
+            </div>
+            <div class="kv kv-sub">
+              <div class="kv-k">紧凑格式</div>
+              <div class="kv-v">
+                <div class="mono code-block" id="issue-r-compact"></div>
+                <button class="btn btn-ghost" data-copy="issue-r-compact">复制</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">② 最近签发（本次服务启动后，共 <span id="hist-count">0</span> 条）</div>
+            <div class="card-sub">服务重启后清空；完整历史 CSV 请在部署机本机【密钥工具】下载</div>
+          </div>
+          <div class="table-wrap">
+            <table class="table">
+              <thead>
+                <tr>
+                  <th style="width:180px;">签发时间</th>
+                  <th style="width:120px;">来源 IP</th>
+                  <th>机器码</th>
+                  <th style="width:120px;">激活码尾号</th>
+                </tr>
+              </thead>
+              <tbody id="hist-body"><tr><td colspan="4" class="empty">暂无记录</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- ============ 校验 ============ -->
+      <section id="tab-verify" class="tab-panel">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">激活码校验</div>
+            <div class="card-sub">用户反馈激活失败时，粘贴用户的激活码 + 用户机器码，排查原因</div>
+          </div>
+          <div class="grid2">
+            <div class="field">
+              <span class="label">用户机器码</span>
+              <input id="v-mid" placeholder="A1B2-C3D4-..." />
+            </div>
+            <div class="field">
+              <span class="label">激活码（紧凑/分段均可）</span>
+              <input id="v-key" placeholder="ATSKXXXX... 或 ATSK-XXXXXXX-..." />
+            </div>
+            <div class="field" style="grid-column: span 2;">
+              <span class="label">公钥 Hex（64 位）</span>
+              <input id="v-pubhex" />
+              <div class="hint" id="v-pubhint"></div>
+            </div>
+          </div>
+          <div class="row-actions">
+            <button class="btn btn-primary" id="btn-verify">立即校验</button>
+          </div>
+          <div id="v-result" class="v-result" hidden></div>
+        </div>
+      </section>
+
+      <!-- ============ 密钥工具（仅本机） ============ -->
+      <section id="tab-keytools" class="tab-panel">
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">B1 · 私钥 & 备份状态</div>
+            <div class="card-sub">高风险操作，仅限部署机本机 <code>127.0.0.1</code></div>
+          </div>
+          <div id="kt-status" class="kt-status"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">B2 · 生成新密钥对（一生一次，极其危险）</div>
+            <div class="card-sub">生成后会覆盖现有私钥 PEM，并弹出下载「密钥对-正式生成-*.txt」，请立即打印备份并锁保险柜</div>
+          </div>
+          <div class="warn-card">
+            <div class="warn-title">🚨 覆盖现有私钥的后果</div>
+            <ul class="warn-list">
+              <li>① 旧 PEM 会被覆盖；所有老激活码新版软件不认（除非开发同步贴旧公钥）</li>
+              <li>② 需要把新公钥 Hex 贴到 <code>apps/api/src/shared/license.ts</code> 重新 build 软件</li>
+              <li>③ 所有历史用户需要重新申请激活码（可先保留旧 PEM 纸质备份以防万一）</li>
+            </ul>
+          </div>
+          <div class="checks">
+            <label class="check"><input type="checkbox" id="gen-c1" /> 我已确认当前没有正在用的老用户（或已经通知所有用户重领）</label>
+            <label class="check"><input type="checkbox" id="gen-c2" /> 我理解这是「一生一次」操作，生成后会立刻打印纸质备份并锁保险柜</label>
+            <label class="check"><input type="checkbox" id="gen-c3" /> 我会马上把新公钥 Hex 发给开发贴代码并重新 build</label>
+            <div class="field" style="margin-top:12px;">
+              <span class="label">再次输入访问口令（高风险操作校验）</span>
+              <input id="gen-token2" type="password" autocomplete="off" placeholder="输入访问口令确认" />
+            </div>
+          </div>
+          <div class="row-actions">
+            <button class="btn btn-danger btn-lg" id="btn-gen">🔴 生成新密钥对（覆盖旧 PEM）</button>
+          </div>
+          <div id="gen-error" class="error" hidden></div>
+          <div id="gen-result" class="gen-result" hidden></div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">B3 · 公钥 Hex → TypeScript 数组</div>
+            <div class="card-sub">读取最近备份 txt，或手动粘贴 Hex，输出可直接贴代码的字符数组</div>
+          </div>
+          <div class="field">
+            <span class="label">公钥 Hex（64 位）</span>
+            <input id="fmt-hex" />
+            <div class="hint">可粘贴自己的 Hex；或使用上面 B2 生成后自动填充</div>
+          </div>
+          <div class="row-actions"><button class="btn btn-primary" id="btn-fmt">格式化</button></div>
+          <pre id="fmt-out" class="fmt-out mono" hidden></pre>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">B4 · 闭环自测</div>
+            <div class="card-sub">本机机器码 → 签发 → verify，验证公私钥是一对</div>
+          </div>
+          <div class="row-actions"><button class="btn btn-primary" id="btn-selftest">开始自测</button></div>
+          <pre id="selftest-out" class="fmt-out" hidden></pre>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">B5 · 上传私钥 PEM（迁移场景）</div>
+            <div class="card-sub">从旧电脑/纸质备份恢复，将 PEM 写入部署机 ~/.airtone/license-keygen-private.pem</div>
+          </div>
+          <form id="pem-form" enctype="multipart/form-data">
+            <div class="grid2">
+              <div class="field">
+                <span class="label">选择 PEM 文件</span>
+                <input id="pem-file" type="file" accept=".pem,.txt,application/x-pem-file" />
+              </div>
+              <div class="field">
+                <span class="label">再次输入访问口令</span>
+                <input id="pem-token2" type="password" autocomplete="off" placeholder="访问口令" />
+              </div>
+            </div>
+            <div class="row-actions"><button type="submit" class="btn btn-primary">写入部署并覆盖私钥 PEM</button></div>
+            <div id="pem-result" class="pem-result" hidden></div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title">下载今日审计 CSV</div>
+            <div class="card-sub">~/.airtone/history/license-issue-YYYYMMDD.csv（完整签发/失败记录）</div>
+          </div>
+          <div class="field">
+            <span class="label">再次输入访问口令</span>
+            <input id="audit-token2" type="password" autocomplete="off" placeholder="访问口令" />
+          </div>
+          <div class="row-actions"><button class="btn btn-primary" id="btn-audit-csv">下载今日 CSV</button></div>
+        </div>
+      </section>
+    </main>
+  </section>
+
+  <!-- ============ 通用弹窗（签发确认 ============ -->
+  <div id="modal-root"></div>
+
+  <script src="/app.js" type="module"></script>
+</body>
+</html>
