@@ -14,10 +14,13 @@
     "security_desc": "机器码由本机硬件与系统信息单向哈希后生成，不包含个人隐私数据。同一台机器稳定；更换主要硬件或系统重装后需要重新申请。"
   },
   "step2": {
-    "en": "STEP 2 · JOIN GROUP",
-    "zh": "加入官方微信社群",
-    "group_name": "AirTone Studio · 官方创作者社群",
-    "group_desc": "加群后，把【机器码】粘贴到群内即可。同事会在工作时间内发放永久免费激活码。",
+    "en": "STEP 2 · ADD CONTACT",
+    "zh": "添加运营企业微信",
+    "group_name": "AirTone Studio · 官方运营企业微信",
+    "group_desc": "扫码添加运营同学的企业微信，添加成功后发送前面复制的激活话术，运营同学将邀请您进入官方创作者社群，并发放永久免费激活码。",
+    "message_label": "发送以下话术",
+    "message_template": "激活 AirTone Studio，机器码：{{machine}}",
+    "message_copy": "复制激活话术",
     "chip_perpetual": "永久免费",
     "chip_eula": "EULA 已同意",
     "chip_bound": "机器码绑定",

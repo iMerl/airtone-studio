@@ -14,10 +14,13 @@
     "security_desc": "Your Machine ID is a one-way hash of hardware & OS info — it contains no personal data. It remains stable on the same hardware; a major hardware change or OS reinstall will require re-issuance."
   },
   "step2": {
-    "en": "STEP 2 · JOIN GROUP",
-    "zh": "Join the Official WeChat Group",
-    "group_name": "AirTone Studio · Official Creators Group",
-    "group_desc": "Post your Machine ID in the group. The team will issue a free perpetual activation key within business hours.",
+    "en": "STEP 2 · ADD CONTACT",
+    "zh": "Add the Ops Team on WeChat Work",
+    "group_name": "AirTone Studio · Official Ops (WeChat Work)",
+    "group_desc": "Scan to add the Ops team on WeChat Work. Once added, send the message you copied, and they will invite you to the official creators group and issue a perpetual free activation key.",
+    "message_label": "Send the message below",
+    "message_template": "Activate AirTone Studio, Machine ID: {{machine}}",
+    "message_copy": "Copy Activation Message",
     "chip_perpetual": "Perpetual Free",
     "chip_eula": "EULA Accepted",
     "chip_bound": "Machine Bound",

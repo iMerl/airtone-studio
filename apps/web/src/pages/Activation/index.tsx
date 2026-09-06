@@ -54,6 +54,20 @@ export function ActivationPage(): React.ReactElement {
     }
   }
 
+  async function copyActivationMessage() {
+    if (isPlaceholderMachineId(machineDisplay)) {
+      toast.warn({ title: t("common:toast.warn.machine_id_not_ready"), description: t("common:toast.warn.machine_id_not_ready_desc") });
+      return;
+    }
+    const message = t("activation:step2.message_template", { machine: machineDisplay });
+    try {
+      await navigator.clipboard.writeText(message);
+      toast.success({ title: t("common:toast.success.copied"), description: t("common:desc.copied_desc") });
+    } catch {
+      toast.warn({ title: t("common:toast.error.copy_failed"), description: t("common:toast.warn.copy_fallback") });
+    }
+  }
+
   async function submit() {
     if (busy || keyIncomplete || activated) return;
     setBusy(true);
@@ -162,6 +176,19 @@ export function ActivationPage(): React.ReactElement {
                 {t("activation:step1.security_desc")}
               </div>
             </div>
+          </div>
+
+          <div className="rounded-md border p-3" style={{ borderColor: "var(--border-accent)", backgroundColor: "var(--accent-weak)" }}>
+            <div className="text-[10px] font-mono uppercase tracking-[0.22em]" style={{ color: "var(--fg-muted)" }}>{t("activation:step2.message_label")}</div>
+            <div className="mt-2 font-mono text-xs leading-relaxed break-all user-select-text" style={{ color: "var(--fg-primary)" }}>{t("activation:step2.message_template", { machine: machineDisplay })}</div>
+            <button
+              type="button"
+              onClick={copyActivationMessage}
+              disabled={isPlaceholderMachineId(machineDisplay)}
+              className={cn("btn btn-secondary mt-3 inline-flex items-center justify-center gap-2", isPlaceholderMachineId(machineDisplay) && "opacity-50 cursor-not-allowed")}
+            >
+              <Copy size={14} /> {t("activation:step2.message_copy")}
+            </button>
           </div>
         </section>
 
