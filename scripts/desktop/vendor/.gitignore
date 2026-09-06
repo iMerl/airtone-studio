@@ -1,0 +1,20 @@
+.gitkeep
+
+# --- ffmpeg static binaries ---
+ffmpeg-mac-arm64/ffmpeg
+ffmpeg-mac-arm64/ffprobe
+ffmpeg-mac-arm64/*.tar.xz
+ffmpeg-mac-arm64/*.zip
+ffmpeg-mac-x64/ffmpeg
+ffmpeg-mac-x64/ffprobe
+ffmpeg-mac-x64/*.tar.xz
+ffmpeg-mac-x64/*.zip
+ffmpeg-win-x64/ffmpeg.exe
+ffmpeg-win-x64/ffprobe.exe
+ffmpeg-win-x64/*.zip
+
+# --- Demucs ONNX models ---
+model/htdemucs.onnx
+model/*.onnx
+model/*.onnx.data
+model/*.safetensors

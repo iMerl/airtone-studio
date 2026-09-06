@@ -1,0 +1,316 @@
+const fs = require('fs');
+const path = require('path');
+const os = require('os');
+const { spawnSync } = require('child_process');
+
+const PROJECT_ROOT = process.cwd();
+const API_DIST = path.resolve(PROJECT_ROOT, 'apps', 'api', 'dist');
+const API_ASSETS_DIR = path.resolve(PROJECT_ROOT, 'apps', 'api', 'assets');
+const WEB_DIST = path.resolve(PROJECT_ROOT, 'apps', 'web', 'dist');
+const VENDOR_DIR = path.resolve(PROJECT_ROOT, 'scripts', 'desktop', 'vendor');
+const RELEASE_DIR = path.resolve(PROJECT_ROOT, 'release');
+const RUNTIME_DIR = path.join(RELEASE_DIR, 'runtime');
+
+const ensureDir = (p) => fs.mkdirSync(p, { recursive: true });
+const fileExists = (p) => {
+  try {
+    fs.accessSync(p, fs.constants.F_OK);
+    return true;
+  } catch {
+    return false;
+  }
+};
+const isExecutable = (p) => {
+  try { fs.accessSync(p, fs.constants.R_OK | fs.constants.X_OK); return true; } catch { return false; }
+};
+
+const copyDir = (from, to) => {
+  if (!fileExists(from)) return;
+  ensureDir(to);
+  fs.cpSync(from, to, { recursive: true, dereference: true, errorOnExist: false, force: true });
+};
+
+const copyFile = (from, to) => {
+  if (!fileExists(from)) return false;
+  ensureDir(path.dirname(to));
+  fs.copyFileSync(from, to);
+  return true;
+};
+
+const rmDir = (p) => {
+  if (fileExists(p)) fs.rmSync(p, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
+};
+
+const findInPath = (name) => {
+  const paths = new Set();
+  if (process.env.PATH) {
+    for (const part of process.env.PATH.split(path.delimiter)) {
+      if (part) paths.add(part);
+    }
+  }
+  for (const extra of [
+    '/usr/local/bin', '/opt/homebrew/bin', '/usr/bin', '/bin', '/opt/bin',
+    path.join(os.homedir(), '.local/bin'), path.join(os.homedir(), 'bin'),
+  ]) paths.add(extra);
+  for (const d of paths) {
+    const full = path.join(d, name);
+    if (fileExists(full) && isExecutable(full)) return full;
+  }
+  return '';
+};
+
+const findProjectModelCandidates = () => ([
+  path.resolve(PROJECT_ROOT, 'apps', 'api', 'model', 'htdemucs.onnx'),
+  path.resolve(PROJECT_ROOT, 'apps', 'api', 'assets', 'models', 'htdemucs.onnx'),
+  path.resolve(PROJECT_ROOT, 'apps', 'api', 'dist', 'model', 'htdemucs.onnx'),
+  path.resolve(PROJECT_ROOT, 'model', 'htdemucs.onnx'),
+  path.resolve(PROJECT_ROOT, 'models', 'htdemucs.onnx'),
+  path.join(os.homedir(), '.airtone', 'htdemucs.onnx'),
+  path.join(os.homedir(), '.airtone-studio', 'htdemucs.onnx'),
+  path.join(os.homedir(), 'Downloads', 'htdemucs.onnx'),
+  path.join(os.homedir(), 'Desktop', 'htdemucs.onnx'),
+]);
+
+const getNccBin = () => {
+  const candidates = [
+    path.resolve(PROJECT_ROOT, 'node_modules', '.pnpm', '@vercel+ncc@0.38.4', 'node_modules', '@vercel', 'ncc', 'dist', 'ncc', 'cli.js'),
+  ];
+  for (const p of candidates) if (fileExists(p)) return p;
+  try { return require.resolve('@vercel/ncc/dist/ncc/cli.js', { paths: [PROJECT_ROOT] }); }
+  catch (e) { return ''; }
+};
+
+const resolvePkgDir = (pkgName) => {
+  const cands = [
+    path.join(PROJECT_ROOT, 'apps', 'api'),
+    path.join(PROJECT_ROOT, 'apps', 'web'),
+    PROJECT_ROOT,
+  ];
+  for (const from of cands) {
+    try {
+      const p = require.resolve(`${pkgName}/package.json`, { paths: [from] });
+      return path.dirname(p);
+    } catch (e) {}
+  }
+  // pnpm virtual store fallback: <name>@<ver> dir in PROJECT_ROOT/node_modules/.pnpm
+  const pnpmStore = path.join(PROJECT_ROOT, 'node_modules', '.pnpm');
+  if (fs.existsSync(pnpmStore)) {
+    const dirs = fs.readdirSync(pnpmStore).filter((d) => {
+      if (pkgName.includes('/')) {
+        const [scope, name] = pkgName.split('/');
+        return d.startsWith(`${scope}+${name}@`);
+      }
+      return d.startsWith(`${pkgName}@`);
+    });
+    for (const d of dirs) {
+      let entry;
+      if (pkgName.includes('/')) {
+        const [scope, name] = pkgName.split('/');
+        entry = path.join(pnpmStore, d, 'node_modules', scope, name);
+      } else {
+        entry = path.join(pnpmStore, d, 'node_modules', pkgName);
+      }
+      if (fileExists(path.join(entry, 'package.json'))) return entry;
+    }
+  }
+  return '';
+};
+
+const bundleApiDistWithNcc = (apiDist, dstApiDir) => {
+  const entry = path.join(apiDist, 'main.js');
+  if (!fileExists(entry)) {
+    process.stderr.write(`[fatal] apps/api/dist/main.js 不存在：${entry}\n`);
+    process.exit(1);
+  }
+  const nccBin = getNccBin();
+  if (!nccBin) {
+    process.stderr.write(`[fatal] @vercel/ncc 未安装，请先：pnpm add -D -w @vercel/ncc@^0.38\n`);
+    process.exit(1);
+  }
+  ensureDir(dstApiDir);
+  const args = [
+    nccBin, 'build', entry,
+    '-o', dstApiDir,
+    '--minify',
+    '--no-cache',
+    '-e', 'better-sqlite3',
+    '-e', 'onnxruntime-node',
+    '-e', 'onnxruntime-common',
+    '-e', 'sharp',
+  ];
+  process.stdout.write(`[prepare-runtime] ncc bundle → ${dstApiDir}\n`);
+  const r = spawnSync(process.execPath, args, {
+    cwd: PROJECT_ROOT,
+    stdio: ['ignore', 'inherit', 'inherit'],
+    encoding: 'utf8',
+    maxBuffer: Infinity,
+  });
+  if (r.status !== 0) {
+    process.stderr.write(`[fatal] ncc 失败 exit=${r.status || r.signal || 'unknown'}\n`);
+    process.exit(r.status || 2);
+  }
+  const idx = path.join(dstApiDir, 'index.js');
+  const main = path.join(dstApiDir, 'main.js');
+  if (fileExists(idx)) {
+    if (fileExists(main)) fs.unlinkSync(main);
+    fs.renameSync(idx, main);
+    process.stdout.write(`[prepare-runtime] ncc ok → ${main} (${Math.round(fs.statSync(main).size / 1024)}KB)\n`);
+  } else if (!fileExists(main)) {
+    process.stderr.write(`[fatal] ncc 未产出 index.js / main.js: ${dstApiDir}\n`);
+    process.exit(1);
+  }
+  // 确保 external 原生包完整复制到 runtime/api/node_modules/
+  const dstNm = path.join(dstApiDir, 'node_modules');
+  ensureDir(dstNm);
+  const externals = [
+    { name: 'better-sqlite3' },
+    { name: 'onnxruntime-node' },
+    { name: 'onnxruntime-common' },
+  ];
+  for (const { name } of externals) {
+    const src = resolvePkgDir(name);
+    if (!src) {
+      process.stderr.write(`[warn] external package 找不到真实目录：${name}（启动可能报 MODULE_NOT_FOUND）\n`);
+      continue;
+    }
+    const dst = path.join(dstNm, name);
+    rmDir(dst);
+    copyDir(src, dst);
+    process.stdout.write(`[prepare-runtime] external copied: ${name} ← ${src}\n`);
+  }
+  // 额外：对每个已复制的外部包，再深度解析其 package.json dependencies，把缺失的子 dep 也一并复制（1 层）
+  const seen = new Set(externals.map(e => e.name));
+  const queue = externals.map(e => e.name);
+  while (queue.length) {
+    const cur = queue.shift();
+    const curDir = path.join(dstNm, cur);
+    const curPkg = path.join(curDir, 'package.json');
+    if (!fileExists(curPkg)) continue;
+    let deps = {};
+    try { deps = JSON.parse(fs.readFileSync(curPkg, 'utf8')).dependencies || {}; } catch(e) {}
+    for (const dep of Object.keys(deps)) {
+      if (seen.has(dep)) continue;
+      seen.add(dep);
+      const need = path.join(dstNm, dep, 'package.json');
+      if (fileExists(need)) continue;
+      const src = resolvePkgDir(dep);
+      if (!src) continue;
+      const dst = path.join(dstNm, dep);
+      rmDir(dst);
+      copyDir(src, dst);
+      process.stdout.write(`[prepare-runtime] sub-dep copied: ${cur} → ${dep} ← ${src}\n`);
+      queue.push(dep);
+    }
+  }
+};
+
+const copyNativeModules = (to) => {
+  const packages = ['onnxruntime-node', 'onnxruntime-common', 'better-sqlite3'];
+  const dstNm = path.join(to, 'node_modules');
+  ensureDir(dstNm);
+  for (const name of packages) {
+    if (fileExists(path.join(dstNm, name, 'package.json'))) continue;
+    const src = resolvePkgDir(name);
+    if (!src) continue;
+    const dst = path.join(dstNm, name);
+    rmDir(dst);
+    copyDir(src, dst);
+  }
+};
+
+const copyFfmpegWithFallback = (vendorDir, binName, runtimeBinDir, arch) => {
+  const to = path.join(runtimeBinDir, binName);
+  const from = path.join(vendorDir, binName);
+  if (fileExists(from)) {
+    copyFile(from, to);
+    try { fs.chmodSync(to, 0o755); } catch {}
+    process.stdout.write(`[prepare-runtime] copied bin: ${binName} (${arch}) [from vendor]\n`);
+    return true;
+  }
+  if (process.platform !== 'win32') {
+    const sysPath = findInPath(binName);
+    if (sysPath) {
+      process.stdout.write(`[prepare-runtime] vendor 缺 ${binName}，从系统 PATH 回退复制：${sysPath}\n`);
+      copyFile(sysPath, to);
+      try { fs.chmodSync(to, 0o755); } catch {}
+      return true;
+    }
+  }
+  process.stderr.write(`[warn] ffmpeg 二进制缺失（vendor + 系统 PATH 均找不到）：${from}\n`);
+  return false;
+};
+
+const copyModelWithFallback = (runtimeModelsDir) => {
+  const vendorFrom = path.join(VENDOR_DIR, 'model', 'htdemucs.onnx');
+  const to = path.join(runtimeModelsDir, 'htdemucs.onnx');
+  if (fileExists(vendorFrom)) {
+    copyFile(vendorFrom, to);
+    process.stdout.write('[prepare-runtime] copied model: htdemucs.onnx [from vendor/model]\n');
+    return true;
+  }
+  for (const cand of findProjectModelCandidates()) {
+    if (fileExists(cand)) {
+      process.stdout.write(`[prepare-runtime] vendor 缺 htdemucs.onnx，从项目默认目录回退复制：${cand}\n`);
+      copyFile(cand, to);
+      return true;
+    }
+  }
+  process.stderr.write('[warn] htdemucs.onnx 模型缺失（vendor + 项目默认目录均找不到）\n');
+  return false;
+};
+
+const detectArch = (argvWin) => {
+  if (argvWin) return 'win-x64';
+  return process.arch === 'arm64' ? 'mac-arm64' : 'mac-x64';
+};
+
+const main = () => {
+  const arch = detectArch(process.argv.includes('--win'));
+  process.stdout.write(`[prepare-runtime] target arch=${arch}\n`);
+
+  if (!fileExists(API_DIST)) {
+    process.stderr.write(`API dist 不存在：${API_DIST}\n请先执行：pnpm run build\n`);
+    process.exit(1);
+  }
+  if (!fileExists(WEB_DIST)) {
+    process.stderr.write(`Web dist 不存在：${WEB_DIST}\n请先执行：pnpm run build\n`);
+    process.exit(1);
+  }
+
+  ensureDir(RELEASE_DIR);
+  rmDir(RUNTIME_DIR);
+  ensureDir(RUNTIME_DIR);
+
+  bundleApiDistWithNcc(API_DIST, path.join(RUNTIME_DIR, 'api'));
+  copyDir(WEB_DIST, path.join(RUNTIME_DIR, 'web'));
+  copyDir(path.join(API_ASSETS_DIR, 'ir'), path.join(RUNTIME_DIR, 'ir'));
+
+  copyNativeModules(path.join(RUNTIME_DIR, 'api'));
+
+  ensureDir(path.join(RUNTIME_DIR, 'bin'));
+  ensureDir(path.join(RUNTIME_DIR, 'models'));
+
+  if (arch.startsWith('mac')) {
+    const ffmpegVendor = arch === 'mac-arm64'
+      ? path.join(VENDOR_DIR, 'ffmpeg-mac-arm64')
+      : path.join(VENDOR_DIR, 'ffmpeg-mac-x64');
+    copyFfmpegWithFallback(ffmpegVendor, 'ffmpeg', path.join(RUNTIME_DIR, 'bin'), arch);
+    copyFfmpegWithFallback(ffmpegVendor, 'ffprobe', path.join(RUNTIME_DIR, 'bin'), arch);
+  } else if (arch === 'win-x64') {
+    const ffmpegVendor = path.join(VENDOR_DIR, 'ffmpeg-win-x64');
+    copyFfmpegWithFallback(ffmpegVendor, 'ffmpeg.exe', path.join(RUNTIME_DIR, 'bin'), arch);
+    copyFfmpegWithFallback(ffmpegVendor, 'ffprobe.exe', path.join(RUNTIME_DIR, 'bin'), arch);
+  }
+
+  copyModelWithFallback(path.join(RUNTIME_DIR, 'models'));
+
+  process.stdout.write(`[prepare-runtime] 完成 → ${RUNTIME_DIR}\n`);
+  if (process.argv.includes('--verbose') || process.argv.includes('-v')) {
+    try {
+      const lines = spawnSync('find', [RUNTIME_DIR, '-maxdepth', '3', '-type', 'f'], { encoding: 'utf8' });
+      process.stdout.write(`\n--- 运行时目录结构（前 50 行） ---\n${(lines.stdout || '').split('\n').slice(0, 50).join('\n')}\n`);
+    } catch {}
+  }
+};
+
+main();

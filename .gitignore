@@ -20,3 +20,24 @@ airtone.db-journal
 .vscode/
 .idea/
 *.tsbuildinfo
+
+### AirTone Studio 桌面打包运行时产物（禁止 commit 二进制大文件）
+release/runtime/
+release/pkg-cache/
+release/*.zip
+release/*.app/
+scripts/desktop/vendor/ffmpeg-*/
+scripts/desktop/vendor/model/*.onnx
+scripts/desktop/vendor/model/*.bin
+scripts/desktop/vendor/model/*.pt
+scripts/desktop/vendor/model/*.safetensors
+
+### 桌面打包临时代码/冒烟脚本（CI 产生）
+.smoke-app.cjs
+.run-nest.cjs
+.find-onnx.cjs
+.poll.cjs
+_probe.cjs
+_diag-*.cjs
+_sanity-*.cjs
+:memory:.ses

@@ -129,10 +129,10 @@ var _msgpackLib_global = (function() {
     }
     var fengariPkg = findPkg('fengari');
     var fengariInteropPkg = findPkg('fengari-interop');
-    if (!fengariPkg || !fengariInteropPkg) { console.error('[patch-fengari-push] cannot find pkgs'); return; }
+    if (!fengariPkg || !fengariInteropPkg) { return; }
     var fiDef = fengariInteropPkg && fengariInteropPkg.default ? fengariInteropPkg.default : fengariInteropPkg;
     var luaDef = fengariPkg && fengariPkg.default ? fengariPkg.default : fengariPkg;
-    if (!fiDef || !fiDef.push || !luaDef || !luaDef.lua) { console.error('[patch-fengari-push] missing push/lua'); return; }
+    if (!fiDef || !fiDef.push || !luaDef || !luaDef.lua) { return; }
     var origPush = fiDef.push;
     if (origPush && !origPush.__airtonePatched) {
       function airtone_patched_push(L, value) {
@@ -177,7 +177,7 @@ var _msgpackLib_global = (function() {
       fiDef.push = airtone_patched_push;
       fiDef.push.__airtonePatched = true;
     }
-  } catch (e) { console.error('[patch-fengari-push] fail', e && e.message, e && e.stack); }
+  } catch (e) { return; }
 })();
 var defineGlobalCjson = function(vm) {
     try {
