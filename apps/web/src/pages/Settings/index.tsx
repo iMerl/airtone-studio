@@ -3,7 +3,7 @@ import { useSettings } from "@/contexts/SettingsContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useApiKey } from "@/contexts/ApiKeyContext";
 import { useToast } from "@/components/ui/toast";
-import { FACTORY_SETTINGS } from "@airtone/shared";
+import { FACTORY_SETTINGS, MASTERING_PRESET_LIST } from "@airtone/shared";
 import { SliderWithNumber } from "@/components/common/SliderWithNumber";
 import { useEula } from "@/hooks/useEula";
 import { EulaModal } from "@/components/common/EulaModal";
@@ -115,7 +115,7 @@ export function SettingsPage(): React.ReactElement {
               </div>
               <SliderWithNumber label_en="UI SCALE" label_zh="界面缩放倍率" value={scale} min={0.8} max={1.5} step={0.05} onCommit={v => setScale(v)} unit="x" />
               <SelectRow label_en="LANGUAGE" label_zh="界面语言" value={settings.language} options={["zh", "en", "ja"]} onChange={v => patch({ language: v as any })} />
-              <SelectRow label_en="DEFAULT MASTERING PRESET" label_zh="默认母带预设" value={settings.default_mastering_preset} options={["default", "pop_bright", "hiphop_punch", "warm_vintage", "vocal_focus", "punch_drums"]} onChange={v => patch({ default_mastering_preset: v })} />
+              <SelectRow label_en="DEFAULT MASTERING PRESET" label_zh="默认母带预设" value={settings.default_mastering_preset} options={[...MASTERING_PRESET_LIST]} onChange={v => patch({ default_mastering_preset: v })} />
               <SelectRow label_en="DEFAULT AEROTONE PRESET" label_zh="默认 AeroTone 预设" value={settings.default_aerotone_preset} options={["default_clarity", "warm_retro", "modern_mid", "bass_focus", "vocal_lucidity", "broadcast_smart"]} onChange={v => patch({ default_aerotone_preset: v })} />
             </Group>
           )}

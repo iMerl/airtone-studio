@@ -9,7 +9,7 @@ import { applyCompressor } from "./compressor";
 import { applyDeesser } from "./deesser";
 import { applyLimiter } from "./limiter";
 import { measureLoudness, measureIntegratedLufs } from "./lufs";
-import type { SmartMasteringPayload } from "@airtone/shared";
+import { MASTERING_PRESET_EQ, type SmartMasteringPayload } from "@airtone/shared";
 
 export interface MasteringChainInput {
   samples: Float32Array;
@@ -29,16 +29,25 @@ function buildEqFilters(p: SmartMasteringPayload, sampleRate: number): Biquad[] 
   const filters: Biquad[] = [];
   const addPeak = (f: number, q: number, g: number) => { if (g !== 0) filters.push(new Biquad("peaking", sampleRate, f, q, g)); };
   const preset = p.preset ?? "default";
-  switch (preset) {
-    case "pop_bright": addPeak(2800, 1.2, 3.5); addPeak(6500, 1, 2.5); addPeak(12000, 0.7, 4); break;
-    case "hiphop_punch": addPeak(60, 0.8, 4); addPeak(120, 0.9, 3); addPeak(3000, 1.2, -2); addPeak(9000, 0.8, 1.5); break;
-    case "warm_vintage": filters.push(new Biquad("lowpass", sampleRate, 12000, 0.707)); addPeak(120, 1, 3); addPeak(300, 1, 2); addPeak(2500, 1.2, -2.5); break;
-    case "vocal_focus": filters.push(new Biquad("highpass", sampleRate, 90, 0.707)); addPeak(200, 1, -2); addPeak(2500, 1.5, 4); addPeak(5000, 1.2, 3); addPeak(9000, 0.9, 1.5); break;
-    case "punch_drums": addPeak(55, 0.8, 5); addPeak(150, 0.9, 3.5); addPeak(3500, 1.2, -2); addPeak(8000, 0.9, 2); break;
-    case "cinematic_huge": addPeak(35, 0.7, 4); addPeak(110, 0.9, 3); addPeak(1000, 1.2, -2.5); addPeak(7000, 0.7, 2.5); break;
-    case "classical_balance": filters.push(new Biquad("highpass", sampleRate, 28, 0.707)); addPeak(80, 0.9, 1.5); addPeak(2000, 1, 1); addPeak(9000, 0.8, 1); break;
-    case "default":
-    default: addPeak(110, 1, 1.5); addPeak(2500, 1, 1); addPeak(9500, 0.8, 1.5);
+  const bands = MASTERING_PRESET_EQ[preset] ?? MASTERING_PRESET_EQ["default"];
+  for (const band of bands) {
+    switch (band.type) {
+      case "peaking":
+        if (band.gain_db !== 0) filters.push(new Biquad("peaking", sampleRate, band.freq_hz, band.q ?? 1, band.gain_db ?? 0));
+        break;
+      case "lowpass":
+        filters.push(new Biquad("lowpass", sampleRate, band.freq_hz, band.q ?? 0.707));
+        break;
+      case "highpass":
+        filters.push(new Biquad("highpass", sampleRate, band.freq_hz, band.q ?? 0.707));
+        break;
+      case "lowshelf":
+        filters.push(new Biquad("lowshelf", sampleRate, band.freq_hz, band.q ?? 0.5, band.gain_db ?? 0));
+        break;
+      case "highshelf":
+        filters.push(new Biquad("highshelf", sampleRate, band.freq_hz, band.q ?? 0.5, band.gain_db ?? 0));
+        break;
+    }
   }
   if (p.eq_low_shelf_db) filters.push(new Biquad("lowshelf", sampleRate, 200, 0.5, p.eq_low_shelf_db));
   if (p.eq_mid_peak_db) addPeak(2000, 1.5, p.eq_mid_peak_db);

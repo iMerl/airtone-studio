@@ -1,23 +1,58 @@
 import { z } from "zod";
+import presetsDataRaw from "./mastering-presets.json";
 
-export const MASTERING_PLATFORM_TARGETS = [
-  { key: "spotify",   name: "Spotify",         target_lufs: -14, ceiling: -1.0, channel_count: 2 },
-  { key: "apple",     name: "Apple Music",     target_lufs: -16, ceiling: -1.0, channel_count: 2 },
-  { key: "youtube",   name: "YouTube",         target_lufs: -14, ceiling: -1.0, channel_count: 2 },
-  { key: "tiktok",    name: "短视频 (抖音/视频号)", target_lufs: -14, ceiling: -0.8, channel_count: 2 },
-  { key: "broadcast", name: "广播电视 EBU R128",target_lufs: -23, ceiling: -1.0, channel_count: 2 },
-  { key: "podcast",   name: "播客 (Audible)",  target_lufs: -16, ceiling: -1.0, channel_count: 1 },
-  { key: "custom",    name: "自定义",          target_lufs: -14, ceiling: -1.0, channel_count: 2 },
-] as const;
-
-export type MasteringPlatformKey = typeof MASTERING_PLATFORM_TARGETS[number]["key"];
-
+// ===== 类型锚点（编译时已知的字面量 key，供 zod enum 与类型推断使用）=====
 export const MASTERING_PRESET_LIST = [
   "default", "pop_bright", "hiphop_punch", "warm_vintage",
   "vocal_focus", "punch_drums", "cinematic_huge", "classical_balance",
 ] as const;
 export type MasteringPreset = typeof MASTERING_PRESET_LIST[number];
 
+const PLATFORM_KEYS = ["spotify", "apple", "youtube", "tiktok", "broadcast", "podcast", "custom"] as const;
+export type MasteringPlatformKey = typeof PLATFORM_KEYS[number];
+
+// ===== JSON 数据源校验 =====
+export const EQ_BAND_SCHEMA = z.object({
+  type: z.enum(["peaking", "lowpass", "highpass", "lowshelf", "highshelf"]),
+  freq_hz: z.number().positive(),
+  q: z.number().optional(),
+  gain_db: z.number().optional(),
+});
+export type EqBand = z.infer<typeof EQ_BAND_SCHEMA>;
+
+const MASTERING_PRESETS_DATA_SCHEMA = z.object({
+  schema_version: z.string(),
+  title: z.string(),
+  presets: z.array(z.object({
+    key: z.enum(MASTERING_PRESET_LIST),
+    label_en: z.string(),
+    label_zh: z.string(),
+    description: z.string(),
+    accent: z.boolean().optional(),
+    params: z.object({
+      air_db: z.number(),
+      dynamic_amount: z.number(),
+      makeup_gain_db: z.number(),
+      eq_low_shelf_db: z.number(),
+      eq_mid_peak_db: z.number(),
+      eq_high_shelf_db: z.number(),
+      enable_deesser: z.boolean(),
+    }),
+    eq_curve: z.array(EQ_BAND_SCHEMA),
+  })),
+  platform_targets: z.array(z.object({
+    key: z.enum(PLATFORM_KEYS),
+    name: z.string(),
+    target_lufs: z.number(),
+    ceiling_db: z.number(),
+    channel_count: z.number().int(),
+  })),
+  param_schema: z.record(z.unknown()),
+});
+
+const PRESETS_DATA = MASTERING_PRESETS_DATA_SCHEMA.parse(presetsDataRaw);
+
+// ===== payload schema =====
 export const SMART_MASTERING_PAYLOAD_SCHEMA = z.object({
   preset: z.enum(MASTERING_PRESET_LIST).default("default"),
   air_db: z.number().min(0).max(5).default(1.5),
@@ -34,18 +69,47 @@ export const SMART_MASTERING_PAYLOAD_SCHEMA = z.object({
 
 export type SmartMasteringPayload = z.infer<typeof SMART_MASTERING_PAYLOAD_SCHEMA>;
 
-// 每个母带预设绑定的前端可见参数（air / dynamics / makeup / EQ / deesser），
-// 让「预设切换」在高级参数面板上有直观反馈，并让不同预设的听感差异更明显。
-export const MASTERING_PRESET_OVERRIDES: Record<MasteringPreset, Partial<SmartMasteringPayload>> = {
-  default:            { air_db: 1.5, dynamic_amount: 50, makeup_gain_db: 1.5, eq_low_shelf_db: 0.0, eq_mid_peak_db: 0.0, eq_high_shelf_db: 0.5, enable_deesser: true },
-  pop_bright:         { air_db: 3.0, dynamic_amount: 55, makeup_gain_db: 2.0, eq_low_shelf_db: 0.0, eq_mid_peak_db: 1.0, eq_high_shelf_db: 3.0, enable_deesser: true },
-  hiphop_punch:       { air_db: 1.0, dynamic_amount: 65, makeup_gain_db: 2.5, eq_low_shelf_db: 3.0, eq_mid_peak_db: -0.5, eq_high_shelf_db: 0.5, enable_deesser: false },
-  warm_vintage:       { air_db: 0.5, dynamic_amount: 45, makeup_gain_db: 2.0, eq_low_shelf_db: 1.5, eq_mid_peak_db: -1.5, eq_high_shelf_db: -1.0, enable_deesser: true },
-  vocal_focus:        { air_db: 2.5, dynamic_amount: 50, makeup_gain_db: 2.0, eq_low_shelf_db: -1.5, eq_mid_peak_db: 3.0, eq_high_shelf_db: 1.5, enable_deesser: true },
-  punch_drums:        { air_db: 0.5, dynamic_amount: 70, makeup_gain_db: 2.0, eq_low_shelf_db: 4.0, eq_mid_peak_db: 0.0, eq_high_shelf_db: 1.0, enable_deesser: false },
-  cinematic_huge:     { air_db: 1.5, dynamic_amount: 60, makeup_gain_db: 2.5, eq_low_shelf_db: 3.5, eq_mid_peak_db: -1.0, eq_high_shelf_db: 1.5, enable_deesser: true },
-  classical_balance:  { air_db: 1.0, dynamic_amount: 35, makeup_gain_db: 1.0, eq_low_shelf_db: 0.5, eq_mid_peak_db: 0.5, eq_high_shelf_db: 0.5, enable_deesser: true },
-};
+// ===== 从 JSON 派生导出（替代硬编码）=====
+
+export const MASTERING_PLATFORM_TARGETS = PRESETS_DATA.platform_targets.map((t) => ({
+  key: t.key,
+  name: t.name,
+  target_lufs: t.target_lufs,
+  ceiling: t.ceiling_db,
+  channel_count: t.channel_count,
+}));
+
+export const MASTERING_PRESET_OVERRIDES: Record<MasteringPreset, Partial<SmartMasteringPayload>> = PRESETS_DATA.presets.reduce(
+  (acc, p) => {
+    acc[p.key] = p.params;
+    return acc;
+  },
+  {} as Record<MasteringPreset, Partial<SmartMasteringPayload>>,
+);
+
+export interface MasteringPresetMeta {
+  key: MasteringPreset;
+  label_en: string;
+  label_zh: string;
+  description: string;
+  accent: boolean;
+}
+
+export const MASTERING_PRESET_META: MasteringPresetMeta[] = PRESETS_DATA.presets.map((p) => ({
+  key: p.key,
+  label_en: p.label_en,
+  label_zh: p.label_zh,
+  description: p.description,
+  accent: p.accent ?? false,
+}));
+
+export const MASTERING_PRESET_EQ: Record<MasteringPreset, EqBand[]> = PRESETS_DATA.presets.reduce(
+  (acc, p) => {
+    acc[p.key] = p.eq_curve;
+    return acc;
+  },
+  {} as Record<MasteringPreset, EqBand[]>,
+);
 
 // 生成某个预设的完整 payload（含 preset 专属参数；target_lufs / ceiling_db 由目标平台决定，需调用方覆盖）。
 export function buildMasteringPayload(preset: MasteringPreset, overrides?: Partial<SmartMasteringPayload>): SmartMasteringPayload {

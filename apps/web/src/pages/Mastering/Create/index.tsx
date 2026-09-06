@@ -15,18 +15,17 @@ import { ACTIVATION_ROUTE } from "@/constants/license";
 import {
   SMART_MASTERING_PAYLOAD_SCHEMA, AEROTONE_PAYLOAD_SCHEMA, MASTERING_PLATFORM_TARGETS,
   CREATE_MASTERING_BODY_SCHEMA, CREATE_AEROTONE_BODY_SCHEMA, buildAeroTonePayload,
-  buildMasteringPayload, MASTERING_PRESET_LIST, AEROTONE_PRESET_LIST,
+  buildMasteringPayload, MASTERING_PRESET_LIST, MASTERING_PRESET_META, AEROTONE_PRESET_LIST,
   type SmartMasteringPayload, type AeroTonePayload, type AeroTonePreset, type MasteringPreset, type MasteringPlatformKey,
 } from "@airtone/shared";
 
-const MASTERING_PRESETS: PresetKind[] = [
-  { key: "default",       label_en: "DEFAULT",      label_zh: "默认均衡", description: "全能平衡；流媒体发行首选", accent: true },
-  { key: "pop_bright",    label_en: "POP BRIGHT",   label_zh: "流行亮眼", description: "高频提亮、人声靠前" },
-  { key: "hiphop_punch",  label_en: "HIPHOP PUNCH", label_zh: "嘻哈重击", description: "低频扎实、动态收束" },
-  { key: "warm_vintage",  label_en: "WARM VINTAGE", label_zh: "温暖复古", description: "磁带模拟、中频饱满" },
-  { key: "vocal_focus",   label_en: "VOCAL FOCUS",  label_zh: "人声优先", description: "播客/有声书场景" },
-  { key: "punch_drums",   label_en: "PUNCH DRUMS",  label_zh: "鼓点冲击", description: "EDM / 电子舞曲" },
-];
+const MASTERING_PRESETS: PresetKind[] = MASTERING_PRESET_META.map(m => ({
+  key: m.key,
+  label_en: m.label_en,
+  label_zh: m.label_zh,
+  description: m.description,
+  accent: m.accent,
+}));
 
 const AEROTONE_PRESETS: PresetKind[] = [
   { key: "default_clarity", label_en: "DEFAULT CLARITY", label_zh: "清晰通透", description: "人声/对白清晰度提升首选", accent: true },
@@ -64,7 +63,7 @@ export function MasteringCreatePage({ aerotone = false }: { aerotone?: boolean }
     : "上传音频 → 选择风格 + 目标平台 → 一键母带，达标流媒体发行响度";
 
   const platformTarget = useMemo(() =>
-    MASTERING_PLATFORM_TARGETS.find(t => t.key === platform) ?? MASTERING_PLATFORM_TARGETS[0], [platform]);
+    MASTERING_PLATFORM_TARGETS.find(t => t.key === platform) ?? MASTERING_PLATFORM_TARGETS[0]!, [platform]);
 
   const [mPayload, setMPayload] = useState<SmartMasteringPayload>(() => {
     const preset: MasteringPreset = (MASTERING_PRESET_LIST as readonly string[]).includes(presetKey)
