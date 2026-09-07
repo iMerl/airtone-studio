@@ -216,6 +216,25 @@ const packageForArch = async (arch, context) => {
 
 const main = async () => {
   const env = { ...process.env, PKG_CACHE_PATH: PKG_CACHE_DIR };
+  // 修复：@yao-pkg/pkg 内嵌需要从源码重编 Node 20 时，Xcode CLT 默认找不到 C++ 标准头 (cstring/climits)
+  // → 与 prepare-runtime.cjs rebuildNativeModules V2 里 better-sqlite3 build 走同一套 SDKROOT / CPLUS_INCLUDE_PATH 注入
+  if (process.platform === 'darwin') {
+    let sdkroot = process.env.SDKROOT || '';
+    if (!sdkroot) {
+      try {
+        const r = spawnSync('xcrun', ['--sdk', 'macosx', '--show-sdk-path'], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
+        if (r.status === 0 && r.stdout) sdkroot = r.stdout.trim();
+      } catch (_) {}
+    }
+    if (sdkroot) {
+      env.SDKROOT = sdkroot;
+      env.CPLUS_INCLUDE_PATH = `${sdkroot}/usr/include/c++/v1:${sdkroot}/usr/include` + (env.CPLUS_INCLUDE_PATH ? `:${env.CPLUS_INCLUDE_PATH}` : '');
+      env.CXXFLAGS = `-isysroot ${sdkroot} -I${sdkroot}/usr/include/c++/v1` + (env.CXXFLAGS ? ` ${env.CXXFLAGS}` : '');
+      env.CFLAGS = `-isysroot ${sdkroot}` + (env.CFLAGS ? ` ${env.CFLAGS}` : '');
+      env.LDFLAGS = `-isysroot ${sdkroot}` + (env.LDFLAGS ? ` ${env.LDFLAGS}` : '');
+      process.stdout.write(`[pack-mac] injected Xcode SDKROOT=${sdkroot} (fix pkg rebuild node missing cstring)\n`);
+    }
+  }
   let pkgBinJs;
   try {
     pkgBinJs = require.resolve('@yao-pkg/pkg/lib-es5/bin.js');
