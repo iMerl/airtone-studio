@@ -127,14 +127,14 @@ const bundleApiDistWithNcc = (apiDist, dstApiDir) => {
     process.stderr.write(`[fatal] @vercel/ncc 未安装，请先：pnpm add -D -w @vercel/ncc@^0.38\n`);
     process.exit(1);
   }
-  // 防止 ncc 把 entry 同目录里的 build/Release/*.node 当静态资源打进 bundle（历史 V2 rebuild 会在 dist 残留 better_sqlite3.node）
-  // 造成 main.js 注入 dynamic require("build/Release/better_sqlite3.node") → ABI 崩
+  // 防止 ncc 把 entry 同目录里的 build/Release/*.node 当静态资源打进 bundle（任何原生 .node 落入 dist 都会触发）
+  // 造成 main.js 注入 dynamic require("build/Release/*.node") → ABI 崩
   const badDir = path.join(apiDist, 'build');
   if (fileExists(badDir)) {
     rmDir(badDir);
     process.stdout.write(`[prepare-runtime] cleanup ${badDir} (ncc asset)\n`);
   }
-  // 每次 bundle 前先清空 dstApiDir，防止前一次 build 残留（例如 V2 rebuild 留下的 build/Release/better_sqlite3.node）
+  // 每次 bundle 前先清空 dstApiDir，防止前一次 build 残留（例如任何原生 .node build/Release/ 产物）
   // 被 ncc 当作 asset 拷进 snapshot + 在 main.js 里注入 dynamic require → 重启 ABI 崩
   rmDir(dstApiDir);
   ensureDir(dstApiDir);

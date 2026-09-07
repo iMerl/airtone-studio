@@ -217,7 +217,7 @@ const packageForArch = async (arch, context) => {
 const main = async () => {
   const env = { ...process.env, PKG_CACHE_PATH: PKG_CACHE_DIR };
   // 修复：@yao-pkg/pkg 内嵌需要从源码重编 Node 20 时，Xcode CLT 默认找不到 C++ 标准头 (cstring/climits)
-  // → 与 prepare-runtime.cjs rebuildNativeModules V2 里 better-sqlite3 build 走同一套 SDKROOT / CPLUS_INCLUDE_PATH 注入
+  // → 通过 SDKROOT / CPLUS_INCLUDE_PATH / CXXFLAGS 注入 Mac SDK 路径
   if (process.platform === 'darwin') {
     let sdkroot = process.env.SDKROOT || '';
     if (!sdkroot) {
