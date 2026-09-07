@@ -1,0 +1,387 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f59e0b" />
+    <meta name="description" content="AirTone Studio · 流媒体母带工作站" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="AirTone Studio" />
+    <meta property="og:title" content="AirTone Studio · 流媒体母带工作站" />
+    <meta property="og:description" content="本地运行、零登录的智能音频处理工作站" />
+    <meta property="og:image" content="https://airtone.melosian.com/assets/icon-1024.png" />
+
+    <link rel="icon" type="image/x-icon" href="assets/favicon.ico" />
+    <title>AirTone Studio · 流媒体母带工作站</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+
+  <body>
+    <!-- ==================================================================
+         Header
+         ================================================================== -->
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="#top" aria-label="AirTone Studio">
+          <svg class="logo-mark" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <rect x="20.5" y="20.5" width="471" height="471" rx="82" fill="#0d0d10" stroke="#f59e0b" stroke-width="4" />
+            <path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z" fill="#f59e0b" transform="translate(256 256) scale(14.5067) translate(-12 -12)" />
+          </svg>
+          <span class="brand-name">AirTone <span>Studio</span></span>
+        </a>
+
+        <nav class="nav-links" id="nav-links">
+          <a href="#features" data-i18n="nav.features">核心能力</a>
+          <a href="#why" data-i18n="nav.why">为什么选 AirTone</a>
+          <a href="#compliance" data-i18n="nav.compliance">响度合规</a>
+          <a href="#workflow" data-i18n="nav.workflow">工作流</a>
+          <a href="#download" data-i18n="nav.download">下载</a>
+        </nav>
+
+        <div class="header-actions">
+          <div class="lang-switcher" role="group" aria-label="Language">
+            <button class="lang-btn" data-lang="zh" type="button">简体中文</button>
+            <button class="lang-btn" data-lang="en" type="button">English</button>
+            <button class="lang-btn" data-lang="ja" type="button">日本語</button>
+          </div>
+          <button class="nav-toggle" id="nav-toggle" type="button" aria-label="Menu">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <line x1="4" y1="7" x2="20" y2="7" />
+              <line x1="4" y1="12" x2="20" y2="12" />
+              <line x1="4" y1="17" x2="20" y2="17" />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main id="top">
+      <!-- ================================================================
+           Hero
+           ================================================================ -->
+      <section class="hero">
+        <div class="container hero-grid">
+          <div class="hero-copy">
+            <span class="eyebrow" data-i18n="hero.tagline">Streaming Mastering Workstation</span>
+            <h1>
+              <span data-i18n="hero.title">让每首作品，达到发行级标准</span>
+            </h1>
+            <p class="hero-desc" data-i18n="hero.desc">
+              AirTone Studio 提供智能母带与物理音色增强两大工作流，所有处理均在本地完成。
+            </p>
+
+            <div class="hero-cta">
+              <a class="btn btn-primary" href="#download" data-i18n="hero.cta_primary">立即下载</a>
+              <a class="btn btn-ghost" href="#features" data-i18n="hero.cta_secondary">了解更多</a>
+            </div>
+
+            <div class="hero-chips">
+              <span class="chip" data-i18n="hero.chip_local">本地运行</span>
+              <span class="chip chip-accent" data-i18n="hero.chip_login">零注册 · 零登录</span>
+              <span class="chip" data-i18n="hero.chip_melosian">Melosian 品牌联动</span>
+            </div>
+          </div>
+
+          <div class="hero-visual">
+            <div class="device">
+              <div class="device-bar">
+                <span class="dot"></span>
+                <span class="dot"></span>
+                <span class="dot"></span>
+                <span class="title">AirTone Studio</span>
+              </div>
+              <div class="device-body">
+                <div class="device-logo">
+                  <svg class="logo-mark" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                    <rect x="20.5" y="20.5" width="471" height="471" rx="82" fill="#0d0d10" stroke="#f59e0b" stroke-width="4" />
+                    <path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z" fill="#f59e0b" transform="translate(256 256) scale(14.5067) translate(-12 -12)" />
+                  </svg>
+                  <span class="name">AirTone Studio</span>
+                </div>
+                <div class="device-module">
+                  <span class="m-label">Smart Mastering</span>
+                  <span class="m-badge">AI</span>
+                </div>
+                <div class="device-module">
+                  <span class="m-label">AeroTone</span>
+                  <span class="m-badge">6 DSP</span>
+                </div>
+                <div class="device-module">
+                  <span class="m-label">Stem Separation</span>
+                  <span class="m-badge">AI</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           Features
+           ================================================================ -->
+      <section class="section" id="features">
+        <div class="container">
+          <div class="section-head reveal">
+            <span class="eyebrow" data-i18n="features.eyebrow">Core Capabilities</span>
+            <h2 data-i18n="features.title">一套工作站，覆盖创作到发行</h2>
+            <p data-i18n="features.subtitle">从智能母带到物理音色、AI 分轨与全球发行，全流程在本机闭环。</p>
+          </div>
+
+          <div class="grid-4">
+            <div class="feature-card reveal">
+              <div class="icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+              </div>
+              <h3 data-i18n="features.mastering.title">智能母带</h3>
+              <span class="badge" data-i18n="features.mastering.badge">AI</span>
+              <p data-i18n="features.mastering.desc">一键母带，适配多平台响度标准，输出发行级音质。</p>
+            </div>
+
+            <div class="feature-card reveal">
+              <div class="icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12h2l2-6 3 12 3-9 3 6 2-3h5"/></svg>
+              </div>
+              <h3 data-i18n="features.aerotone.title">物理音色 AeroTone</h3>
+              <span class="badge" data-i18n="features.aerotone.badge">6 DSP 链</span>
+              <p data-i18n="features.aerotone.desc">六段 DSP 信号链，重塑温暖物理质感。</p>
+            </div>
+
+            <div class="feature-card reveal">
+              <div class="icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5"/><path d="M8 3H3v5"/><path d="M21 16v5h-5"/><path d="M8 21H3v-5"/></svg>
+              </div>
+              <h3 data-i18n="features.stem.title">AI 音乐分轨</h3>
+              <span class="badge" data-i18n="features.stem.badge">AI 分轨</span>
+              <p data-i18n="features.stem.desc">将完整混音分离为独立音轨，二次创作更自由。</p>
+            </div>
+
+            <div class="feature-card reveal">
+              <div class="icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a15 15 0 0 1 0 18"/><path d="M12 3a15 15 0 0 0 0 18"/></svg>
+              </div>
+              <h3 data-i18n="features.distribution.title">音乐发行</h3>
+              <span class="badge" data-i18n="features.distribution.badge">ISRC · 全球发行</span>
+              <p data-i18n="features.distribution.desc">申请 ISRC 编码，对接全球流媒体发行渠道。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           Why AirTone
+           ================================================================ -->
+      <section class="section" id="why">
+        <div class="container">
+          <div class="section-head reveal">
+            <span class="eyebrow" data-i18n="why.eyebrow">Why AirTone</span>
+            <h2 data-i18n="why.title">专为创作者打造的本地工作流</h2>
+            <p data-i18n="why.subtitle">无需专业音频工程背景，也无需上传云端，一切在你的设备上完成。</p>
+          </div>
+
+          <div class="grid-2">
+            <div class="why-card reveal">
+              <span class="num">01</span>
+              <div>
+                <h3 data-i18n="why.local.title">本地运行</h3>
+                <p data-i18n="why.local.desc">所有 DSP 处理在本机 CPU 完成，音频文件不出本机。</p>
+              </div>
+            </div>
+            <div class="why-card reveal">
+              <span class="num">02</span>
+              <div>
+                <h3 data-i18n="why.nologin.title">零注册 · 零登录</h3>
+                <p data-i18n="why.nologin.desc">浏览器访问即用，无账号系统、无云端依赖。</p>
+              </div>
+            </div>
+            <div class="why-card reveal">
+              <span class="num">03</span>
+              <div>
+                <h3 data-i18n="why.privacy.title">隐私优先</h3>
+                <p data-i18n="why.privacy.desc">无遥测、无埋点、无使用数据上传，作品全程留在本地。</p>
+              </div>
+            </div>
+            <div class="why-card reveal">
+              <span class="num">04</span>
+              <div>
+                <h3 data-i18n="why.offline.title">离线可用</h3>
+                <p data-i18n="why.offline.desc">基础功能 100% 本地运行，不强制联网。</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           Loudness Compliance
+           ================================================================ -->
+      <section class="section" id="compliance">
+        <div class="container">
+          <div class="section-head reveal">
+            <span class="eyebrow" data-i18n="compliance.eyebrow">Loudness Compliance</span>
+            <h2 data-i18n="compliance.title">四平台响度标准，一键达标</h2>
+            <p data-i18n="compliance.subtitle">内置多平台目标响度与 True Peak 上限，自动适配发行标准。</p>
+          </div>
+
+          <div class="compliance-grid">
+            <div class="compliance-card reveal">
+              <div class="platform">Spotify</div>
+              <div class="lufs">-14.0</div>
+              <div class="unit">LUFS</div>
+            </div>
+            <div class="compliance-card reveal">
+              <div class="platform">Apple Music</div>
+              <div class="lufs">-16.0</div>
+              <div class="unit">LUFS</div>
+            </div>
+            <div class="compliance-card reveal">
+              <div class="platform">YouTube</div>
+              <div class="lufs">-14.0</div>
+              <div class="unit">LUFS</div>
+            </div>
+            <div class="compliance-card reveal">
+              <div class="platform">EBU R128</div>
+              <div class="lufs">-23.0</div>
+              <div class="unit">LUFS</div>
+            </div>
+          </div>
+
+          <p class="compliance-note" data-i18n="compliance.note">True Peak 上限 -1.0 dBTP · 通过条件 |ΔLUFS| ≤ 1.0</p>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           Workflow
+           ================================================================ -->
+      <section class="section" id="workflow">
+        <div class="container">
+          <div class="section-head reveal">
+            <span class="eyebrow" data-i18n="workflow.eyebrow">Workflow</span>
+            <h2 data-i18n="workflow.title">三步完成从音频到发行</h2>
+            <p data-i18n="workflow.subtitle">简洁的本地文件工作流，即点即用。</p>
+          </div>
+
+          <div class="workflow-grid">
+            <div class="step reveal">
+              <div class="step-num">STEP 01</div>
+              <h3 data-i18n="workflow.step1.title">导入</h3>
+              <p data-i18n="workflow.step1.desc">拖拽或批量选择本地音频。</p>
+            </div>
+            <div class="step reveal">
+              <div class="step-num">STEP 02</div>
+              <h3 data-i18n="workflow.step2.title">处理</h3>
+              <p data-i18n="workflow.step2.desc">选择母带预设或 AeroTone 音色链。</p>
+            </div>
+            <div class="step reveal">
+              <div class="step-num">STEP 03</div>
+              <h3 data-i18n="workflow.step3.title">导出 / 发行</h3>
+              <p data-i18n="workflow.step3.desc">导出成品，或对接全球发行。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           Download
+           ================================================================ -->
+      <section class="section" id="download">
+        <div class="container">
+          <div class="section-head reveal">
+            <span class="eyebrow" data-i18n="download.eyebrow">Get Started</span>
+            <h2 data-i18n="download.title">下载 AirTone Studio</h2>
+            <p data-i18n="download.subtitle">支持 Windows 与 macOS（Apple Silicon / Intel）。</p>
+          </div>
+
+          <div class="download-grid">
+            <div class="download-card reveal">
+              <div class="os-icon">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <rect x="2" y="2" width="9.4" height="9.4" />
+                  <rect x="12.6" y="2" width="9.4" height="9.4" />
+                  <rect x="2" y="12.6" width="9.4" height="9.4" />
+                  <rect x="12.6" y="12.6" width="9.4" height="9.4" />
+                </svg>
+              </div>
+              <h3 data-i18n="download.win.title">Windows</h3>
+              <div class="desc" data-i18n="download.win.desc">Windows 10 / 11 · x64</div>
+              <a class="btn btn-primary btn-block" href="#" data-download="win" data-i18n="download.btn">下载</a>
+            </div>
+
+            <div class="download-card reveal">
+              <div class="os-icon">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zm3.378-3.066c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.56-1.702z"/>
+                </svg>
+              </div>
+              <h3 data-i18n="download.mac_arm.title">macOS · Apple Silicon</h3>
+              <div class="desc" data-i18n="download.mac_arm.desc">M1 / M2 / M3 · arm64</div>
+              <a class="btn btn-primary btn-block" href="#" data-download="macArm" data-i18n="download.btn">下载</a>
+            </div>
+
+            <div class="download-card reveal">
+              <div class="os-icon">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zm3.378-3.066c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.56-1.702z"/>
+                </svg>
+              </div>
+              <h3 data-i18n="download.mac_intel.title">macOS · Intel</h3>
+              <div class="desc" data-i18n="download.mac_intel.desc">Intel 芯片 · x64</div>
+              <a class="btn btn-primary btn-block" href="#" data-download="macIntel" data-i18n="download.btn">下载</a>
+            </div>
+          </div>
+
+          <div class="community reveal">
+            <div class="qr">
+              <img src="assets/wechat-group-qr.png" alt="WeChat community QR code" />
+            </div>
+            <div>
+              <h3 data-i18n="download.community.title">加入官方社群</h3>
+              <p data-i18n="download.community.desc">扫码加入微信社群，凭机器码领取永久激活码。</p>
+              <span class="chip chip-accent" data-i18n="download.community.cta">扫码加入</span>
+            </div>
+          </div>
+
+          <p class="download-note" data-i18n="download.note">
+            默认 14 天免费试用全部功能；加入官方微信社群领取永久激活码后，即可永久免费使用。
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <!-- ==================================================================
+         Footer
+         ================================================================== -->
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div class="footer-top">
+          <div class="footer-brand">
+            <svg class="logo-mark" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <rect x="20.5" y="20.5" width="471" height="471" rx="82" fill="#0d0d10" stroke="#f59e0b" stroke-width="4" />
+              <path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z" fill="#f59e0b" transform="translate(256 256) scale(14.5067) translate(-12 -12)" />
+            </svg>
+            <div>
+              <div class="brand-name">AirTone <span>Studio</span></div>
+              <div class="tagline" data-i18n="footer.tagline">让每首作品达到发行级标准</div>
+            </div>
+          </div>
+          <div class="tagline" data-i18n="footer.brand">Part of Melosian Creation</div>
+        </div>
+
+        <div class="footer-bottom">
+          <div data-i18n="footer.rights">© 2026 AirTone Studio · 保留所有权利</div>
+          <div class="publisher">IMERL NETWORK LIMITED</div>
+        </div>
+      </div>
+    </footer>
+
+    <script src="i18n.js" defer></script>
+    <script src="app.js" defer></script>
+  </body>
+</html>

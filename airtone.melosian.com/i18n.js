@@ -1,0 +1,356 @@
+/* ==========================================================================
+   AirTone Studio · Official Site — i18n (zh / en / ja)
+   Lightweight static dictionary + language detection & rendering.
+   ========================================================================== */
+
+(function () {
+  "use strict";
+
+  /* ------------------------------------------------------------------
+   * Site config
+   * ------------------------------------------------------------------
+   * TODO: replace the three download URLs below with the real artifact
+   *       links once the release packages are published. Naming follows
+   *       scripts/desktop/pack-*.cjs:
+   *         AirTone-Studio-<date>-Windows-x64.zip
+   *         AirTone-Studio-<date>-macOS-arm64.zip
+   *         AirTone-Studio-<date>-macOS-x64.zip
+   * ---------------------------------------------------------------- */
+  var CONFIG = {
+    defaultLang: "zh",
+    languages: ["zh", "en", "ja"],
+    storageKey: "airtone.site.language",
+    downloads: {
+      win: "https://airtone.melosian.com/downloads/AirTone-Studio-Windows-x64.zip",
+      macArm: "https://airtone.melosian.com/downloads/AirTone-Studio-macOS-arm64.zip",
+      macIntel: "https://airtone.melosian.com/downloads/AirTone-Studio-macOS-x64.zip"
+    }
+  };
+
+  var LANGS = {
+    zh: { label: "简体中文", htmlLang: "zh-CN" },
+    en: { label: "English", htmlLang: "en" },
+    ja: { label: "日本語", htmlLang: "ja" }
+  };
+
+  /* ------------------------------------------------------------------
+   * Translation dictionaries
+   * ------------------------------------------------------------------ */
+  var STRINGS = {
+    zh: {
+      "meta.title": "AirTone Studio · 流媒体母带工作站",
+      "meta.description": "AirTone Studio 是一款本地运行、零登录的智能音频处理工作站，提供智能母带、物理音色增强、AI 分轨与音乐发行能力，让每首作品达到发行级标准。",
+
+      "nav.features": "核心能力",
+      "nav.why": "为什么选 AirTone",
+      "nav.compliance": "响度合规",
+      "nav.workflow": "工作流",
+      "nav.download": "下载",
+
+      "hero.tagline": "Streaming Mastering Workstation",
+      "hero.title": "让每首作品，达到发行级标准",
+      "hero.desc": "AirTone Studio 提供智能母带（多平台响度适配）与物理音色增强（磁带 / 胆管 / 箱体 IR 六段 DSP 链）两大工作流。所有处理均在本地完成——音频不出本机、无需联网，即点即用。",
+      "hero.cta_primary": "立即下载",
+      "hero.cta_secondary": "了解更多",
+      "hero.chip_local": "本地运行",
+      "hero.chip_login": "零注册 · 零登录",
+      "hero.chip_melosian": "Melosian 品牌联动",
+
+      "features.eyebrow": "Core Capabilities",
+      "features.title": "一套工作站，覆盖创作到发行",
+      "features.subtitle": "从智能母带到物理音色、AI 分轨与全球发行，全流程在本机闭环。",
+      "features.mastering.title": "智能母带",
+      "features.mastering.badge": "AI",
+      "features.mastering.desc": "一键母带，适配 Spotify / Apple Music / YouTube / EBU 等多平台响度标准，输出发行级音质。",
+      "features.aerotone.title": "物理音色 AeroTone",
+      "features.aerotone.badge": "6 DSP 链",
+      "features.aerotone.desc": "磁带 / 胆管 / 箱体脉冲 IR 六段 DSP 信号链，重塑温暖物理质感。",
+      "features.stem.title": "AI 音乐分轨",
+      "features.stem.badge": "AI 分轨",
+      "features.stem.desc": "将完整混音分离为人声、鼓组、贝斯等独立音轨，二次创作更自由。",
+      "features.distribution.title": "音乐发行",
+      "features.distribution.badge": "ISRC · 全球发行",
+      "features.distribution.desc": "申请 ISRC 编码，一键对接全球流媒体发行渠道。",
+
+      "why.eyebrow": "Why AirTone",
+      "why.title": "专为创作者打造的本地工作流",
+      "why.subtitle": "无需专业音频工程背景，也无需上传云端，一切在你的设备上完成。",
+      "why.local.title": "本地运行",
+      "why.local.desc": "所有 DSP 处理在本机 CPU 完成，音频文件不出本机。",
+      "why.nologin.title": "零注册 · 零登录",
+      "why.nologin.desc": "浏览器访问即用，无账号系统、无云端依赖。",
+      "why.privacy.title": "隐私优先",
+      "why.privacy.desc": "无遥测、无埋点、无使用数据上传，作品全程留在本地。",
+      "why.offline.title": "离线可用",
+      "why.offline.desc": "基础功能 100% 本地运行，不强制联网。",
+
+      "compliance.eyebrow": "Loudness Compliance",
+      "compliance.title": "四平台响度标准，一键达标",
+      "compliance.subtitle": "内置多平台目标响度与 True Peak 上限，自动适配发行标准。",
+      "compliance.note": "True Peak 上限 -1.0 dBTP · 通过条件 |ΔLUFS| ≤ 1.0",
+
+      "workflow.eyebrow": "Workflow",
+      "workflow.title": "三步完成从音频到发行",
+      "workflow.subtitle": "简洁的本地文件工作流，即点即用。",
+      "workflow.step1.title": "导入",
+      "workflow.step1.desc": "拖拽或批量选择本地音频，支持 MP3 / WAV / FLAC / AAC / OGG。",
+      "workflow.step2.title": "处理",
+      "workflow.step2.desc": "选择母带预设或 AeroTone 音色链，实时查看进度与响度报告。",
+      "workflow.step3.title": "导出 / 发行",
+      "workflow.step3.desc": "导出多格式成品，或申请 ISRC 一键对接全球发行。",
+
+      "download.eyebrow": "Get Started",
+      "download.title": "下载 AirTone Studio",
+      "download.subtitle": "支持 Windows 与 macOS（Apple Silicon / Intel）。",
+      "download.btn": "下载",
+      "download.win.title": "Windows",
+      "download.win.desc": "Windows 10 / 11 · x64",
+      "download.mac_arm.title": "macOS · Apple Silicon",
+      "download.mac_arm.desc": "M1 / M2 / M3 · arm64",
+      "download.mac_intel.title": "macOS · Intel",
+      "download.mac_intel.desc": "Intel 芯片 · x64",
+      "download.community.title": "加入官方社群",
+      "download.community.desc": "扫码加入微信社群，凭机器码领取永久激活码。",
+      "download.community.cta": "扫码加入",
+      "download.note": "默认 14 天免费试用全部功能；加入官方微信社群领取永久激活码后，即可永久免费使用。",
+
+      "footer.tagline": "让每首作品达到发行级标准",
+      "footer.rights": "© {year} AirTone Studio · 保留所有权利",
+      "footer.brand": "Part of Melosian Creation"
+    },
+
+    en: {
+      "meta.title": "AirTone Studio · Streaming Mastering Workstation",
+      "meta.description": "AirTone Studio is a local-first, zero-login audio workstation with smart mastering, timbre enhancement, AI stem separation and music distribution — bringing every track to release-ready standard.",
+
+      "nav.features": "Features",
+      "nav.why": "Why AirTone",
+      "nav.compliance": "Loudness",
+      "nav.workflow": "Workflow",
+      "nav.download": "Download",
+
+      "hero.tagline": "Streaming Mastering Workstation",
+      "hero.title": "Make every track release-ready",
+      "hero.desc": "AirTone Studio gives you two workflows: Smart Mastering (multi-platform loudness) and Timbre Enhance (Tape / Tube / Cab IR 6-DSP chain). Everything runs locally — no uploads, no network required.",
+      "hero.cta_primary": "Download",
+      "hero.cta_secondary": "Learn more",
+      "hero.chip_local": "Runs locally",
+      "hero.chip_login": "No sign-up · No login",
+      "hero.chip_melosian": "Melosian Brand",
+
+      "features.eyebrow": "Core Capabilities",
+      "features.title": "One workstation, from creation to release",
+      "features.subtitle": "From smart mastering to timbre, stem separation and global distribution — the whole pipeline stays on your machine.",
+      "features.mastering.title": "Smart Mastering",
+      "features.mastering.badge": "AI",
+      "features.mastering.desc": "One-click mastering tuned for Spotify / Apple Music / YouTube / EBU loudness standards.",
+      "features.aerotone.title": "AeroTone Timbre",
+      "features.aerotone.badge": "6 DSP Chain",
+      "features.aerotone.desc": "Tape / tube / cab impulse-response 6-stage DSP chain for warm, physical character.",
+      "features.stem.title": "AI Stem Separation",
+      "features.stem.badge": "AI Split",
+      "features.stem.desc": "Separate a full mix into vocals, drums, bass and more for flexible re-editing.",
+      "features.distribution.title": "Music Distribution",
+      "features.distribution.badge": "ISRC · Global",
+      "features.distribution.desc": "Apply for ISRC codes and connect to global streaming release channels.",
+
+      "why.eyebrow": "Why AirTone",
+      "why.title": "A local-first workflow built for creators",
+      "why.subtitle": "No pro audio background, no cloud uploads — everything happens on your device.",
+      "why.local.title": "Local processing",
+      "why.local.desc": "All DSP runs on your local CPU; your audio never leaves the machine.",
+      "why.nologin.title": "Zero sign-up",
+      "why.nologin.desc": "Open in your browser and go — no accounts, no cloud dependency.",
+      "why.privacy.title": "Privacy first",
+      "why.privacy.desc": "No telemetry, no tracking, no usage data upload. Your work stays local.",
+      "why.offline.title": "Works offline",
+      "why.offline.desc": "Core features run 100% locally with no forced network.",
+
+      "compliance.eyebrow": "Loudness Compliance",
+      "compliance.title": "Hit four platform loudness targets with one click",
+      "compliance.subtitle": "Built-in multi-platform target loudness and True Peak ceilings keep you release-ready.",
+      "compliance.note": "True Peak ceiling -1.0 dBTP · Pass when |ΔLUFS| ≤ 1.0",
+
+      "workflow.eyebrow": "Workflow",
+      "workflow.title": "From audio to release in three steps",
+      "workflow.subtitle": "A clean local file workflow — just point and go.",
+      "workflow.step1.title": "Import",
+      "workflow.step1.desc": "Drag in or batch-select local audio: MP3 / WAV / FLAC / AAC / OGG.",
+      "workflow.step2.title": "Process",
+      "workflow.step2.desc": "Pick a mastering preset or AeroTone chain; watch progress and loudness live.",
+      "workflow.step3.title": "Export / Release",
+      "workflow.step3.desc": "Export multiple formats, or apply for ISRC and go global.",
+
+      "download.eyebrow": "Get Started",
+      "download.title": "Download AirTone Studio",
+      "download.subtitle": "Available for Windows and macOS (Apple Silicon / Intel).",
+      "download.btn": "Download",
+      "download.win.title": "Windows",
+      "download.win.desc": "Windows 10 / 11 · x64",
+      "download.mac_arm.title": "macOS · Apple Silicon",
+      "download.mac_arm.desc": "M1 / M2 / M3 · arm64",
+      "download.mac_intel.title": "macOS · Intel",
+      "download.mac_intel.desc": "Intel · x64",
+      "download.community.title": "Join the community",
+      "download.community.desc": "Scan to join our WeChat group and redeem a perpetual key with your Machine ID.",
+      "download.community.cta": "Scan to join",
+      "download.note": "14-day full-feature trial by default; join the official WeChat group and redeem a perpetual key to keep using it free forever.",
+
+      "footer.tagline": "Make every track release-ready",
+      "footer.rights": "© {year} AirTone Studio · All rights reserved",
+      "footer.brand": "Part of Melosian Creation"
+    },
+
+    ja: {
+      "meta.title": "AirTone Studio · ストリーミングマスタリングワークステーション",
+      "meta.description": "AirTone Studio は、ローカル動作・ログイン不要のインテリジェント音声処理ワークステーション。スマートマスタリング、音色エンハンス、AI ステム分離、音楽配信を備え、すべての楽曲をリリース品質へ。",
+
+      "nav.features": "機能",
+      "nav.why": "選ばれる理由",
+      "nav.compliance": "ラウドネス",
+      "nav.workflow": "ワークフロー",
+      "nav.download": "ダウンロード",
+
+      "hero.tagline": "Streaming Mastering Workstation",
+      "hero.title": "すべての楽曲をリリース品質へ",
+      "hero.desc": "AirTone Studio は「スマートマスタリング（複数プラットフォーム対応）」と「音色エンハンス（テープ / 真空管 / キャビネット IR の 6 段 DSP チェーン）」の 2 つのワークフローを提供。処理はすべてローカルで完結——アップロード不要、ネット接続不要です。",
+      "hero.cta_primary": "ダウンロード",
+      "hero.cta_secondary": "詳細を見る",
+      "hero.chip_local": "ローカル動作",
+      "hero.chip_login": "登録不要・ログイン不要",
+      "hero.chip_melosian": "Melosian ブランド",
+
+      "features.eyebrow": "Core Capabilities",
+      "features.title": "制作から配信まで、ひとつのワークステーションで",
+      "features.subtitle": "スマートマスタリングから音色、ステム分離、グローバル配信まで、すべて手元で完結します。",
+      "features.mastering.title": "スマートマスタリング",
+      "features.mastering.badge": "AI",
+      "features.mastering.desc": "Spotify / Apple Music / YouTube / EBU などのラウドネス規格に合わせたワンクリックマスタリング。",
+      "features.aerotone.title": "AeroTone 音色エンハンス",
+      "features.aerotone.badge": "6 DSP チェーン",
+      "features.aerotone.desc": "テープ / 真空管 / キャビネット IR の 6 段 DSP チェーンで、温かみのある物理的な質感に。",
+      "features.stem.title": "AI ステム分離",
+      "features.stem.badge": "AI 分離",
+      "features.stem.desc": "ミックスをボーカル、ドラム、ベースなどに分離し、自由に再編集。",
+      "features.distribution.title": "音楽配信",
+      "features.distribution.badge": "ISRC · グローバル",
+      "features.distribution.desc": "ISRC コードを申請し、グローバルなストリーミング配信へ。",
+
+      "why.eyebrow": "Why AirTone",
+      "why.title": "クリエイターのためのローカルワークフロー",
+      "why.subtitle": "専門知識もクラウドへのアップロードも不要。すべてあなたのデバイス上で。",
+      "why.local.title": "ローカル処理",
+      "why.local.desc": "すべての DSP 処理はローカル CPU で実行。音声は端末から出ません。",
+      "why.nologin.title": "登録・ログイン不要",
+      "why.nologin.desc": "ブラウザで開くだけ。アカウントもクラウド依存もありません。",
+      "why.privacy.title": "プライバシー最優先",
+      "why.privacy.desc": "テレメトリやトラッキング、利用データの送信は一切なし。作品はローカルに留まります。",
+      "why.offline.title": "オフライン対応",
+      "why.offline.desc": "基本機能は 100% ローカルで動作し、ネット接続を強制しません。",
+
+      "compliance.eyebrow": "Loudness Compliance",
+      "compliance.title": "4 プラットフォームのラウドネスにワンクリックで適合",
+      "compliance.subtitle": "複数プラットフォームの目標ラウドネスと True Peak 上限を内蔵。",
+      "compliance.note": "True Peak 上限 -1.0 dBTP · |ΔLUFS| ≤ 1.0 で合格",
+
+      "workflow.eyebrow": "Workflow",
+      "workflow.title": "音声から配信まで 3 ステップ",
+      "workflow.subtitle": "シンプルなローカルファイルのワークフロー。",
+      "workflow.step1.title": "取り込み",
+      "workflow.step1.desc": "ローカル音声をドラッグまたは一括選択（MP3 / WAV / FLAC / AAC / OGG）。",
+      "workflow.step2.title": "処理",
+      "workflow.step2.desc": "マスタリングプリセットや AeroTone チェーンを選択し、進捗とラウドネスを確認。",
+      "workflow.step3.title": "書き出し / 配信",
+      "workflow.step3.desc": "複数フォーマットで書き出し、または ISRC を申請してグローバル配信へ。",
+
+      "download.eyebrow": "Get Started",
+      "download.title": "AirTone Studio をダウンロード",
+      "download.subtitle": "Windows と macOS（Apple Silicon / Intel）に対応。",
+      "download.btn": "ダウンロード",
+      "download.win.title": "Windows",
+      "download.win.desc": "Windows 10 / 11 · x64",
+      "download.mac_arm.title": "macOS · Apple Silicon",
+      "download.mac_arm.desc": "M1 / M2 / M3 · arm64",
+      "download.mac_intel.title": "macOS · Intel",
+      "download.mac_intel.desc": "Intel · x64",
+      "download.community.title": "公式コミュニティに参加",
+      "download.community.desc": "WeChat グループに参加し、マシン ID で永久ライセンスキーを取得。",
+      "download.community.cta": "スキャンして参加",
+      "download.note": "初期状態で 14 日間の全機能無料トライアル。公式 WeChat グループに参加して永久ライセンスキーを取得すれば、以後も無料で利用できます。",
+
+      "footer.tagline": "すべての楽曲をリリース品質へ",
+      "footer.rights": "© {year} AirTone Studio · All rights reserved",
+      "footer.brand": "Part of Melosian Creation"
+    }
+  };
+
+  /* ------------------------------------------------------------------
+   * Helpers
+   * ------------------------------------------------------------------ */
+  function t(lang, key) {
+    if (STRINGS[lang] && STRINGS[lang][key] != null) return STRINGS[lang][key];
+    if (STRINGS[CONFIG.defaultLang] && STRINGS[CONFIG.defaultLang][key] != null) {
+      return STRINGS[CONFIG.defaultLang][key];
+    }
+    return key;
+  }
+
+  function detectLang() {
+    try {
+      var saved = localStorage.getItem(CONFIG.storageKey);
+      if (saved && STRINGS[saved]) return saved;
+    } catch (e) { /* ignore */ }
+
+    var nav = (navigator.language || "").toLowerCase();
+    if (nav.indexOf("ja") === 0) return "ja";
+    if (nav.indexOf("zh") === 0) return "zh";
+    if (nav.indexOf("en") === 0) return "en";
+    return CONFIG.defaultLang;
+  }
+
+  function apply(lang) {
+    if (!STRINGS[lang]) lang = CONFIG.defaultLang;
+
+    var htmlLang = LANGS[lang] ? LANGS[lang].htmlLang : lang;
+    document.documentElement.lang = htmlLang;
+
+    document.title = t(lang, "meta.title");
+
+    var desc = document.querySelector('meta[name="description"]');
+    if (desc) desc.setAttribute("content", t(lang, "meta.description"));
+
+    var ogTitle = document.querySelector('meta[property="og:title"]');
+    if (ogTitle) ogTitle.setAttribute("content", t(lang, "meta.title"));
+    var ogDesc = document.querySelector('meta[property="og:description"]');
+    if (ogDesc) ogDesc.setAttribute("content", t(lang, "meta.description"));
+
+    var year = new Date().getFullYear();
+    var nodes = document.querySelectorAll("[data-i18n]");
+    for (var i = 0; i < nodes.length; i++) {
+      var key = nodes[i].getAttribute("data-i18n");
+      nodes[i].textContent = t(lang, key).replace(/\{year\}/g, year);
+    }
+
+    // Language switcher active state
+    var btns = document.querySelectorAll("[data-lang]");
+    for (var j = 0; j < btns.length; j++) {
+      var b = btns[j];
+      if (b.getAttribute("data-lang") === lang) {
+        b.classList.add("active");
+      } else {
+        b.classList.remove("active");
+      }
+    }
+
+    document.body.setAttribute("data-lang", lang);
+  }
+
+  window.AIRTONE_SITE = {
+    CONFIG: CONFIG,
+    LANGS: LANGS,
+    STRINGS: STRINGS,
+    t: t,
+    detectLang: detectLang,
+    apply: apply
+  };
+})();
