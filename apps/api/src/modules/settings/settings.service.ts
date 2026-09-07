@@ -10,6 +10,10 @@ function findBin(name: string): string {
   const envKey = name.toUpperCase().replace(/-/g, "_") + "_PATH";
   const envOverride = process.env[envKey];
   if (envOverride && fs.existsSync(envOverride)) return envOverride;
+
+  const isWin = process.platform === "win32";
+  const exts = isWin ? ["", ".exe", ".cmd", ".bat"] : [""];
+
   const dirs = [...new Set([
     ...(process.env.PATH?.split(path.delimiter) ?? []),
     "/usr/local/bin",
@@ -20,10 +24,12 @@ function findBin(name: string): string {
     path.join(require("os").homedir(), ".local/bin"),
   ])];
   for (const d of dirs) {
-    const p = path.join(d, name);
-    try {
-      if (fs.existsSync(p) && fs.statSync(p).isFile()) return p;
-    } catch {}
+    for (const ext of exts) {
+      const p = path.join(d, name + ext);
+      try {
+        if (fs.existsSync(p) && fs.statSync(p).isFile()) return p;
+      } catch {}
+    }
   }
   return "";
 }

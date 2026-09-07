@@ -17,10 +17,31 @@ const root = process.cwd();
 function findFile() {
   try { return require.resolve("ioredis-mock/lib/index.js"); }
   catch {
-    const { execSync } = require("child_process");
-    return String(execSync(
-      `find ${JSON.stringify(root + "/node_modules/.pnpm")} -name "index.js" -path "*ioredis-mock@*ioredis-mock/lib*" 2>/dev/null | head -1`
-    )).trim();
+    const path = require("path");
+    const pnpmDir = path.join(root, "node_modules", ".pnpm");
+    function walk(dir, maxDepth, depth) {
+      depth = depth || 0;
+      if (depth > maxDepth) return null;
+      try {
+        const ents = fs.readdirSync(dir, { withFileTypes: true });
+        for (let i = 0; i < ents.length; i++) {
+          const e = ents[i];
+          const full = path.join(dir, e.name);
+          if (e.isDirectory()) {
+            const r = walk(full, maxDepth, depth + 1);
+            if (r) return r;
+          } else if (e.isFile() && e.name === "index.js") {
+            if (/ioredis-mock[\\/]lib[\\/]index\.js$/.test(full) && full.indexOf("ioredis-mock@") >= 0) {
+              return full;
+            }
+          }
+        }
+      } catch (_) {}
+      return null;
+    }
+    const found = walk(pnpmDir, 8);
+    if (found) return found;
+    throw new Error("cannot find ioredis-mock/lib/index.js under " + pnpmDir);
   }
 }
 const file = findFile();
