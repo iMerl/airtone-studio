@@ -15,7 +15,7 @@ airtone-studio/
 │   │   ├── ffmpeg-win-x64/      #   Windows x64：        ffmpeg.exe + ffprobe.exe（Win 打包前手动放入）
 │   │   └── model/               #   全局模型目录：      htdemucs.onnx（301.8MB）
 │   ├── bootstrap-vendor.cjs     # Step 1: 从系统 PATH / 默认目录 自动收集 ffmpeg/ffprobe + 全局搜索 htdemucs.onnx → vendor/
-│   ├── prepare-runtime.cjs      # Step 2: 把 apps/api/dist 用 @vercel/ncc 打成单文件 main.js + 外部化 3 个 native 重包并递归复制 59 个子依赖；复制 web dist + IR + ffmpeg + model → release/runtime/
+│   ├── prepare-runtime.cjs      # Step 2: 把 apps/api/dist 用 @vercel/ncc 打成单文件 main.js + 外部化 sql.js/onnxruntime 重包并递归复制其子依赖 + sql-wasm.wasm；复制 web dist + IR + ffmpeg + model → release/runtime/
 │   ├── launcher.cjs             # 桌面版运行入口（pkg 打包后的单二进制）：Express 静态托管 + /api/static/socket.io/ws 反向代理 + Nest 子进程拉起 + env 注入
 │   ├── pack-mac.cjs             # Step 3 (Mac): pkg 打包 launcher → 组装 .app bundle → ad-hoc codesign → 压缩成 带YYYYMMDD 的 zip
 │   └── pack-win.cjs             # Step 3 (Win): pkg 打包 launcher → rcedit 注入 exe 版本/图标 → 压缩 zip
@@ -117,8 +117,8 @@ pnpm desktop:prepare-runtime -- --win   # 标记为 win-x64（复制 ffmpeg.exe/
 | 步骤 | 说明 |
 |---|---|
 | ① **ncc bundle Nest API 单文件**（L92-L183） | `@vercel/ncc build apps/api/dist/main.js --minify` 打成 4.9MB 的 `release/runtime/api/main.js`（100% CJS，reflect-metadata/@nestjs/rxjs 等内联，不再需要 node_modules 依赖） |
-| ② **外部化 3 个 native 重包**（L144-L159） | `-e better-sqlite3` / `-e onnxruntime-node` / `-e onnxruntime-common` — 这 3 个含大量平台原生 `.node` 二进制，**不打进 ncc**，整包复制进 `runtime/api/node_modules/*` |
-| ③ **递归复制子依赖**（L160-L183） | 对 better-sqlite3 等 3 个外部包，读取其 `package.json.dependencies`，通过 **pnpm store fallback**（匹配 `.pnpm/<name>@<ver>/node_modules/<name>`）把缺失的 transitive deps 全部补齐（合计 **59 个子包**：bindings / prebuild-install / adm-zip / global-agent / semver / simple-get / tar-fs …），避免启动时 `MODULE_NOT_FOUND` |
+| ② **外部化 native/WASM 重包**（L141-L150） | `-e sql.js` / `-e onnxruntime-node` / `-e onnxruntime-common` / `-e sharp` — sql.js 为 WASM（零原生），onnxruntime 含平台原生 `.node` 二进制，**不打进 ncc**，整包复制进 `runtime/api/node_modules/*` |
+| ③ **递归复制子依赖**（L191-L214） | 对 sql.js / onnxruntime-node / onnxruntime-common 等外部包，读取其 `package.json.dependencies`，通过 **pnpm store fallback**（匹配 `.pnpm/<name>@<ver>/node_modules/<name>`）把缺失的 transitive deps 补齐，避免启动时 `MODULE_NOT_FOUND` |
 | ④ 复制前端静态 | `apps/web/dist/*` → `runtime/web/` |
 | ⑤ 复制脉冲响应 IR | `apps/api/assets/ir/*` → `runtime/ir/` |
 | ⑥ 复制 ffmpeg/ffprobe | vendor > 系统 PATH fallback → `runtime/bin/{ffmpeg,ffprobe}`（Mac）或 `runtime/bin/{ffmpeg.exe,ffprobe.exe}`（Win） |
@@ -262,7 +262,7 @@ pnpm desktop:pack:win  # 等价于 bootstrap → build → prepare-runtime --win
             │
             ├─ 5. spawn Nest 子进程（= pkg 自己 = process.execPath，运行 <runtime/api/main.js>），注入：
             │      ├─ PORT=<API端口>  HOST=127.0.0.1  NODE_ENV=production  CORS_ORIGIN=*
-            │      ├─ BULLMQ_MODE=memory      （内嵌内存队列，不依赖 Redis）
+            │      ├─ BULLMQ_MODE=memory      （内嵌内存队列，不依赖 Redis；任务消费由 memory-runner.ts 进程内直接执行，绕过 BullMQ Worker）
             │      ├─ FFMPEG_PATH / FFPROBE_PATH  （<runtime/bin/{ffmpeg,ffprobe}> 绝对路径）
             │      ├─ DEMUCS_MODEL_PATH              （<runtime/models/htdemucs.onnx>，fluent-ffmpeg 原生支持 env 优先）
             │      └─ AIRTONE_WORKSPACE_ROOT / AIRTONE_IR_DIR
@@ -314,11 +314,11 @@ node --check scripts/desktop/pack-mac.cjs
 
 ### ❌ 6.4 启动 .app 立刻崩：`ERR_MODULE_NOT_FOUND: Cannot find module 'reflect-metadata' / 'onnxruntime-common'`
 
-**原因**：早期方案直接 copy apps/api/dist，没带 node_modules；或者 better-sqlite3/onnxruntime-node 的 transitive deps 未复制完整。
+**原因**：早期方案直接 copy apps/api/dist，没带 node_modules；或者 sql.js/onnxruntime-node 的 transitive deps 未复制完整。
 
 **修复（已内建）**：
 - prepare-runtime 用 `@vercel/ncc` 把 Nest 打成单文件；
-- 外部化 3 个 native 包，**递归复制其 package.json.dependencies**（pnpm store fallback 扫 `.pnpm/<name>@<ver>` 前缀）；
+- 外部化 sql.js / onnxruntime 等包，**递归复制其 package.json.dependencies**（pnpm store fallback 扫 `.pnpm/<name>@<ver>` 前缀）；
 - 如果还缺，在 prepare-runtime.cjs `externals` 数组里加包名即可。
 
 ### ❌ 6.5 启动 .app 立刻崩：`EPERM: mkdir '~/Library/Application Support/AirTone Studio'`
@@ -365,6 +365,14 @@ ls -la scripts/desktop/vendor/model/htdemucs.onnx
 ls -la release/runtime/bin/
 ```
 Mac 上 bootstrap-vendor 找不到时会 fallback 到系统 PATH；Win 上**必须手动放** `vendor/ffmpeg-win-x64/ffmpeg.exe`。
+
+### ❌ 6.10 任务卡在 queued 不执行（上传音频后前端轮询正常，但任务一直不跑）
+
+**现象**：任务列表能看到任务，`status=queued`、`started_at` 为空，长时间无进度、无 `[XxxProcessor]` 日志。
+
+**原因**：BullMQ 5.x 的 Worker 依赖 Redis 的 `BZPOPMIN` 阻塞命令来消费任务，而桌面版 `BULLMQ_MODE=memory` 用的是 `ioredis-mock`，不支持阻塞语义。结果是任务能入队（`queue.add` 正常）但 Worker 永远取不到任务。
+
+**修复（已内建）**：`memory` 模式下的任务消费不再走 BullMQ Worker，改由 [memory-runner.ts](file:///Users/jamesxia/workplace/airtone-studio/apps/api/src/modules/queue/memory-runner.ts) 在进程内直接调用对应 Processor 的 `process()`（`setImmediate` 异步执行）。任务状态流转与进度推送仍由 `BaseDspProcessor.runJob` 完成。`redis` 模式（服务器部署）保持 BullMQ Worker 不变。
 
 ---
 

@@ -29,8 +29,8 @@ AirTone Studio 是面向 AIGC 创作者、MCN 机构、独立音乐人的单机/
 | **前端框架** | React 19 + Vite 6 · React Router 7 |
 | **样式体系** | Tailwind CSS v4 · Radix UI · Framer Motion · lucide-react |
 | **类型共享** | Zod DTO · `@airtone/shared`（tsup 构建） |
-| **任务调度** | BullMQ（`memory` 模式 · `ioredis-mock` 含 `bzpopmin/bzpopmax` polyfill） |
-| **持久化** | SQLite · TypeORM migrations |
+| **任务调度** | BullMQ（`redis` 模式）；`memory` 模式（单机/桌面版）用进程内队列直接执行处理器（`modules/queue/memory-runner.ts`），绕过 BullMQ Worker 的阻塞消费 |
+| **持久化** | SQLite（`sql.js` · WASM，零原生 ABI 依赖）· TypeORM migrations |
 | **DSP 引擎** | 纯 TS DSP（RBJ biquad / Compressor / Limiter / IR 卷积 / EBU R128 / De-esser）+ FFmpeg（编码/重采样兜底） |
 | **音乐分轨** | Meta HT-Demucs（`onnxruntime-node` · fp32 本地推理，零 Python） |
 | **实时通信** | WebSocket（task-progress 实时推送） |
@@ -59,7 +59,7 @@ airtone-studio/
 │   │   ├── src/
 │   │   │   ├── dsp/           # 纯 TS DSP 模块：EBU R128 / De-esser / MasteringChain / Demucs 等
 │   │   │   ├── database/      # TypeORM data-source + migrations（仅扫描 .js）
-│   │   │   └── modules/       # mastering / aerotone / stem / settings / diagnostics / queue
+│   │   │   └── modules/       # mastering / aerotone / stem / settings / diagnostics / queue（含 memory-runner.ts 内存队列直接执行）
 │   │   └── .env.example
 │   ├── web/                   # React 前端（端口 4001）
 │   │   └── src/
@@ -88,7 +88,7 @@ airtone-studio/
 pnpm install
 ```
 
-> 安装完成后会自动执行 `postinstall`，运行 [scripts/patch-deps.cjs](scripts/patch-deps.cjs) 对 `ioredis-mock` / `bullmq` 打内存队列补丁（注入 `cmsgpack`、`bzpopmin/bzpopmax` polyfill 等），无需任何手工操作。
+> 安装完成后会自动执行 `postinstall`，运行 [scripts/patch-deps.cjs](scripts/patch-deps.cjs) 对 `ioredis-mock` / `bullmq` 打内存队列补丁（注入 `cmsgpack` / `cjson`、`bzpopmin`/`bzpopmax` polyfill 等），保证 BullMQ 的 Lua 脚本在 `memory` 模式下可运行。单机/桌面版的任务消费已改为进程内直接执行（见 [memory-runner.ts](apps/api/src/modules/queue/memory-runner.ts)），不依赖 BullMQ Worker 的阻塞消费。
 
 ### 2. 配置环境变量
 
@@ -275,7 +275,7 @@ pnpm clean
 | **单用户模式** | 免登录，可选 `SimpleApiKeyGuard` 内网保护（`X-API-KEY` Header 或 Query） |
 | **DTO 零成本共享** | 前后端类型统一由 `@airtone/shared` Zod Schema 推导，禁止手写重复 interface |
 | **确定性 DSP** | 相同输入 + 相同参数必须输出相同 MD5，作为 selftest 锚点 |
-| **BullMQ memory 模式** | 依赖 `ioredis-mock`，需 patch 注入 `cmsgpack` / `bzpopmin` / `bzpopmax` polyfill，否则阻塞 `waitForJob`；由根目录 `postinstall` 自动执行 [scripts/patch-deps.cjs](scripts/patch-deps.cjs) |
+| **BullMQ memory 模式** | 单机/桌面版通过 [memory-runner.ts](apps/api/src/modules/queue/memory-runner.ts) 进程内直接执行处理器，绕过 BullMQ Worker 的 `BZPOPMIN` 阻塞消费（`ioredis-mock` 不支持阻塞语义）；`postinstall` 的 [patch-deps.cjs](scripts/patch-deps.cjs) 保证 BullMQ 的 Lua 脚本在 mock 下可运行 |
 | **队列依赖勿升级** | `bullmq` / `ioredis-mock` 版本由 `pnpm-lock.yaml` 锁定；补丁脚本依赖精确源码锚点，升级前需先核对 `scripts/patch-deps.cjs` 中的锚点字符串，否则 `postinstall` 会失败 |
 | **TypeORM 仅扫描 .js** | 生产运行时限定 `.js` 迁移文件，避免 dist 残留 `.ts` 源码触发 SyntaxError |
 | **ioredis-mock 类型缺失** | `tsconfig.json` 需手动指定 `typeRoots` 指向 pnpm 虚拟存储，并使用 CJS 风格导入 |

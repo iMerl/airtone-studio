@@ -12,8 +12,8 @@
 |---|---|---|
 | 架构 | 纯前端 SPA + Express 代理到外部 API | **Monorepo：NestJS API (Fastify) + React Web** |
 | 本地计算 | 无，全部代理到云端 | **全部本地：Demucs(ONNX) / FFmpeg / 母带 DSP** |
-| 存储 | 无本地持久化 | **better-sqlite3 + workspace 5 目录** |
-| 原生模块 | 无 | **onnxruntime-node / better-sqlite3** (.node) |
+| 存储 | 无本地持久化 | **sql.js（WASM）+ workspace 目录** |
+| 原生模块 | 无 | **onnxruntime-node**（.node）；sql.js 为 WASM（零原生） |
 | 外部二进制 | 无 | **ffmpeg / ffprobe** 必须静态打包 |
 | 通信 | HTTP 代理 | **HTTP + Socket.IO (WebSocket)** |
 | 任务队列 | 无 | **BullMQ + ioredis-mock** |
@@ -153,7 +153,7 @@ launcher 使用 `express` + `http-proxy-middleware`：
 | **ffmpeg / ffprobe 静态二进制**（Mac x64 + arm64） | fluent-ffmpeg 依赖，pkg 内必须带 | 从 evermeet.cx 或 official ffmpeg static build 下载；Mac 两个架构分别下载，放到 `scripts/desktop/vendor/ffmpeg-mac-{arm64,x64}/` |
 | **ffmpeg / ffprobe 静态二进制**（Win x64） | 同上 | 从 gyan.dev 下载 essentials 版 |
 | **Demucs ONNX 模型文件** | `apps/api/src/dsp/demucs.ts` 加载的模型 | 需确认模型存放路径 → 打包到 `runtime/models/`，并注入环境变量指定模型根路径 |
-| **onnxruntime-node 的 .node 文件** | pkg 需显式声明 assets | pkg 配置 `"assets": ["node_modules/onnxruntime-node/bin/**", "node_modules/better-sqlite3/build/**"]` 或直接复制到 runtime 目录 |
+| **onnxruntime-node 的 .node 文件 / sql.js 的 wasm** | pkg 需显式声明 assets | pkg 配置 `"assets": ["node_modules/onnxruntime-node/bin/**", "node_modules/sql.js/dist/sql-wasm.wasm"]` 或直接复制到 runtime 目录 |
 | **版本号** | Info.plist / exe 元数据 | 根 `package.json` 中 `version: 0.1.0`，打包脚本自动读取 |
 | **Mac Bundle ID** | Info.plist | 建议 `com.airtone.studio` |
 
@@ -227,7 +227,7 @@ airtone-studio/
    - 复制 `apps/web/dist/` → `runtime/web/`
    - 复制 `scripts/desktop/vendor/ffmpeg-mac-{arch}/{ffmpeg,ffprobe}` → `runtime/bin/`，`chmod +x`
    - 复制模型文件 → `runtime/models/`
-   - 复制 onnxruntime-node / better-sqlite3 原生模块到 `runtime/api/node_modules/` 对应路径（或 pkg assets 声明）
+   - 复制 onnxruntime-node / sql.js 模块到 `runtime/api/node_modules/` 对应路径（或 pkg assets 声明）
 3. `@yao-pkg/pkg` 编译 `launcher.cjs` → 可执行文件，target=`node22-macos-{arch}`
 4. 组装 `.app` bundle（**中间目录名不带日期，zip 名带**）：
    - `Contents/MacOS/AirTone Studio`（chmod 755）
@@ -256,7 +256,7 @@ airtone-studio/
 | 风险 | 应对策略 |
 |---|---|
 | **pkg 不支持 ES module entry** | launcher 必须写 `.cjs` 后缀 + `require()`（参考项目做法） |
-| **原生模块 onnxruntime-node / better-sqlite3** | 不打进 pkg，放在 `runtime/api/node_modules/**` 外部目录，API 子进程从外部路径加载（更稳） |
+| **原生模块 onnxruntime-node / sql.js（WASM）** | 不打进 pkg，放在 `runtime/api/node_modules/**` 外部目录，API 子进程从外部路径加载（更稳） |
 | **pkg snapshot 中 NestJS 的 tsconfig-paths** | API 构建后用 `nest build` 产出的纯 JS 路径映射问题，先确认 nest build 后无 `require('@airtone/shared')` 这种 runtime alias；若有需要手动 resolve 成相对路径或把 shared 产出物一同打包 |
 | **ffmpeg 二进制 Mac 公证/隔离属性** | 首次运行若提示损坏，需要 `xattr -dr com.apple.quarantine`；或后续购买 Developer ID 做公证（非 MVP 必须） |
 | **Mac arm64 vs x64 ffmpeg 不能混用** | 打包脚本严格按 arch 复制 vendor 目录下对的二进制 |

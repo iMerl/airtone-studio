@@ -22,7 +22,7 @@
 ### 架构约束（冻结不变）
 - 不碰 Python / conda；纯 TS
 - 单机 B/S，不打包桌面壳
-- better-sqlite3 + BullMQ memory = ioredis-mock（不要起真 Redis）
+- sql.js（WASM）+ BullMQ memory = ioredis-mock（不要起真 Redis）
 - 琥珀金 #f59e0b 主题不碰
 - 所有缓存/数据目录保持 `/tmp/airtone-studio/*`（sandbox `~/Library` EPERM）
 
