@@ -22,12 +22,20 @@ airtone.db-journal
 *.tsbuildinfo
 
 ### AirTone Studio 桌面打包运行时产物（禁止 commit 二进制大文件）
+release/*
+!release/.gitkeep
 release/runtime/
 release/pkg-cache/
+release/node-gyp-cache/
 release/*.zip
 release/*.app/
 scripts/desktop/vendor/ffmpeg-*/
 scripts/desktop/vendor/model/*.onnx
+scripts/desktop/vendor/download-tmp/
+scripts/desktop/step*.log
+scripts/desktop/test.run.log
+scripts/desktop/*.dmg
+scripts/desktop/*.sparseimage
 scripts/desktop/vendor/model/*.bin
 scripts/desktop/vendor/model/*.pt
 scripts/desktop/vendor/model/*.safetensors

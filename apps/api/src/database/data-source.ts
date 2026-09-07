@@ -3,6 +3,9 @@ import * as dotenv from "dotenv";
 import { DataSource, DataSourceOptions } from "typeorm";
 import * as path from "path";
 import * as os from "os";
+import { TaskEntity, TemplateEntity, IrAssetEntity, SettingKVEntity } from "./entities/all-entities";
+import { Initial1700000000001 } from "./migrations/1700000000001-Initial";
+import { UpdateIrAssets1700000000002 } from "./migrations/1700000000002-UpdateIrAssets";
 
 dotenv.config({ path: path.resolve(__dirname, "../../../.env") });
 dotenv.config({ path: path.resolve(__dirname, "../../.env") });
@@ -27,19 +30,16 @@ const DATA_DIR = expand(process.env.AIRTONE_DATA_DIR ?? "{WORKSPACE}/workspace/d
 const DB_PATH = path.join(DATA_DIR, "airtone.db");
 require("fs").mkdirSync(DATA_DIR, { recursive: true });
 
-const isRuntime = !/\.ts$/.test(__filename);
 export const DATA_SOURCE_OPTIONS: DataSourceOptions = {
-  type: "better-sqlite3",
-  database: DB_PATH,
+  type: "sqljs",
+  location: DB_PATH,
+  autoSave: true,
   synchronize: process.env.NODE_ENV === "development",
   migrationsRun: true,
   logging: process.env.NODE_ENV === "development" ? ["error", "warn"] : ["error"],
-  entities: [path.resolve(__dirname, "entities", "**", isRuntime ? "*.entity.js" : "*.entity.{ts,js}")],
-  migrations: [path.resolve(__dirname, "migrations", "**", isRuntime ? "*.js" : "*.{ts,js}")],
+  entities: [TaskEntity, TemplateEntity, IrAssetEntity, SettingKVEntity],
+  migrations: [Initial1700000000001, UpdateIrAssets1700000000002],
   subscribers: [],
-  extra: {
-    timeout: 15000,
-  },
 };
 
 export const AppDataSource = new DataSource(DATA_SOURCE_OPTIONS);

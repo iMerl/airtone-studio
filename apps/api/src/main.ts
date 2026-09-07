@@ -42,7 +42,38 @@ function ensureDataDirs() {
   for (const d of dirs) if (!fs.existsSync(d)) fs.mkdirSync(d, { recursive: true });
 }
 
+async function bootstrapSqljs() {
+  try {
+    const initSqlJs = require("sql.js") as any;
+    const locateFile = (f: string) => {
+      try {
+        const fs: typeof import("fs") = require("fs");
+        if (fs.existsSync && path.isAbsolute(__dirname)) {
+          const candidate = path.join(__dirname, f);
+          if (fs.existsSync(candidate)) return candidate;
+          const candidate2 = path.join(__dirname, "..", f);
+          if (fs.existsSync(candidate2)) return candidate2;
+        }
+      } catch {}
+      try {
+        return require.resolve(`sql.js/dist/${f}`);
+      } catch {
+        return f;
+      }
+    };
+    const SQL = await initSqlJs({ locateFile });
+    (globalThis as any).SQL = SQL;
+  } catch (e) {
+    const msg = "[FATAL] sql.js init failed: " + (e instanceof Error ? e.stack : String(e));
+    // eslint-disable-next-line no-console
+    console.error(msg);
+    try { fs.appendFileSync(path.join(os.tmpdir(), "airtone-bootstrap-fail.log"), msg + "\n"); } catch (_) {}
+    process.exit(1);
+  }
+}
+
 async function bootstrap() {
+  await bootstrapSqljs();
   ensureDataDirs();
   const app = await NestFactory.create<NestFastifyApplication>(AppModule, new FastifyAdapter({ logger: false }), { bufferLogs: false, abortOnError: false });
 

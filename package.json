@@ -34,6 +34,7 @@
     "express": "^4.22.2",
     "http-proxy": "^1.18.1",
     "http-proxy-middleware": "^2.0.10",
+    "npm": "^10",
     "rcedit": "5.0.2",
     "turbo": "^2.4.4",
     "typescript": "^5.7.2"

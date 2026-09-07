@@ -133,7 +133,7 @@ const bundleApiDistWithNcc = (apiDist, dstApiDir) => {
     '-o', dstApiDir,
     '--minify',
     '--no-cache',
-    '-e', 'better-sqlite3',
+    '-e', 'sql.js',
     '-e', 'onnxruntime-node',
     '-e', 'onnxruntime-common',
     '-e', 'sharp',
@@ -163,7 +163,7 @@ const bundleApiDistWithNcc = (apiDist, dstApiDir) => {
   const dstNm = path.join(dstApiDir, 'node_modules');
   ensureDir(dstNm);
   const externals = [
-    { name: 'better-sqlite3' },
+    { name: 'sql.js' },
     { name: 'onnxruntime-node' },
     { name: 'onnxruntime-common' },
   ];
@@ -202,10 +202,19 @@ const bundleApiDistWithNcc = (apiDist, dstApiDir) => {
       queue.push(dep);
     }
   }
+  // sql-wasm.wasm 复制到 dstApiDir（与 main.js 同目录），main.ts bootstrapSqljs 会按 __dirname 优先找
+  const sqlPkgDir = resolvePkgDir('sql.js');
+  if (sqlPkgDir) {
+    const wasmSrc = path.join(sqlPkgDir, 'dist', 'sql-wasm.wasm');
+    const wasmDst = path.join(dstApiDir, 'sql-wasm.wasm');
+    copyFile(wasmSrc, wasmDst);
+    if (fileExists(wasmDst)) process.stdout.write(`[prepare-runtime] sql-wasm.wasm copied → ${wasmDst} (${Math.round(fs.statSync(wasmDst).size/1024)}KB)\n`);
+    else process.stderr.write(`[warn] sql-wasm.wasm 复制失败（启动会崩）: ${wasmSrc}\n`);
+  }
 };
 
 const copyNativeModules = (to) => {
-  const packages = ['onnxruntime-node', 'onnxruntime-common', 'better-sqlite3'];
+  const packages = ['onnxruntime-node', 'onnxruntime-common', 'sql.js'];
   const dstNm = path.join(to, 'node_modules');
   ensureDir(dstNm);
   for (const name of packages) {
@@ -215,6 +224,41 @@ const copyNativeModules = (to) => {
     const dst = path.join(dstNm, name);
     rmDir(dst);
     copyDir(src, dst);
+  }
+};
+
+const rebuildNativeModules = (dstApiDir, arch) => {
+  const nativePackages = [
+    { name: 'onnxruntime-node', releaseNode: '', strategy: 'napi-prebuilt' },
+  ];
+  const dstNm = path.join(dstApiDir, 'node_modules');
+  ensureDir(dstNm);
+  const targetArch = arch.endsWith('x64') ? 'x64' : (arch.endsWith('arm64') ? 'arm64' : process.arch);
+  process.stdout.write(`[prepare-runtime] copy native prebuilt → arch=${targetArch} (sql.js 零原生，不需要 rebuild)\n`);
+
+  for (const pkg of nativePackages) {
+    const srcDir = resolvePkgDir(pkg.name);
+    const dstDir = path.join(dstNm, pkg.name);
+    if (!srcDir || !fileExists(path.join(dstDir, 'package.json'))) {
+      process.stdout.write(`[prepare-runtime]    skip ${pkg.name}: src/dst 缺失\n`);
+      continue;
+    }
+    if (pkg.strategy === 'napi-prebuilt') {
+      try {
+        const files = spawnSync('find', [srcDir, '-name', '*.node', '-maxdepth', '5'], { encoding: 'utf8' });
+        (files.stdout || '').split('\n').filter(Boolean).forEach((src) => {
+          const rel = path.relative(srcDir, src);
+          const dst = path.join(dstDir, rel);
+          ensureDir(path.dirname(dst));
+          copyFile(src, dst);
+          try { fs.chmodSync(dst, 0o755); } catch {}
+        });
+        process.stdout.write(`[prepare-runtime]    ✅ ${pkg.name} copy NAPI prebuilt ok (bin/napi-v6/<platform>/<arch>)\n`);
+      } catch (e) {
+        process.stdout.write(`[prepare-runtime]    ⚠️  ${pkg.name} copy failed: ${(e && e.message) || e}\n`);
+      }
+      continue;
+    }
   }
 };
 
@@ -286,6 +330,7 @@ const main = () => {
   copyDir(path.join(API_ASSETS_DIR, 'ir'), path.join(RUNTIME_DIR, 'ir'));
 
   copyNativeModules(path.join(RUNTIME_DIR, 'api'));
+  rebuildNativeModules(path.join(RUNTIME_DIR, 'api'), arch);
 
   ensureDir(path.join(RUNTIME_DIR, 'bin'));
   ensureDir(path.join(RUNTIME_DIR, 'models'));
