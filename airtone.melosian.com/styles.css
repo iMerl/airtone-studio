@@ -701,6 +701,31 @@ img {
   letter-spacing: 0.04em;
 }
 
+.download-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.channel-note {
+  border: 1px solid var(--border-primary);
+  border-radius: var(--radius-lg);
+  background: var(--bg-secondary);
+  padding: 20px 24px;
+  margin-bottom: 32px;
+}
+
+.channel-note h3 {
+  font-size: 16px;
+  font-weight: 600;
+  margin-bottom: 8px;
+}
+
+.channel-note p {
+  font-size: 14px;
+  color: var(--fg-secondary);
+}
+
 .community {
   margin-top: 56px;
   display: grid;

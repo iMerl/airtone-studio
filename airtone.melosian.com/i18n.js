@@ -9,7 +9,10 @@
   /* ------------------------------------------------------------------
    * Site config
    * ------------------------------------------------------------------
-   * TODO: replace the three download URLs below with the real artifact
+   * downloads.<platform>.cn   = 国内镜像（中国大陆用户）
+   * downloads.<platform>.intl = 国际镜像（海外用户）
+   *
+   * TODO: replace the placeholder URLs below with the real artifact
    *       links once the release packages are published. Naming follows
    *       scripts/desktop/pack-*.cjs:
    *         AirTone-Studio-<date>-Windows-x64.zip
@@ -21,9 +24,18 @@
     languages: ["zh", "en", "ja"],
     storageKey: "airtone.site.language",
     downloads: {
-      win: "https://airtone.melosian.com/downloads/AirTone-Studio-Windows-x64.zip",
-      macArm: "https://airtone.melosian.com/downloads/AirTone-Studio-macOS-arm64.zip",
-      macIntel: "https://airtone.melosian.com/downloads/AirTone-Studio-macOS-x64.zip"
+      win: {
+        cn: "https://airtone.melosian.com/downloads/AirTone-Studio-Windows-x64.zip",
+        intl: "https://airtone.melosian.com/downloads/AirTone-Studio-Windows-x64.zip"
+      },
+      macArm: {
+        cn: "https://airtone.melosian.com/downloads/AirTone-Studio-macOS-arm64.zip",
+        intl: "https://airtone.melosian.com/downloads/AirTone-Studio-macOS-arm64.zip"
+      },
+      macIntel: {
+        cn: "https://airtone.melosian.com/downloads/AirTone-Studio-macOS-x64.zip",
+        intl: "https://airtone.melosian.com/downloads/AirTone-Studio-macOS-x64.zip"
+      }
     }
   };
 
@@ -103,6 +115,11 @@
       "download.title": "下载 AirTone Studio",
       "download.subtitle": "支持 Windows 与 macOS（Apple Silicon / Intel）。",
       "download.btn": "下载",
+      "download.cn": "国内镜像",
+      "download.intl": "国际镜像",
+      "download.channel_title": "选择下载线路",
+      "download.channel_note": "中国大陆用户建议选择「国内镜像」，海外用户建议选择「国际镜像」以获得更快下载速度。",
+      "download.back_home": "返回首页",
       "download.win.title": "Windows",
       "download.win.desc": "Windows 10 / 11 · x64",
       "download.mac_arm.title": "macOS · Apple Silicon",
@@ -185,6 +202,11 @@
       "download.title": "Download AirTone Studio",
       "download.subtitle": "Available for Windows and macOS (Apple Silicon / Intel).",
       "download.btn": "Download",
+      "download.cn": "China Mirror",
+      "download.intl": "Global Mirror",
+      "download.channel_title": "Choose a download channel",
+      "download.channel_note": "Users in mainland China are recommended to use the China mirror; international users should use the Global mirror for faster speeds.",
+      "download.back_home": "Back to Home",
       "download.win.title": "Windows",
       "download.win.desc": "Windows 10 / 11 · x64",
       "download.mac_arm.title": "macOS · Apple Silicon",
@@ -267,6 +289,11 @@
       "download.title": "AirTone Studio をダウンロード",
       "download.subtitle": "Windows と macOS（Apple Silicon / Intel）に対応。",
       "download.btn": "ダウンロード",
+      "download.cn": "中国国内ミラー",
+      "download.intl": "海外ミラー",
+      "download.channel_title": "ダウンロード回線を選択",
+      "download.channel_note": "中国本土の方は国内ミラー、海外の方は海外ミラーを推奨します。",
+      "download.back_home": "ホームへ戻る",
       "download.win.title": "Windows",
       "download.win.desc": "Windows 10 / 11 · x64",
       "download.mac_arm.title": "macOS · Apple Silicon",

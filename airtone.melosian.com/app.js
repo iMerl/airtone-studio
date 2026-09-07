@@ -13,11 +13,13 @@
       localStorage.setItem(window.AIRTONE_SITE.CONFIG.storageKey, lang);
     } catch (e) { /* ignore */ }
 
-    // Bind download URLs
+    // Bind download URLs (per platform + channel: cn / intl)
     var links = document.querySelectorAll("[data-download]");
     for (var i = 0; i < links.length; i++) {
       var key = links[i].getAttribute("data-download");
-      var url = window.AIRTONE_SITE.CONFIG.downloads[key];
+      var channel = links[i].getAttribute("data-channel") || "intl";
+      var cfg = window.AIRTONE_SITE.CONFIG.downloads[key];
+      var url = cfg && (cfg[channel] || cfg.intl || cfg.cn);
       if (url) links[i].setAttribute("href", url);
     }
   }

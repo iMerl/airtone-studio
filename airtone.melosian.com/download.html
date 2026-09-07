@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#f59e0b" />
+    <meta name="description" content="下载 AirTone Studio" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="AirTone Studio" />
+    <meta property="og:title" content="下载 AirTone Studio" />
+    <meta property="og:description" content="支持 Windows 与 macOS（Apple Silicon / Intel）" />
+    <meta property="og:image" content="https://airtone.melosian.com/assets/icon-1024.png" />
+
+    <link rel="icon" type="image/x-icon" href="assets/favicon.ico" />
+    <title>下载 AirTone Studio</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+
+  <body>
+    <!-- ==================================================================
+         Header
+         ================================================================== -->
+    <header class="site-header">
+      <div class="container header-inner">
+        <a class="brand" href="index.html" aria-label="AirTone Studio">
+          <svg class="logo-mark" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+            <rect x="20.5" y="20.5" width="471" height="471" rx="82" fill="#0d0d10" stroke="#f59e0b" stroke-width="4" />
+            <path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z" fill="#f59e0b" transform="translate(256 256) scale(14.5067) translate(-12 -12)" />
+          </svg>
+          <span class="brand-name">AirTone <span>Studio</span></span>
+        </a>
+
+        <div class="header-actions">
+          <a class="btn btn-ghost" href="index.html" data-i18n="download.back_home">返回首页</a>
+          <div class="lang-switcher" role="group" aria-label="Language">
+            <button class="lang-btn" data-lang="zh" type="button">简体中文</button>
+            <button class="lang-btn" data-lang="en" type="button">English</button>
+            <button class="lang-btn" data-lang="ja" type="button">日本語</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main>
+      <!-- ================================================================
+           Download
+           ================================================================ -->
+      <section class="section download-page">
+        <div class="container">
+          <div class="section-head reveal">
+            <span class="eyebrow" data-i18n="download.eyebrow">Get Started</span>
+            <h2 data-i18n="download.title">下载 AirTone Studio</h2>
+            <p data-i18n="download.subtitle">支持 Windows 与 macOS（Apple Silicon / Intel）。</p>
+          </div>
+
+          <div class="channel-note reveal">
+            <h3 data-i18n="download.channel_title">选择下载线路</h3>
+            <p data-i18n="download.channel_note">中国大陆用户建议选择「国内镜像」，海外用户建议选择「国际镜像」以获得更快下载速度。</p>
+          </div>
+
+          <div class="download-grid">
+            <div class="download-card reveal">
+              <div class="os-icon">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <rect x="2" y="2" width="9.4" height="9.4" />
+                  <rect x="12.6" y="2" width="9.4" height="9.4" />
+                  <rect x="2" y="12.6" width="9.4" height="9.4" />
+                  <rect x="12.6" y="12.6" width="9.4" height="9.4" />
+                </svg>
+              </div>
+              <h3 data-i18n="download.win.title">Windows</h3>
+              <div class="desc" data-i18n="download.win.desc">Windows 10 / 11 · x64</div>
+              <div class="download-actions">
+                <a class="btn btn-primary btn-block" href="#" data-download="win" data-channel="cn" data-i18n="download.cn">国内镜像</a>
+                <a class="btn btn-ghost btn-block" href="#" data-download="win" data-channel="intl" data-i18n="download.intl">国际镜像</a>
+              </div>
+            </div>
+
+            <div class="download-card reveal">
+              <div class="os-icon">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zm3.378-3.066c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.56-1.702z"/>
+                </svg>
+              </div>
+              <h3 data-i18n="download.mac_arm.title">macOS · Apple Silicon</h3>
+              <div class="desc" data-i18n="download.mac_arm.desc">M1 / M2 / M3 · arm64</div>
+              <div class="download-actions">
+                <a class="btn btn-primary btn-block" href="#" data-download="macArm" data-channel="cn" data-i18n="download.cn">国内镜像</a>
+                <a class="btn btn-ghost btn-block" href="#" data-download="macArm" data-channel="intl" data-i18n="download.intl">国际镜像</a>
+              </div>
+            </div>
+
+            <div class="download-card reveal">
+              <div class="os-icon">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <path d="M12.152 6.896c-.948 0-2.415-1.078-3.96-1.04-2.04.027-3.91 1.183-4.961 3.014-2.117 3.675-.546 9.103 1.519 12.09 1.013 1.454 2.208 3.09 3.792 3.039 1.52-.065 2.09-.987 3.935-.987 1.831 0 2.35.987 3.96.948 1.637-.026 2.676-1.48 3.676-2.948 1.156-1.688 1.636-3.325 1.662-3.415-.039-.013-3.182-1.221-3.22-4.857-.026-3.04 2.48-4.494 2.597-4.559-1.429-2.09-3.623-2.324-4.39-2.376-2-.156-3.675 1.09-4.61 1.09zm3.378-3.066c.843-1.012 1.4-2.427 1.245-3.83-1.207.052-2.662.805-3.532 1.818-.78.896-1.454 2.338-1.273 3.714 1.338.104 2.715-.688 3.56-1.702z"/>
+                </svg>
+              </div>
+              <h3 data-i18n="download.mac_intel.title">macOS · Intel</h3>
+              <div class="desc" data-i18n="download.mac_intel.desc">Intel 芯片 · x64</div>
+              <div class="download-actions">
+                <a class="btn btn-primary btn-block" href="#" data-download="macIntel" data-channel="cn" data-i18n="download.cn">国内镜像</a>
+                <a class="btn btn-ghost btn-block" href="#" data-download="macIntel" data-channel="intl" data-i18n="download.intl">国际镜像</a>
+              </div>
+            </div>
+          </div>
+
+          <div class="community reveal">
+            <div class="qr">
+              <img src="assets/wechat-group-qr.png" alt="WeChat community QR code" />
+            </div>
+            <div>
+              <h3 data-i18n="download.community.title">加入官方社群</h3>
+              <p data-i18n="download.community.desc">扫码加入微信社群，凭机器码领取永久激活码。</p>
+              <span class="chip chip-accent" data-i18n="download.community.cta">扫码加入</span>
+            </div>
+          </div>
+
+          <p class="download-note" data-i18n="download.note">
+            默认 14 天免费试用全部功能；加入官方微信社群领取永久激活码后，即可永久免费使用。
+          </p>
+        </div>
+      </section>
+    </main>
+
+    <!-- ==================================================================
+         Footer
+         ================================================================== -->
+    <footer class="site-footer">
+      <div class="container footer-inner">
+        <div class="footer-top">
+          <div class="footer-brand">
+            <svg class="logo-mark" viewBox="0 0 512 512" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+              <rect x="20.5" y="20.5" width="471" height="471" rx="82" fill="#0d0d10" stroke="#f59e0b" stroke-width="4" />
+              <path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z" fill="#f59e0b" transform="translate(256 256) scale(14.5067) translate(-12 -12)" />
+            </svg>
+            <div>
+              <div class="brand-name">AirTone <span>Studio</span></div>
+              <div class="tagline" data-i18n="footer.tagline">让每首作品达到发行级标准</div>
+            </div>
+          </div>
+          <div class="tagline" data-i18n="footer.brand">Part of Melosian Creation</div>
+        </div>
+
+        <div class="footer-bottom">
+          <div data-i18n="footer.rights">© 2026 AirTone Studio · 保留所有权利</div>
+          <div class="publisher">IMERL NETWORK LIMITED</div>
+        </div>
+      </div>
+    </footer>
+
+    <script src="i18n.js" defer></script>
+    <script src="app.js" defer></script>
+  </body>
+</html>
