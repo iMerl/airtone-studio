@@ -47,7 +47,8 @@
     "failed": "失败",
     "cancelled": "已取消",
     "bound": "已绑定",
-    "not_activated": "未激活"
+    "not_activated": "未激活",
+    "optional": "可选"
   },
   "status_en": {
     "trial": "TRIAL",

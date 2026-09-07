@@ -27,6 +27,7 @@ export function SettingsPage(): React.ReactElement {
   const [showEula, setShowEula] = React.useState(false);
   const { info: license, revoke: revokeLicense, refresh: refreshLicense } = useLicense();
   const nav = useNavigate();
+  const [showFactoryDefaults, setShowFactoryDefaults] = React.useState(false);
 
   const TABS: { key: TabKey; label_zh: string }[] = [
     { key: "dirs",   label_zh: t("settings:tabs.dirs.label_zh") },
@@ -379,10 +380,19 @@ export function SettingsPage(): React.ReactElement {
                       </p>
                     </div>
                   </div>
-                  <p className="pt-2 border-t" style={{ borderColor: "var(--border-primary)" }}>{t("settings:group.about.license.factory_defaults")}</p>
-                  <pre className="font-mono text-[11px] rounded-md border p-3 overflow-x-auto" style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-secondary)" }}>
+                  <div className="pt-2 border-t" style={{ borderColor: "var(--border-primary)" }}>
+                    <SwitchRow
+                      label_en="FACTORY DEFAULTS"
+                      label_zh={t("settings:group.about.license.factory_defaults").replace("：", "")}
+                      value={showFactoryDefaults}
+                      onToggle={setShowFactoryDefaults}
+                    />
+                    {showFactoryDefaults && (
+                      <pre className="mt-3 font-mono text-[11px] rounded-md border p-3 overflow-x-auto" style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-secondary)" }}>
 {JSON.stringify(FACTORY_SETTINGS, null, 2)}
-                  </pre>
+                      </pre>
+                    )}
+                  </div>
                 </div>
               </div>
               <EulaModal

@@ -47,7 +47,8 @@
     "failed": "Failed",
     "cancelled": "Cancelled",
     "bound": "Bound",
-    "not_activated": "Not Activated"
+    "not_activated": "Not Activated",
+    "optional": "Optional"
   },
   "status_en": {
     "trial": "TRIAL",

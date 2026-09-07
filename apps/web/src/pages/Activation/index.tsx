@@ -19,6 +19,7 @@ export function ActivationPage(): React.ReactElement {
   const [keyText, setKeyText] = useState<string>("");
   const [busy, setBusy] = useState(false);
   const [lastError, setLastError] = useState<string | null>(null);
+  const [showMessageTemplate, setShowMessageTemplate] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
 
   const machineId = info?.machine_id ?? "000000000000000000000000";
@@ -177,19 +178,6 @@ export function ActivationPage(): React.ReactElement {
               </div>
             </div>
           </div>
-
-          <div className="rounded-md border p-3" style={{ borderColor: "var(--border-accent)", backgroundColor: "var(--accent-weak)" }}>
-            <div className="text-[10px] font-mono uppercase tracking-[0.22em]" style={{ color: "var(--fg-muted)" }}>{t("activation:step2.message_label")}</div>
-            <div className="mt-2 font-mono text-xs leading-relaxed break-all user-select-text" style={{ color: "var(--fg-primary)" }}>{t("activation:step2.message_template", { machine: machineDisplay })}</div>
-            <button
-              type="button"
-              onClick={copyActivationMessage}
-              disabled={isPlaceholderMachineId(machineDisplay)}
-              className={cn("btn btn-secondary mt-3 inline-flex items-center justify-center gap-2", isPlaceholderMachineId(machineDisplay) && "opacity-50 cursor-not-allowed")}
-            >
-              <Copy size={14} /> {t("activation:step2.message_copy")}
-            </button>
-          </div>
         </section>
 
         <section className="panel p-6 space-y-4">
@@ -236,6 +224,31 @@ export function ActivationPage(): React.ReactElement {
               <span className="chip"><Fingerprint size={12} /> {t("activation:step2.chip_bound")}</span>
             </div>
           </div>
+
+          <div className="flex items-center justify-between rounded-md border px-4 py-3" style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-panel-alt)" }}>
+            <div>
+              <div className="text-sm font-medium" style={{ color: "var(--fg-primary)" }}>{t("activation:step2.message_label")}</div>
+              <div className="font-mono text-[10px] uppercase tracking-widest mt-0.5" style={{ color: "var(--fg-muted)" }}>APPLY TEMPLATE · {t("common:status.optional")}</div>
+            </div>
+            <button role="switch" aria-checked={showMessageTemplate} onClick={() => setShowMessageTemplate(!showMessageTemplate)}
+              className={["relative inline-flex h-6 w-11 shrink-0 rounded-full border-2 border-transparent transition-colors", showMessageTemplate ? "bg-[var(--accent)]" : "bg-[var(--bg-elevated)]"].join(" ")}>
+              <span className={["pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform", showMessageTemplate ? "translate-x-5" : "translate-x-0"].join(" ")} />
+            </button>
+          </div>
+
+          {showMessageTemplate && (
+            <div className="rounded-md border p-3" style={{ borderColor: "var(--border-accent)", backgroundColor: "var(--accent-weak)" }}>
+              <div className="font-mono text-xs leading-relaxed break-all user-select-text" style={{ color: "var(--fg-primary)" }}>{t("activation:step2.message_template", { machine: machineDisplay })}</div>
+              <button
+                type="button"
+                onClick={copyActivationMessage}
+                disabled={isPlaceholderMachineId(machineDisplay)}
+                className={cn("btn btn-secondary mt-3 inline-flex items-center justify-center gap-2", isPlaceholderMachineId(machineDisplay) && "opacity-50 cursor-not-allowed")}
+              >
+                <Copy size={14} /> {t("activation:step2.message_copy")}
+              </button>
+            </div>
+          )}
         </section>
       </section>
 
