@@ -62,6 +62,11 @@ function normalizeIp(ip) {
   return ip;
 }
 
+function normalizeToken(t) {
+  if (typeof t !== "string") return "";
+  return t.replace(/[-\s_]/g, "").toUpperCase();
+}
+
 function ipToInt(ipv4) {
   const parts = ipv4.split(".");
   if (parts.length !== 4) return NaN;
@@ -396,13 +401,13 @@ function authCheck(req, expectToken) {
   const cookieTokenExists = !!cookieToken;
   const sessExists = !!cookieMap["AT_LICENSE_SESSION"];
   const hasAnyToken = bearerExists || cookieTokenExists || sessExists;
+  const expectNorm = normalizeToken(expectToken);
 
-  if ((bearer && bearer === expectToken) || sessOk) return { ok: true };
-  if (cookieToken && cookieToken === expectToken) return { ok: true };
+  if (sessOk) return { ok: true };
+  if (bearer && normalizeToken(bearer) === expectNorm) return { ok: true };
+  if (cookieToken && normalizeToken(cookieToken) === expectNorm) return { ok: true };
 
   if (!hasAnyToken) return { ok: false, failCode: "NO_TOKEN" };
-  if ((bearer && bearer !== expectToken) || (cookieToken && cookieToken !== expectToken))
-    return { ok: false, failCode: "BAD_TOKEN" };
   return { ok: false, failCode: "BAD_TOKEN" };
 }
 
@@ -507,11 +512,15 @@ async function route(ctx) {
     const bodyBuf = await readBody(req);
     const p = parseJsonBody(bodyBuf);
     const token = p.ok ? String(p.value?.token || "") : "";
-    if (token === expectToken) {
+    const expectNorm = normalizeToken(expectToken);
+    const tokenNorm = normalizeToken(token);
+    if (tokenNorm && tokenNorm === expectNorm) {
       resetAuthFail(sourceIp);
       // 写两种：session cookie + 可选记忆 token cookie（非 HttpOnly，localStorage 也行；cookie 防丢失）
       const cookie1 = createSessionCookie();
-      const cookie2 = `AT_LICENSE_TOKEN=${encodeURIComponent(token)}; Path=/; SameSite=Strict; Max-Age=${30 * 24 * 3600}`;
+      // 保存规范化后的 token，避免 cookie 中带横杠空格等造成后续比较歧义
+      const canonicalToken = expectToken || tokenNorm;
+      const cookie2 = `AT_LICENSE_TOKEN=${encodeURIComponent(canonicalToken)}; Path=/; SameSite=Strict; Max-Age=${30 * 24 * 3600}`;
       appendAudit({ source_ip: sourceIp, ua, action: "auth_login", result: "success" });
       return sendJson(res, 200, { ok: true, issued: tsISO(), expires: tsISO(new Date(now + 30 * 24 * 3600 * 1000)) }, { "Set-Cookie": [cookie1, cookie2] });
     }

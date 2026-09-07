@@ -19,6 +19,10 @@ const REASON_CN = {
 const $ = (sel, root = document) => root.querySelector(sel);
 const $$ = (sel, root = document) => Array.from(root.querySelectorAll(sel));
 function pad2(n) { return String(n).padStart(2, "0"); }
+function normalizeToken(t) {
+  if (typeof t !== "string") return "";
+  return t.replace(/[-\s_]/g, "").toUpperCase();
+}
 function fmtLocal(unix) {
   const d = new Date(unix * 1000);
   return `${d.getFullYear()}/${pad2(d.getMonth() + 1)}/${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`;
@@ -178,8 +182,9 @@ function showApp() {
 }
 async function doLogin(token) {
   try {
-    const data = await api("POST", "/api/auth/login", { token });
-    saveToken(token);
+    const norm = normalizeToken(token);
+    const data = await api("POST", "/api/auth/login", { token: norm });
+    saveToken(norm);
     $("#login-error").hidden = true;
     showApp();
     toast("登录成功", "ok");
