@@ -209,8 +209,8 @@ const packageForArch = async (arch, context) => {
   process.stdout.write(`  └─ 压缩 ${appDirName} → ${zipFileName} …\n`);
   execSync(`zip -q -r "${zipFileName}" "${appDirName}"`, { cwd: RELEASE_DIR, stdio: 'inherit' });
 
-  rmWithRetry(appDirPath);
   process.stdout.write(`✅ 完成：release/${zipFileName}\n`);
+  process.stdout.write(`   保留：release/${appDirName}\n`);
   process.stdout.write(`   提示：Intel Mac 请使用 Intel-x64 包；Apple Silicon 请使用 AppleSilicon-arm64 包。\n`);
 };
 

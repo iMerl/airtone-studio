@@ -9,6 +9,9 @@ import * as path from "node:path";
 import * as os from "os";
 import { TaskEntity } from "../../database/entities/all-entities";
 import { SMART_MASTERING_PAYLOAD_SCHEMA, AEROTONE_PAYLOAD_SCHEMA } from "@airtone/shared";
+import { isMemoryQueueMode, runMemoryJob } from "../queue/memory-runner";
+import { MasteringProcessor } from "../mastering/processors/mastering.processor";
+import { AeroToneProcessor } from "../aerotone/processors/aerotone.processor";
 
 export const SELFTEST_ANCHORS: Readonly<{ mastering_md5: string; aerotone_md5: string; description: string }> = {
   mastering_md5: "bb7bb037830a471e6e752bf6a9e5bed9",
@@ -49,6 +52,8 @@ export class DiagnosticsService implements OnModuleInit {
     @InjectRepository(TaskEntity) private readonly tasksRepo: Repository<TaskEntity>,
     @InjectQueue("mastering") private readonly mq: Queue,
     @InjectQueue("aerotone") private readonly aq: Queue,
+    private readonly masteringProcessor: MasteringProcessor,
+    private readonly aerotoneProcessor: AeroToneProcessor,
   ) {}
 
   onModuleInit() {
@@ -120,15 +125,15 @@ export class DiagnosticsService implements OnModuleInit {
         queue_mode: process.env.BULLMQ_MODE === "redis" ? "redis" : "memory",
       }));
 
-      await this.mq.add(`task-${mTask.id}`, {
+      const masteringJobData = {
         taskId: mTask.id,
         module: "smart_mastering",
         input_object_key: dry,
         output_dir_abs: masteringOutDir,
         payload: masteringPayload,
         output_formats: ["wav_16_44k"],
-      }, { removeOnComplete: true, removeOnFail: 100 });
-      await this.aq.add(`task-${aTask.id}`, {
+      };
+      const aerotoneJobData = {
         taskId: aTask.id,
         module: "aerotone",
         input_object_key: dry,
@@ -136,7 +141,14 @@ export class DiagnosticsService implements OnModuleInit {
         payload: aerotonePayload,
         output_formats: ["wav_16_44k"],
         stats_enable: true,
-      }, { removeOnComplete: true, removeOnFail: 100 });
+      };
+      if (isMemoryQueueMode()) {
+        runMemoryJob(this.masteringProcessor, `task-${mTask.id}`, masteringJobData);
+        runMemoryJob(this.aerotoneProcessor, `task-${aTask.id}`, aerotoneJobData);
+      } else {
+        await this.mq.add(`task-${mTask.id}`, masteringJobData, { removeOnComplete: true, removeOnFail: 100 });
+        await this.aq.add(`task-${aTask.id}`, aerotoneJobData, { removeOnComplete: true, removeOnFail: 100 });
+      }
 
       const [mFinal, aFinal] = await Promise.all([
         this.pollUntilCompleted(mTask.id, DiagnosticsService.POLL_TIMEOUT_MS),

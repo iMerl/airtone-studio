@@ -8,6 +8,8 @@ import * as path from "path";
 import * as os from "os";
 import { TaskEntity } from "../../database/entities/all-entities";
 import { CREATE_MASTERING_BODY_SCHEMA, type CreateMasteringBody } from "@airtone/shared";
+import { isMemoryQueueMode, runMemoryJob } from "../queue/memory-runner";
+import { MasteringProcessor } from "./processors/mastering.processor";
 
 @Injectable()
 export class MasteringService {
@@ -18,6 +20,7 @@ export class MasteringService {
   constructor(
     @InjectRepository(TaskEntity) private readonly tasksRepo: Repository<TaskEntity>,
     @InjectQueue("mastering") private readonly queue: Queue,
+    private readonly processor: MasteringProcessor,
   ) {
     const ws = process.env.AIRTONE_WORKSPACE_ROOT?.trim() ? path.resolve(process.env.AIRTONE_WORKSPACE_ROOT.trim()) : process.cwd();
     const expand = (p: string) => p.replace(/\{HOME\}/g, os.homedir()).replace(/\{WORKSPACE\}/g, ws);
@@ -50,14 +53,19 @@ export class MasteringService {
       output_dir_abs: out,
       payload_json: b.payload as any,
     }));
-    await this.queue.add(`task-${t.id}`, {
+    const jobData = {
       taskId: t.id,
       module: "smart_mastering",
       input_object_key: b.input_object_key,
       output_dir_abs: out,
       payload: b.payload,
       output_formats: b.output_formats,
-    }, { removeOnComplete: true, removeOnFail: 100 });
+    };
+    if (isMemoryQueueMode()) {
+      runMemoryJob(this.processor, `task-${t.id}`, jobData);
+    } else {
+      await this.queue.add(`task-${t.id}`, jobData, { removeOnComplete: true, removeOnFail: 100 });
+    }
     return { taskId: t.id };
   }
 }
