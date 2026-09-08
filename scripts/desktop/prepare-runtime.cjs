@@ -313,13 +313,15 @@ const copyModelWithFallback = (runtimeModelsDir) => {
   return false;
 };
 
-const detectArch = (argvWin) => {
-  if (argvWin) return 'win-x64';
+const detectArch = (argv) => {
+  if (argv.includes('--win')) return 'win-x64';
+  if (argv.includes('--x64')) return 'mac-x64';
+  if (argv.includes('--arm64')) return 'mac-arm64';
   return process.arch === 'arm64' ? 'mac-arm64' : 'mac-x64';
 };
 
 const main = () => {
-  const arch = detectArch(process.argv.includes('--win'));
+  const arch = detectArch(process.argv);
   process.stdout.write(`[prepare-runtime] target arch=${arch}\n`);
 
   if (!fileExists(API_DIST)) {
