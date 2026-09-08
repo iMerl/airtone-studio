@@ -386,7 +386,7 @@ end tell`;
   process.stdout.write(
     [
       `${APP_NAME} · 桌面版`,
-      `产品官网：https://airtone.studio`,
+      `产品官网：https://airtone.melosian.com`,
       ``,
       `重要提示：`,
       `- 本软件为单机离线版，所有数据处理均在本机完成`,
