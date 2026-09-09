@@ -25,16 +25,16 @@
     storageKey: "airtone.site.language",
     downloads: {
       win: {
-        cn: "https://airtone.melosian.com/downloads/AirTone-Studio-Windows-x64.zip",
-        intl: "https://airtone.melosian.com/downloads/AirTone-Studio-Windows-x64.zip"
+        cn: "https://pan.baidu.com/s/1UkZdwHR6VgHB5prF3wWjVg?pwd=8888",
+        intl: "https://drive.google.com/file/d/1GkcmI6ExLSoKj-g_zD0-h8BBTks34TPE/view?usp=drive_link"
       },
       macArm: {
-        cn: "https://airtone.melosian.com/downloads/AirTone-Studio-macOS-arm64.zip",
-        intl: "https://airtone.melosian.com/downloads/AirTone-Studio-macOS-arm64.zip"
+        cn: "https://pan.baidu.com/s/1_O3lYHsOn77S14l4JR6TPg?pwd=8888",
+        intl: "https://drive.google.com/file/d/1i1yE5h9JyjlSK0aq770XGedr0CFeLQC7/view?usp=drive_link"
       },
       macIntel: {
-        cn: "https://airtone.melosian.com/downloads/AirTone-Studio-macOS-x64.zip",
-        intl: "https://airtone.melosian.com/downloads/AirTone-Studio-macOS-x64.zip"
+        cn: "https://pan.baidu.com/s/1reXbFcH_FB0aGU_WprIxzw?pwd=8888",
+        intl: "https://drive.google.com/file/d/1ftSCGhNBUMRJVPiFjrOqddwAAceoF-VN/view?usp=drive_link"
       }
     }
   };

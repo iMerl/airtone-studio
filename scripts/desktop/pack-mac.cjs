@@ -246,11 +246,13 @@ const main = async () => {
   }
   process.stdout.write(`[pack-mac] using pkg binary: ${pkgBinJs}\n`);
 
-  if (!fs.existsSync(RUNTIME_SRC)) {
-    process.stdout.write('runtime 不存在，先执行 prepare-runtime …\n');
-    const prepareRuntime = path.join(PROJECT_ROOT, 'scripts', 'desktop', 'prepare-runtime.cjs');
-    runShell(`node "${prepareRuntime}"`, env);
-  }
+  // 根据 arch 参数准备对应架构的 runtime（ffmpeg/onnxruntime 需与目标架构一致）
+  const archFlag = process.argv.includes('--x64') ? '--x64'
+    : process.argv.includes('--arm64') ? '--arm64'
+    : '';
+  const prepareRuntime = path.join(PROJECT_ROOT, 'scripts', 'desktop', 'prepare-runtime.cjs');
+  process.stdout.write(`[pack-mac] 准备 runtime (${archFlag || '当前架构'}) …\n`);
+  runShell(`node "${prepareRuntime}" ${archFlag}`, env);
 
   const stamp = `${Date.now()}-${process.pid}`;
   const context = {
