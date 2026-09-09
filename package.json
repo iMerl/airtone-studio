@@ -24,7 +24,8 @@
     "desktop:run": "node scripts/desktop/launcher.cjs",
     "desktop:pack:mac": "pnpm run desktop:bootstrap-vendor && pnpm run build && pnpm run desktop:prepare-runtime && node scripts/desktop/pack-mac.cjs",
     "desktop:pack:win": "pnpm run desktop:bootstrap-vendor && pnpm run build && pnpm run desktop:prepare-runtime -- --win && node scripts/desktop/pack-win.cjs",
-    "desktop:pack": "pnpm run desktop:pack:mac"
+    "desktop:pack": "pnpm run desktop:pack:mac",
+    "diagnose-models": "node scripts/diagnose-models.cjs"
   },
   "devDependencies": {
     "@msgpack/msgpack": "^3.1.3",

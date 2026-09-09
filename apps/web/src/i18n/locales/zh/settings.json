@@ -7,6 +7,7 @@
   "tabs": {
     "dirs":   { "key": "dirs",   "label_zh": "目录" },
     "engine": { "key": "engine", "label_zh": "引擎" },
+    "models": { "key": "models", "label_zh": "模型" },
     "ui":     { "key": "ui",     "label_zh": "外观" },
     "notify": { "key": "notify", "label_zh": "通知" },
     "data":   { "key": "data",   "label_zh": "数据" },

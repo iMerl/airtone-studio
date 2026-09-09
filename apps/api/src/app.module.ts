@@ -16,6 +16,7 @@ import { QueueModule } from "./modules/queue/queue.module";
 import { MasteringModule } from "./modules/mastering/mastering.module";
 import { AeroToneModule } from "./modules/aerotone/aerotone.module";
 import { StemModule } from "./modules/stem/stem.module";
+import { LyricsModule } from "./modules/lyrics/lyrics.module";
 import { TasksModule } from "./modules/tasks/tasks.module";
 import { TemplatesModule } from "./modules/templates/templates.module";
 import { UploadModule } from "./modules/upload/upload.module";
@@ -73,6 +74,7 @@ const bullRootConfig = bullmqMode === "redis"
       { name: "aerotone" },
       { name: "stem" },
       { name: "vocal_enhance" },
+      { name: "lyrics" },
     ),
     QueueModule,
     SettingsModule,
@@ -81,6 +83,7 @@ const bullRootConfig = bullmqMode === "redis"
     MasteringModule,
     AeroToneModule,
     StemModule,
+    LyricsModule,
     TasksModule,
     TemplatesModule,
     UploadModule,

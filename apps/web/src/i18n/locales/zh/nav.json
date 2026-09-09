@@ -28,6 +28,11 @@
       "label_zh": "音乐分轨",
       "badge": "AI 分轨"
     },
+    "lyrics": {
+      "label_en": "MUSIC TO LYRICS",
+      "label_zh": "音转歌词",
+      "badge": "离线歌词"
+    },
     "tasks": {
       "label_en": "TASKS",
       "label_zh": "任务列表"

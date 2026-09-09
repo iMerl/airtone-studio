@@ -8,6 +8,7 @@ import zh_dashboard from "./locales/zh/dashboard.json";
 import zh_mastering from "./locales/zh/mastering.json";
 import zh_aerotone from "./locales/zh/aerotone.json";
 import zh_stem from "./locales/zh/stem.json";
+import zh_lyrics from "./locales/zh/lyrics.json";
 import zh_activation from "./locales/zh/activation.json";
 import zh_settings from "./locales/zh/settings.json";
 import zh_tasks from "./locales/zh/tasks.json";
@@ -21,6 +22,7 @@ import en_dashboard from "./locales/en/dashboard.json";
 import en_mastering from "./locales/en/mastering.json";
 import en_aerotone from "./locales/en/aerotone.json";
 import en_stem from "./locales/en/stem.json";
+import en_lyrics from "./locales/en/lyrics.json";
 import en_activation from "./locales/en/activation.json";
 import en_settings from "./locales/en/settings.json";
 import en_tasks from "./locales/en/tasks.json";
@@ -34,6 +36,7 @@ import ja_dashboard from "./locales/ja/dashboard.json";
 import ja_mastering from "./locales/ja/mastering.json";
 import ja_aerotone from "./locales/ja/aerotone.json";
 import ja_stem from "./locales/ja/stem.json";
+import ja_lyrics from "./locales/ja/lyrics.json";
 import ja_activation from "./locales/ja/activation.json";
 import ja_settings from "./locales/ja/settings.json";
 import ja_tasks from "./locales/ja/tasks.json";
@@ -52,6 +55,7 @@ export interface ZhResourcesShape {
   mastering: typeof zh_mastering;
   aerotone: typeof zh_aerotone;
   stem: typeof zh_stem;
+  lyrics: typeof zh_lyrics;
   activation: typeof zh_activation;
   settings: typeof zh_settings;
   tasks: typeof zh_tasks;
@@ -83,6 +87,7 @@ const resources: LnBundle = {
     mastering: zh_mastering as any,
     aerotone: zh_aerotone as any,
     stem: zh_stem as any,
+    lyrics: zh_lyrics as any,
     activation: zh_activation as any,
     settings: zh_settings as any,
     tasks: zh_tasks as any,
@@ -97,6 +102,7 @@ const resources: LnBundle = {
     mastering: en_mastering as any,
     aerotone: en_aerotone as any,
     stem: en_stem as any,
+    lyrics: en_lyrics as any,
     activation: en_activation as any,
     settings: en_settings as any,
     tasks: en_tasks as any,
@@ -111,6 +117,7 @@ const resources: LnBundle = {
     mastering: ja_mastering as any,
     aerotone: ja_aerotone as any,
     stem: ja_stem as any,
+    lyrics: ja_lyrics as any,
     activation: ja_activation as any,
     settings: ja_settings as any,
     tasks: ja_tasks as any,
@@ -121,7 +128,7 @@ const resources: LnBundle = {
 };
 
 const NAMESPACES: readonly I18nNamespace[] = [
-  "common", "nav", "dashboard", "mastering", "aerotone", "stem",
+  "common", "nav", "dashboard", "mastering", "aerotone", "stem", "lyrics",
   "activation", "settings", "tasks", "distribution", "eula", "presets",
 ] as const;
 

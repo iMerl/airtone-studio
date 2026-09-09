@@ -1,0 +1,135 @@
+{
+  "page_title": {
+    "en": "MUSIC TO LYRICS",
+    "zh": "Music-to-Lyrics · CREATE"
+  },
+  "subtitle": "Upload a track or pick a recent stem vocal → Local ONNX Whisper runs fully offline, exports LRC / SRT / VTT / JSON lyrics.",
+  "tab": {
+    "upload": { "en": "UPLOAD AUDIO", "zh": "Upload" },
+    "recent": { "en": "RECENT STEM OUTPUTS", "zh": "Recent Stems" }
+  },
+  "section": {
+    "input": {
+      "title_en": "INPUT SOURCE",
+      "title_zh": "Input Source",
+      "tips_en": "TIPS",
+      "tip_vocals": "Vocals-stem input gives better accuracy with less music bleed",
+      "tip_duration": "Up to ~15 min per track; longer songs are chunked automatically",
+      "tip_formats": "MP3 / WAV / FLAC / AAC · resampled to 16 kHz mono"
+    },
+    "model": {
+      "title_en": "ASR MODEL",
+      "title_zh": "ASR Model",
+      "built_in": "Built-in",
+      "downloaded": "Downloaded",
+      "manual": "Manual import",
+      "unknown": "Not ready",
+      "downloading": "Downloading",
+      "ready": "Ready",
+      "not_ready": "Model not ready",
+      "size": "Size",
+      "speed": "Speed",
+      "quality": "Quality",
+      "download_btn": "Download",
+      "download_mirror": "Use CN mirror",
+      "cancel_btn": "Cancel",
+      "eta_sec": "{sec}s left",
+      "progress": "Progress",
+      "speed_kbps": "{kbps} KB/s",
+      "delete_btn": "Delete",
+      "rescan": "Rescan manual folder",
+      "rescan_desc": "Copy a HuggingFace model folder into the manual-import directory, then click Rescan to detect it.",
+      "manual_dir": "Manual import dir:",
+      "tier1_title": "Out-of-the-box",
+      "tier1_desc": "Tiny & Base ship inside the installer — zero network required.",
+      "tier2_title": "Downloadable",
+      "tier2_desc": "Small / Medium balance speed and accuracy for daily use.",
+      "tier3_title": "Manual import",
+      "tier3_desc": "If your network is restricted, copy model files into the manual folder yourself.",
+      "tiny": {
+        "en": "TINY · Preview",
+        "zh": "Tiny · Preview",
+        "desc": "Fastest; for rough drafts. Start with Base at least."
+      },
+      "base": {
+        "en": "BASE · Default recommended",
+        "zh": "Base · Default recommended",
+        "desc": "Speed/quality balance; 3 min song ≈ 30s."
+      },
+      "small": {
+        "en": "SMALL · High accuracy",
+        "zh": "Small · High accuracy",
+        "desc": "Better multilingual robustness; medium speed."
+      },
+      "medium": {
+        "en": "MEDIUM · Pro grade",
+        "zh": "Medium · Pro grade",
+        "desc": "Production-level accuracy; slower."
+      },
+      "large-v3": {
+        "en": "LARGE-V3 · Flagship",
+        "zh": "Large-v3 · Flagship",
+        "desc": "Best multilingual coverage; workstation GPU class only."
+      }
+    },
+    "params": {
+      "title_en": "PARAMETERS",
+      "title_zh": "Parameters",
+      "granularity": {
+        "en": "TIME GRANULARITY",
+        "zh": "Time Granularity",
+        "segment": { "en": "SEGMENT", "zh": "Segment" },
+        "word": { "en": "WORD", "zh": "Word" }
+      },
+      "language": {
+        "en": "LANGUAGE",
+        "zh": "Language",
+        "auto": "Auto-detect",
+        "zh": "Chinese (zh)",
+        "en": "English (en)",
+        "ja": "Japanese (ja)",
+        "ko": "Korean (ko)",
+        "es": "Spanish (es)",
+        "fr": "French (fr)",
+        "de": "German (de)"
+      },
+      "punctuation": {
+        "en": "PUNCTUATION",
+        "zh": "Auto-punctuation",
+        "desc": "Let Whisper insert commas/periods/questions marks automatically."
+      },
+      "vad": {
+        "en": "VAD MODE",
+        "zh": "Voice Activity Detection",
+        "energy": "Energy threshold (default)",
+        "silero": "Silero ONNX (more accurate, needs model)",
+        "none": "Disabled (whole song as one chunk)",
+        "threshold": "Energy threshold (dBFS)",
+        "threshold_desc": "Smaller = more sensitive (-50 lenient · -10 strict)"
+      },
+      "prompt": {
+        "en": "INITIAL PROMPT",
+        "zh": "Initial prompt",
+        "placeholder": "Optional: context like artist name, album, proper nouns …"
+      }
+    }
+  },
+  "recent": {
+    "empty_title": "No recent stem outputs yet",
+    "empty_subtitle": "Run a job in Stem Separation first; the last 20 completed vocal outputs show up here.",
+    "go_stem": "Go to Stem",
+    "select": "Use this input",
+    "col_module": "Module",
+    "col_output": "Output",
+    "col_time": "Completed"
+  },
+  "btn": {
+    "start": "Generate Lyrics"
+  },
+  "toast": {
+    "download_started": "Download triggered",
+    "download_cancelled": "Download cancelled",
+    "model_deleted": "Model deleted",
+    "rescan_done": "Manual folder rescanned"
+  }
+}

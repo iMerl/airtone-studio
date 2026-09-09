@@ -7,6 +7,7 @@
   "tabs": {
     "dirs":   { "key": "dirs",   "label_zh": "Directories" },
     "engine": { "key": "engine", "label_zh": "Engine" },
+    "models": { "key": "models", "label_zh": "Models" },
     "ui":     { "key": "ui",     "label_zh": "Appearance" },
     "notify": { "key": "notify", "label_zh": "Notifications" },
     "data":   { "key": "data",   "label_zh": "Data" },

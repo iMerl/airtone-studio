@@ -1,0 +1,135 @@
+{
+  "page_title": {
+    "en": "MUSIC TO LYRICS",
+    "zh": "音转歌词 · CREATE"
+  },
+  "subtitle": "上传歌曲或直接选择最近的分轨结果 → Whisper 本地 ONNX 引擎离线生成高精度 LRC / SRT / VTT / JSON 歌词。",
+  "tab": {
+    "upload": { "en": "UPLOAD AUDIO", "zh": "上传音频" },
+    "recent": { "en": "RECENT STEM OUTPUTS", "zh": "最近分轨人声" }
+  },
+  "section": {
+    "input": {
+      "title_en": "INPUT SOURCE",
+      "title_zh": "音频输入源",
+      "tips_en": "TIPS · 小贴士",
+      "tip_vocals": "推荐传「人声轨」，识别准确率更高、更少音乐噪声",
+      "tip_duration": "单曲建议 ≤ 15 分钟，超长曲目自动切片处理",
+      "tip_formats": "支持 MP3 / WAV / FLAC / AAC · 自动重采样到 16kHz mono"
+    },
+    "model": {
+      "title_en": "ASR MODEL",
+      "title_zh": "识别模型选择",
+      "built_in": "内置",
+      "downloaded": "已下载",
+      "manual": "手动导入",
+      "unknown": "未就绪",
+      "downloading": "下载中",
+      "ready": "就绪",
+      "not_ready": "模型未就绪",
+      "size": "模型体积",
+      "speed": "速度",
+      "quality": "质量",
+      "download_btn": "下载模型",
+      "download_mirror": "使用国内镜像",
+      "cancel_btn": "取消下载",
+      "eta_sec": "剩余 {sec} 秒",
+      "progress": "下载进度",
+      "speed_kbps": "{kbps} KB/s",
+      "delete_btn": "删除模型",
+      "rescan": "手动导入目录 · 重新扫描",
+      "rescan_desc": "将 HuggingFace 模型文件夹直接复制到手动导入目录后，点击「重新扫描」即可识别",
+      "manual_dir": "手动导入目录：",
+      "tier1_title": "开箱即用（内置）",
+      "tier1_desc": "Tiny / Base 两款模型随安装包内置，无需联网。",
+      "tier2_title": "下载模型",
+      "tier2_desc": "Small / Medium 速度与精度均衡，推荐日常使用。",
+      "tier3_title": "手动导入",
+      "tier3_desc": "网络受限时，自行从 HuggingFace / 网盘下载后放入手动导入目录。",
+      "tiny": {
+        "en": "TINY · 极速预览",
+        "zh": "Tiny · 极速预览",
+        "desc": "速度最快，适合口语草稿；建议 Base 起用"
+      },
+      "base": {
+        "en": "BASE · 推荐默认",
+        "zh": "Base · 推荐默认",
+        "desc": "速度与质量平衡，日常首选，3 分钟 ≈ 30 秒"
+      },
+      "small": {
+        "en": "SMALL · 高精度",
+        "zh": "Small · 高精度",
+        "desc": "更准识别，多语切换稳；速度中等"
+      },
+      "medium": {
+        "en": "MEDIUM · 专业品质",
+        "zh": "Medium · 专业品质",
+        "desc": "专业制作级识别质量，耗时较长"
+      },
+      "large-v3": {
+        "en": "LARGE-V3 · 旗舰",
+        "zh": "Large-v3 · 旗舰",
+        "desc": "最强模型，语种覆盖全；仅推荐工作站使用"
+      }
+    },
+    "params": {
+      "title_en": "PARAMETERS",
+      "title_zh": "参数面板",
+      "granularity": {
+        "en": "TIME GRANULARITY",
+        "zh": "时间粒度",
+        "segment": { "en": "SEGMENT · 句级", "zh": "句级 (Segment)" },
+        "word": { "en": "WORD · 词级", "zh": "词级 (Word)" }
+      },
+      "language": {
+        "en": "LANGUAGE",
+        "zh": "识别语言",
+        "auto": "自动识别",
+        "zh": "中文 (zh)",
+        "en": "English (en)",
+        "ja": "日本語 (ja)",
+        "ko": "한국어 (ko)",
+        "es": "Español (es)",
+        "fr": "Français (fr)",
+        "de": "Deutsch (de)"
+      },
+      "punctuation": {
+        "en": "PUNCTUATION",
+        "zh": "自动加标点",
+        "desc": "Whisper 输出时自动插入标点符号（逗号/句号/问号）"
+      },
+      "vad": {
+        "en": "VAD MODE",
+        "zh": "语音活动检测 (VAD)",
+        "energy": "能量阈值（默认）",
+        "silero": "Silero ONNX（更精确，需模型）",
+        "none": "关闭（整歌一段）",
+        "threshold": "能量阈值 (dBFS)",
+        "threshold_desc": "数值越小越灵敏（-50 灵敏 · -10 严格）"
+      },
+      "prompt": {
+        "en": "INITIAL PROMPT",
+        "zh": "初始提示词",
+        "placeholder": "可选：给模型一些上下文，例如专辑名、术语、人名 …"
+      }
+    }
+  },
+  "recent": {
+    "empty_title": "暂无最近分轨结果",
+    "empty_subtitle": "先去【音乐分轨】跑一次，这里会列出最近 20 个已完成的人声输出。",
+    "go_stem": "前往分轨",
+    "select": "选择此音源",
+    "col_module": "模块",
+    "col_output": "输出",
+    "col_time": "完成时间"
+  },
+  "btn": {
+    "start": "开始识别歌词"
+  },
+  "toast": {
+    "download_started": "已触发下载",
+    "download_cancelled": "已取消下载",
+    "model_deleted": "已删除模型",
+    "rescan_done": "已重新扫描手动导入目录"
+  }
+}

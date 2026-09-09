@@ -26,7 +26,12 @@
     "stem": {
       "label_en": "STEM SEPARATION",
       "label_zh": "Stem Separation",
-      "badge": "AI Split"
+      "badge": "AI STEM"
+    },
+    "lyrics": {
+      "label_en": "MUSIC TO LYRICS",
+      "label_zh": "Music-to-Lyrics",
+      "badge": "OFFLINE ASR"
     },
     "tasks": {
       "label_en": "TASKS",

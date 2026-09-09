@@ -4,24 +4,34 @@ import { useSettings } from "@/contexts/SettingsContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useApiKey } from "@/contexts/ApiKeyContext";
 import { useToast } from "@/components/ui/toast";
-import { FACTORY_SETTINGS, MASTERING_PRESET_LIST } from "@airtone/shared";
+import { FACTORY_SETTINGS, MASTERING_PRESET_LIST, LYRICS_MODEL, LYRICS_OUTPUT_FORMAT, type LyricsModel, type LyricsModelStatusRO } from "@airtone/shared";
 import { SliderWithNumber } from "@/components/common/SliderWithNumber";
 import { useEula } from "@/hooks/useEula";
 import { EulaModal } from "@/components/common/EulaModal";
 import { isPlaceholderMachineId, useLicense } from "@/contexts/LicenseContext";
 import { useNavigate } from "react-router-dom";
 import { ACTIVATION_ROUTE, WEB_LICENSE_TRIAL_DAYS, LICENSE_STATUS_LABEL_EN, LICENSE_STATUS_LABEL_ZH } from "@/constants/license";
-import { Copy, KeyRound, RefreshCw } from "lucide-react";
+import { Copy, KeyRound, RefreshCw, Clock, Gauge, Mic2, Sparkles, FileText, CheckCircle2, Download, XCircle, Trash2 } from "lucide-react";
+import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-type TabKey = "dirs" | "engine" | "ui" | "notify" | "data" | "about";
+type TabKey = "dirs" | "engine" | "models" | "ui" | "notify" | "data" | "about";
+
+const MODEL_ORDER: readonly LyricsModel[] = ["tiny", "base", "small", "medium", "large-v3"] as const;
+const MODEL_META: Record<LyricsModel, { speedStars: 1 | 2 | 3 | 4 | 5; qualityStars: 1 | 2 | 3 | 4 | 5; icon: LucideIcon }> = {
+  "tiny":     { speedStars: 5, qualityStars: 1, icon: Clock },
+  "base":     { speedStars: 4, qualityStars: 2, icon: Gauge },
+  "small":    { speedStars: 3, qualityStars: 3, icon: Mic2 },
+  "medium":   { speedStars: 2, qualityStars: 4, icon: FileText },
+  "large-v3": { speedStars: 1, qualityStars: 5, icon: Sparkles },
+};
 
 export function SettingsPage(): React.ReactElement {
-  const { t } = useTranslation(["settings", "common"]);
+  const { t } = useTranslation(["settings", "common", "lyrics"]);
   const [tab, setTab] = React.useState<TabKey>("dirs");
   const { settings, loading, patch, reset } = useSettings();
   const { theme, accent, setTheme, setAccent, scale, setScale } = useTheme();
-  const { apiKey, setApiKey } = useApiKey();
+  const { apiKey, setApiKey, fetchWithAuth } = useApiKey();
   const toast = useToast();
   const { version, acceptance, accepted, revoke, reset: resetEula } = useEula();
   const [showEula, setShowEula] = React.useState(false);
@@ -29,9 +39,84 @@ export function SettingsPage(): React.ReactElement {
   const nav = useNavigate();
   const [showFactoryDefaults, setShowFactoryDefaults] = React.useState(false);
 
+  const [models, setModels] = React.useState<LyricsModelStatusRO[]>([]);
+  const [downloadMirror, setDownloadMirror] = React.useState<Record<LyricsModel, boolean>>({
+    tiny: false, base: false, small: true, medium: true, "large-v3": true,
+  });
+  const modelsRefreshRef = React.useRef<number>(0);
+
+  const refreshModels = React.useCallback(async () => {
+    try {
+      const r = await fetchWithAuth("/api/lyrics/models/status", { method: "GET" });
+      if (r.ok) setModels(await r.json() as LyricsModelStatusRO[]);
+    } catch { /* ignore */ }
+  }, [fetchWithAuth]);
+
+  React.useEffect(() => {
+    void refreshModels();
+    const tick = window.setInterval(() => {
+      modelsRefreshRef.current++;
+      void refreshModels();
+    }, 1500);
+    return () => window.clearInterval(tick);
+  }, [refreshModels]);
+
+  const triggerDownload = async (model: LyricsModel) => {
+    try {
+      const r = await fetchWithAuth(`/api/lyrics/models/${model}/download`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mirror: downloadMirror[model] ?? false }),
+      });
+      if (!r.ok) throw new Error(r.statusText);
+      toast.success({ title: t("lyrics:toast.download_started") });
+    } catch (e: any) { toast.error({ title: t("common:toast.error.create_failed"), description: e?.message ?? String(e) }); }
+  };
+
+  const cancelDownload = async (model: LyricsModel) => {
+    try {
+      const r = await fetchWithAuth(`/api/lyrics/models/${model}/download/cancel`, { method: "POST" });
+      if (!r.ok) throw new Error(r.statusText);
+      toast.success({ title: t("lyrics:toast.download_cancelled") });
+    } catch (e: any) { toast.error({ title: t("common:toast.error.create_failed"), description: e?.message ?? String(e) }); }
+  };
+
+  const deleteModel = async (model: LyricsModel) => {
+    try {
+      const r = await fetchWithAuth(`/api/lyrics/models/${model}/delete`, { method: "POST" });
+      if (!r.ok) throw new Error(r.statusText);
+      await refreshModels();
+      toast.success({ title: t("lyrics:toast.model_deleted") });
+    } catch (e: any) { toast.error({ title: t("common:toast.error.create_failed"), description: e?.message ?? String(e) }); }
+  };
+
+  const rescanManual = async () => {
+    try {
+      const r = await fetchWithAuth("/api/lyrics/models/rescan-manual", { method: "POST" });
+      if (!r.ok) throw new Error(r.statusText);
+      await refreshModels();
+      toast.success({ title: t("lyrics:toast.rescan_done") });
+    } catch (e: any) { toast.error({ title: t("common:toast.error.create_failed"), description: e?.message ?? String(e) }); }
+  };
+
+  const anyStaleManual = () => models.some(s => s.manual_import_available && s.status === "not_downloaded");
+  const manualDirAbs = () => {
+    const first = models.find(s => s.manual_import_available);
+    if (!first) return null;
+    try {
+      const p = (first as any).target_dir;
+      if (!p) return null;
+      const parts = p.split(/[\\/]/);
+      parts.pop();
+      parts.push("manual-import");
+      return parts.join(p.includes("/") ? "/" : "\\");
+    } catch { return null; }
+  };
+
   const TABS: { key: TabKey; label_zh: string }[] = [
     { key: "dirs",   label_zh: t("settings:tabs.dirs.label_zh") },
     { key: "engine", label_zh: t("settings:tabs.engine.label_zh") },
+    { key: "models", label_zh: t("settings:tabs.models.label_zh") },
     { key: "ui",     label_zh: t("settings:tabs.ui.label_zh") },
     { key: "notify", label_zh: t("settings:tabs.notify.label_zh") },
     { key: "data",   label_zh: t("settings:tabs.data.label_zh") },
@@ -104,6 +189,121 @@ export function SettingsPage(): React.ReactElement {
                   <button className="btn-ghost" onClick={() => patch({ api_key_protect: apiKey }).then(() => toast.success({ title: t("common:toast.success.api_key_saved") }))}>{t("common:btn.save_api_key")}</button>
                 </div>
               </div>
+            </Group>
+          )}
+
+          {tab === "models" && (
+            <Group title_en="LYRICS MODELS" title_zh="歌词识别模型（离线 Whisper INT8）">
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 mb-4">
+                <div className="rounded-md border px-3 py-2" style={{ borderColor: "rgba(34,197,94,0.4)", backgroundColor: "rgba(34,197,94,0.06)" }}>
+                  <div className="font-mono text-[10px] uppercase tracking-[0.2em]" style={{ color: "#16a34a" }}>① {t("lyrics:section.model.tier1_title")}</div>
+                  <div className="text-xs mt-0.5" style={{ color: "var(--fg-secondary)" }}>{t("lyrics:section.model.tier1_desc")}</div>
+                </div>
+                <div className="rounded-md border px-3 py-2" style={{ borderColor: "var(--border-accent)", backgroundColor: "var(--accent-weak)" }}>
+                  <div className="font-mono text-[10px] uppercase tracking-[0.2em]" style={{ color: "var(--accent)" }}>② {t("lyrics:section.model.tier2_title")}</div>
+                  <div className="text-xs mt-0.5" style={{ color: "var(--fg-secondary)" }}>{t("lyrics:section.model.tier2_desc")}</div>
+                </div>
+                <div className="rounded-md border px-3 py-2" style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-secondary)" }}>
+                  <div className="font-mono text-[10px] uppercase tracking-[0.2em] mb-1" style={{ color: "var(--fg-muted)" }}>③ {t("lyrics:section.model.tier3_title")}</div>
+                  <div className="text-xs" style={{ color: "var(--fg-secondary)" }}>{t("lyrics:section.model.tier3_desc")}</div>
+                  <button className="mt-2 inline-flex items-center gap-1 rounded-md border px-2 py-1 text-xs hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                    style={{ borderColor: "var(--border-primary)", color: "var(--fg-secondary)" }}
+                    onClick={() => void rescanManual()}>
+                    <RefreshCw size={12} /> {t("lyrics:section.model.rescan")}
+                  </button>
+                </div>
+              </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                {MODEL_ORDER.map(m => {
+                  const meta = MODEL_META[m];
+                  const st = models.find(x => x.model === m) ?? null;
+                  const builtin = st?.is_builtin;
+                  const status = st?.status ?? "not_downloaded";
+                  const isDownloading = status === "downloading";
+                  const ready = status === "builtin" || status === "downloaded";
+                  return (
+                    <div key={m} className="flex flex-col items-stretch gap-2 rounded-md border px-3 py-3"
+                      style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-secondary)" }}>
+                      <div className="flex items-center gap-2">
+                        <meta.icon size={18} style={{ color: "var(--fg-muted)" }} />
+                        <div className="min-w-0 flex-1">
+                          <div className="text-sm font-medium truncate" style={{ color: "var(--fg-primary)" }}>{t(`lyrics:section.model.${m}.zh`)}</div>
+                          <div className="font-mono text-[9px] uppercase tracking-widest truncate" style={{ color: "var(--fg-muted)" }}>{t(`lyrics:section.model.${m}.en`)}</div>
+                        </div>
+                      </div>
+                      <div className="text-xs leading-relaxed" style={{ color: "var(--fg-secondary)" }}>{t(`lyrics:section.model.${m}.desc`)}</div>
+                      <div className="flex items-center gap-3 text-[10px] font-mono uppercase tracking-wider" style={{ color: "var(--fg-muted)" }}>
+                        <span>{t("lyrics:section.model.speed")} {"★".repeat(meta.speedStars)}</span>
+                        <span>{t("lyrics:section.model.quality")} {"★".repeat(meta.qualityStars)}</span>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1">
+                        {builtin ? <span className="chip" style={{ borderColor: "rgba(34,197,94,0.5)", color: "#16a34a" }}>{t("lyrics:section.model.built_in")}</span> : null}
+                        {status === "downloaded" ? <span className="chip" style={{ borderColor: "var(--accent)", color: "var(--accent)" }}>{t("lyrics:section.model.downloaded")}</span> : null}
+                        {isDownloading ? <span className="chip chip-accent">{t("lyrics:section.model.downloading")} {st?.progress ?? 0}%</span> : null}
+                        {!ready && !isDownloading ? <span className="chip" style={{ borderColor: "rgba(239,68,68,0.5)", color: "#ef4444" }}>{t("lyrics:section.model.not_ready")}</span> : null}
+                        <span className="chip" style={{ color: "var(--fg-muted)" }}>{st?.size_bytes ? `${(st.size_bytes / 1024 / 1024).toFixed(0)} MB` : "-"}</span>
+                      </div>
+                      {isDownloading ? (
+                        <div className="space-y-1">
+                          <div className="flex items-center justify-between text-[10px] font-mono" style={{ color: "var(--fg-muted)" }}>
+                            <span>{t("lyrics:section.model.progress")} · {st?.progress ?? 0}%</span>
+                            <span>
+                              {st?.speed_kbps ? t("lyrics:section.model.speed_kbps", { kbps: Math.round(st.speed_kbps) }) : "—"}
+                              {st?.eta_sec ? ` · ${t("lyrics:section.model.eta_sec", { sec: Math.round(st.eta_sec) })}` : ""}
+                            </span>
+                          </div>
+                          <div className="relative h-1.5 w-full rounded-full overflow-hidden" style={{ backgroundColor: "var(--bg-tertiary)" }}>
+                            <div className="absolute inset-y-0 left-0 transition-all duration-300" style={{ width: `${st?.progress ?? 0}%`, backgroundColor: "var(--accent)" }} />
+                          </div>
+                          <div className="flex items-center justify-between gap-2 pt-1">
+                            <label className="inline-flex items-center gap-1 text-[11px]" style={{ color: "var(--fg-secondary)" }}>
+                              <input type="checkbox" checked={downloadMirror[m]} onChange={e => setDownloadMirror(prev => ({ ...prev, [m]: e.target.checked }))} />
+                              {t("lyrics:section.model.download_mirror")}
+                            </label>
+                            <button className="inline-flex items-center gap-1 rounded-md border px-2 py-1 text-[11px] hover:border-[rgba(239,68,68,0.6)] hover:text-[#ef4444]"
+                              onClick={() => void cancelDownload(m)}
+                              style={{ borderColor: "var(--border-primary)", color: "var(--fg-secondary)" }}>
+                              <XCircle size={12} /> {t("lyrics:section.model.cancel_btn")}
+                            </button>
+                          </div>
+                        </div>
+                      ) : !ready ? (
+                        <div className="space-y-2 pt-1">
+                          <label className="inline-flex items-center gap-1 text-[11px]" style={{ color: "var(--fg-secondary)" }}>
+                            <input type="checkbox" checked={downloadMirror[m]} onChange={e => setDownloadMirror(prev => ({ ...prev, [m]: e.target.checked }))} />
+                            {t("lyrics:section.model.download_mirror")}
+                          </label>
+                          <button className="w-full inline-flex items-center justify-center gap-1 rounded-md border px-2 py-1.5 text-xs hover:border-[var(--accent)] hover:text-[var(--accent)]"
+                            onClick={() => void triggerDownload(m)}
+                            disabled={!!builtin}
+                            style={{ borderColor: builtin ? "var(--border-primary)" : "var(--accent)", backgroundColor: "transparent", color: builtin ? "var(--fg-muted)" : "var(--accent)", opacity: builtin ? 0.5 : 1 }}>
+                            <Download size={13} /> {t("lyrics:section.model.download_btn")}
+                          </button>
+                        </div>
+                      ) : (
+                        !builtin ? (
+                          <button className="mt-1 w-full inline-flex items-center justify-center gap-1 rounded-md border px-2 py-1 text-[11px] hover:border-[rgba(239,68,68,0.5)] hover:text-[#ef4444]"
+                            onClick={() => { if (window.confirm(`确认删除模型 ${m} ?`)) void deleteModel(m); }}
+                            style={{ borderColor: "var(--border-primary)", color: "var(--fg-muted)" }}>
+                            <Trash2 size={12} /> {t("lyrics:section.model.delete_btn")}
+                          </button>
+                        ) : (
+                          <div className="text-[11px] text-center" style={{ color: "var(--fg-muted)" }}>{t("lyrics:section.model.built_in")} · {t("lyrics:section.model.delete_btn")}{t("lyrics:section.model.not_ready").replace("未就绪", "受保护")}</div>
+                        )
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+              {anyStaleManual() ? (
+                <div className="mt-4 rounded-md border px-4 py-3 text-xs" style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-secondary)", color: "var(--fg-secondary)" }}>
+                  <div className="font-mono text-[10px] uppercase tracking-[0.2em] mb-1" style={{ color: "var(--fg-muted)" }}>{t("lyrics:section.model.rescan_desc")}</div>
+                  <div>
+                    <span className="font-semibold" style={{ color: "var(--fg-primary)" }}>{t("lyrics:section.model.manual_dir")}</span>{" "}
+                    <code className="font-mono">{manualDirAbs() ?? "-"}</code>
+                  </div>
+                </div>
+              ) : null}
             </Group>
           )}
 

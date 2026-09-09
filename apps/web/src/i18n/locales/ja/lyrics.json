@@ -1,0 +1,135 @@
+{
+  "page_title": {
+    "en": "MUSIC TO LYRICS",
+    "zh": "音→歌詞 · CREATE"
+  },
+  "subtitle": "楽曲をアップロード、または最近の STEM 出力を選択 → ローカル ONNX Whisper エンジンで完全オフライン高精度 LRC / SRT / VTT / JSON を出力します。",
+  "tab": {
+    "upload": { "en": "UPLOAD AUDIO", "zh": "オーディオをアップロード" },
+    "recent": { "en": "RECENT STEM OUTPUTS", "zh": "最近の STEM 出力" }
+  },
+  "section": {
+    "input": {
+      "title_en": "INPUT SOURCE",
+      "title_zh": "入力ソース",
+      "tips_en": "TIPS",
+      "tip_vocals": "「ボーカルトラック」を渡すと音楽ノイズが減り、認識精度が上がります",
+      "tip_duration": "1 曲 15 分以内を推奨。長尺は自動で細切れ処理します",
+      "tip_formats": "MP3 / WAV / FLAC / AAC · 自動で 16kHz mono にリサンプル"
+    },
+    "model": {
+      "title_en": "ASR MODEL",
+      "title_zh": "認識モデル",
+      "built_in": "内蔵",
+      "downloaded": "ダウンロード済み",
+      "manual": "手動インポート",
+      "unknown": "未準備",
+      "downloading": "ダウンロード中",
+      "ready": "準備完了",
+      "not_ready": "モデル未準備",
+      "size": "サイズ",
+      "speed": "速度",
+      "quality": "品質",
+      "download_btn": "ダウンロード",
+      "download_mirror": "中国国内ミラーを使う",
+      "cancel_btn": "キャンセル",
+      "eta_sec": "残り {sec} 秒",
+      "progress": "進捗",
+      "speed_kbps": "{kbps} KB/s",
+      "delete_btn": "モデルを削除",
+      "rescan": "手動フォルダを再スキャン",
+      "rescan_desc": "HuggingFace のモデルフォルダを手動インポート先にコピーしてから「再スキャン」を押すと認識されます。",
+      "manual_dir": "手動インポート先：",
+      "tier1_title": "すぐ使える (内蔵)",
+      "tier1_desc": "Tiny / Base はインストーラーに同梱 — ネット不要。",
+      "tier2_title": "ダウンロード版",
+      "tier2_desc": "Small / Medium は速度と精度のバランスが良く普段使い向け。",
+      "tier3_title": "手動インポート",
+      "tier3_desc": "ネットワークが制限されている場合は、ご自身でモデルをフォルダへコピーしてください。",
+      "tiny": {
+        "en": "TINY · プレビュー",
+        "zh": "Tiny · プレビュー",
+        "desc": "最速。下書き用。できれば Base から始めてください"
+      },
+      "base": {
+        "en": "BASE · 推奨初期値",
+        "zh": "Base · 推奨初期値",
+        "desc": "速度/品質バランス。3 分曲 ≈ 30 秒"
+      },
+      "small": {
+        "en": "SMALL · 高精度",
+        "zh": "Small · 高精度",
+        "desc": "多言語切替に強い。中程度の速度"
+      },
+      "medium": {
+        "en": "MEDIUM · プロ品質",
+        "zh": "Medium · プロ品質",
+        "desc": "制作現場級の認識品質。やや時間がかかります"
+      },
+      "large-v3": {
+        "en": "LARGE-V3 · 最高",
+        "zh": "Large-v3 · 最高",
+        "desc": "最強かつ多言語対応。ワークステーション級向け"
+      }
+    },
+    "params": {
+      "title_en": "PARAMETERS",
+      "title_zh": "パラメータ",
+      "granularity": {
+        "en": "TIME GRANULARITY",
+        "zh": "時間粒度",
+        "segment": { "en": "SEGMENT · 文単位", "zh": "文単位 (Segment)" },
+        "word": { "en": "WORD · 単語単位", "zh": "単語単位 (Word)" }
+      },
+      "language": {
+        "en": "LANGUAGE",
+        "zh": "言語指定",
+        "auto": "自動検出",
+        "zh": "中国語 (zh)",
+        "en": "English (en)",
+        "ja": "日本語 (ja)",
+        "ko": "한국어 (ko)",
+        "es": "Español (es)",
+        "fr": "Français (fr)",
+        "de": "Deutsch (de)"
+      },
+      "punctuation": {
+        "en": "PUNCTUATION",
+        "zh": "自動句読点",
+        "desc": "Whisper が句点・読点・疑問符などを自動で付与します"
+      },
+      "vad": {
+        "en": "VAD MODE",
+        "zh": "音声区間検出 (VAD)",
+        "energy": "エネルギーしきい値（デフォルト）",
+        "silero": "Silero ONNX（高精度、モデル必要）",
+        "none": "オフ（曲全体 1 ブロック）",
+        "threshold": "エネルギーしきい値 (dBFS)",
+        "threshold_desc": "小さいほど敏感（-50 緩い · -10 厳しい）"
+      },
+      "prompt": {
+        "en": "INITIAL PROMPT",
+        "zh": "初期プロンプト",
+        "placeholder": "任意：アルバム名・専門用語・人名などのコンテキスト …"
+      }
+    }
+  },
+  "recent": {
+    "empty_title": "最近の STEM 出力はまだありません",
+    "empty_subtitle": "まず【音楽分離】を 1 回実行すると、最近 20 件のボーカル出力がここに表示されます。",
+    "go_stem": "分離へ",
+    "select": "この音源を使う",
+    "col_module": "モジュール",
+    "col_output": "出力",
+    "col_time": "完了時刻"
+  },
+  "btn": {
+    "start": "歌詞を生成"
+  },
+  "toast": {
+    "download_started": "ダウンロードを開始しました",
+    "download_cancelled": "ダウンロードをキャンセルしました",
+    "model_deleted": "モデルを削除しました",
+    "rescan_done": "手動フォルダを再スキャンしました"
+  }
+}

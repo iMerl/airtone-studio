@@ -7,6 +7,7 @@ export const TASK_MODULE = [
   "vocal_enhance",
   "music_remaster",
   "stem_studio",
+  "lyrics",
 ] as const;
 export type TaskModule = typeof TASK_MODULE[number];
 

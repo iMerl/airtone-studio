@@ -25,8 +25,13 @@
     },
     "stem": {
       "label_en": "STEM SEPARATION",
-      "label_zh": "音乐分轨",
-      "badge": "AI 分轨"
+      "label_zh": "音楽分離",
+      "badge": "AI 分離"
+    },
+    "lyrics": {
+      "label_en": "MUSIC TO LYRICS",
+      "label_zh": "音→歌詞",
+      "badge": "オフライン ASR"
     },
     "tasks": {
       "label_en": "TASKS",

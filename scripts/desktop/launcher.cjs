@@ -57,6 +57,7 @@ const getApiDistDir = (runtimeDir) => path.join(runtimeDir, 'api');
 const getBinDir = (runtimeDir) => path.join(runtimeDir, 'bin');
 const getIrDir = (runtimeDir) => path.join(runtimeDir, 'ir');
 const getModelDir = (runtimeDir) => path.join(runtimeDir, 'models');
+const getBuiltinLyricsModelsDir = (runtimeDir) => path.join(runtimeDir, 'data', 'models', 'built-in');
 
 const ensureDir = (p) => fs.mkdirSync(p, { recursive: true });
 const fileExists = (p) => {
@@ -179,6 +180,7 @@ const startApiServer = (runtimeDir, apiPort, workspaceRoot, logFn) =>
     const ffprobeBin = resolveBin(runtimeDir, 'ffprobe');
     const modelPath = path.join(getModelDir(runtimeDir), 'htdemucs.onnx');
     const irDir = getIrDir(runtimeDir);
+    const builtinLyricsDir = getBuiltinLyricsModelsDir(runtimeDir);
 
     const env = {
       ...process.env,
@@ -195,6 +197,7 @@ const startApiServer = (runtimeDir, apiPort, workspaceRoot, logFn) =>
 
     if (fileExists(modelPath)) env.DEMUCS_MODEL_PATH = modelPath;
     if (fileExists(irDir)) env.AIRTONE_IR_DIR = irDir;
+    if (fileExists(builtinLyricsDir)) env.AIRTONE_BUILTIN_MODELS_DIR = builtinLyricsDir;
 
     const nodeBin = process.pkg ? process.execPath : process.execPath;
     logFn(`[launcher] spawning API server: ${mainJs} on port=${apiPort}`);

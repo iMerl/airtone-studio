@@ -313,6 +313,63 @@ const copyModelWithFallback = (runtimeModelsDir) => {
   return false;
 };
 
+const findLyricsBuiltinCandidates = (model) => {
+  const repo = `Xenova--whisper-${model}`;
+  const bare = `whisper-${model}`;
+  const bases = [
+    path.resolve(PROJECT_ROOT, 'data', 'models', 'built-in'),
+    path.resolve(PROJECT_ROOT, 'apps', 'api', 'assets', 'models', 'built-in'),
+    path.resolve(PROJECT_ROOT, 'scripts', 'desktop', 'vendor', 'lyrics-models'),
+    path.join(os.homedir(), '.airtone-studio', 'models', 'built-in'),
+  ];
+  const out = [];
+  for (const b of bases) { out.push(path.join(b, repo)); out.push(path.join(b, bare)); }
+  return out;
+};
+const LYRICS_BUILTIN = ['tiny', 'base'];
+const LYRICS_HF_REQUIRED_MIN = [
+  'config.json',
+  'tokenizer.json',
+  'tokenizer_config.json',
+  'special_tokens_map.json',
+  'preprocessor_config.json',
+  'generation_config.json',
+  'onnx/encoder_model_quantized.onnx',
+  'onnx/decoder_model_merged_quantized.onnx',
+];
+const copyLyricsBuiltinModels = (runtimeDir) => {
+  const dstRoot = path.join(runtimeDir, 'data', 'models', 'built-in');
+  ensureDir(dstRoot);
+  let copied = 0, missing = [];
+  for (const model of LYRICS_BUILTIN) {
+    const repo = `Xenova--whisper-${model}`;
+    const dst = path.join(dstRoot, repo);
+    if (LYRICS_HF_REQUIRED_MIN.every(f => fileExists(path.join(dst, f)))) {
+      process.stdout.write(`[prepare-runtime] lyrics built-in ${model}: 已存在，跳过\n`);
+      copied++;
+      continue;
+    }
+    let found = null;
+    for (const cand of findLyricsBuiltinCandidates(model)) {
+      const ok = LYRICS_HF_REQUIRED_MIN.every(f => fileExists(path.join(cand, f)));
+      if (ok) { found = cand; break; }
+    }
+    if (found) {
+      rmDir(dst);
+      copyDir(found, dst);
+      process.stdout.write(`[prepare-runtime] copied lyrics built-in: Xenova--whisper-${model} ← ${found}\n`);
+      copied++;
+    } else {
+      missing.push(model);
+      process.stderr.write(
+        `[warn] lyrics built-in ${model}: 未找到源目录（需要 Xenova--whisper-${model}/ 或 whisper-${model}/ 含 ` +
+        `config.json / tokenizer.json / preprocessor_config.json / onnx/encoder_model_quantized.onnx / onnx/decoder_model_merged_quantized.onnx）\n`
+      );
+    }
+  }
+  return { copied, missing };
+};
+
 const detectArch = (argvWin) => {
   if (argvWin) return 'win-x64';
   return process.arch === 'arm64' ? 'mac-arm64' : 'mac-x64';
@@ -358,6 +415,10 @@ const main = () => {
   }
 
   copyModelWithFallback(path.join(RUNTIME_DIR, 'models'));
+  const lyricsRes = copyLyricsBuiltinModels(RUNTIME_DIR);
+  if (lyricsRes.missing.length > 0) {
+    process.stderr.write(`[prepare-runtime] ⚠️  lyrics built-in 缺失: ${lyricsRes.missing.join(", ")}（首次安装后可由 Settings 页面引导下载，不影响启动）\n`);
+  }
 
   process.stdout.write(`[prepare-runtime] 完成 → ${RUNTIME_DIR}\n`);
   if (process.argv.includes('--verbose') || process.argv.includes('-v')) {

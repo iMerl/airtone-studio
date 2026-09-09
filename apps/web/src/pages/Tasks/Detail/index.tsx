@@ -1,12 +1,13 @@
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams, Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { AudioLines, Download, AlertTriangle, CheckCircle2, XCircle, Clock3, ArrowLeft } from "lucide-react";
+import { AudioLines, Download, AlertTriangle, CheckCircle2, XCircle, Clock3, ArrowLeft, FolderOpen, FileText, Play } from "lucide-react";
 import { useApiKey } from "@/contexts/ApiKeyContext";
 import { useTaskRealtime } from "@/hooks/useTaskRealtime";
 import { fmtDate, fmtBytes } from "@/lib/utils";
-import type { TaskRO } from "@airtone/shared";
+import type { TaskRO, LyricsOutputFormat, LyricsResult } from "@airtone/shared";
+import { LyricsEditorTable } from "@/components/LyricsEditorTable/index.js";
 
 const STATUS_STYLES: Record<string, { fg: string; bg: string; border: string }> = {
   completed:  { fg: "var(--success)", bg: "rgba(16,185,129,.1)",  border: "var(--success)" },
@@ -42,7 +43,7 @@ function fmtDb(v: unknown, digits = 1): string {
 }
 
 export function TaskDetailPage({ module: _module }: { module: string | null }): React.ReactElement {
-  const { t } = useTranslation(["tasks", "common"]);
+  const { t } = useTranslation(["tasks", "common", "lyrics"]);
   const { taskId } = useParams<{ taskId: string }>();
   const { fetchWithAuth } = useApiKey();
   const { lastProgress, status: wsStatus, reconnect } = useTaskRealtime(taskId);
@@ -61,6 +62,26 @@ export function TaskDetailPage({ module: _module }: { module: string | null }): 
     const t = setInterval(() => setPoll(p => p + 1), 2500);
     return () => clearInterval(t);
   }, [task]);
+
+  const moduleName = task?.module ?? "generic";
+  const isLyrics = moduleName === "lyrics";
+  const lyricsResult = useMemo<LyricsResult | null>(() => {
+    const r = task?.reports?.lyrics_result;
+    if (!r || typeof r !== "object") return null;
+    return r as LyricsResult;
+  }, [task?.reports?.lyrics_result]);
+  const lyricsOutputs = useMemo<Partial<Record<LyricsOutputFormat, string>>>(() => {
+    if (!task?.outputs || typeof task.outputs !== "object") return {};
+    return task.outputs as Partial<Record<LyricsOutputFormat, string>>;
+  }, [task?.outputs]);
+  const lyricHint = useMemo(() => {
+    const o = task?.outputs?.json as string | undefined;
+    if (!o || typeof o !== "string" || !o.startsWith("/static/")) return null;
+    const rel = o.slice("/static/".length);
+    const dir = rel.split("/").slice(0, -1).join("/");
+    return dir || null;
+  }, [task?.outputs]);
+  const backRoute = isLyrics ? "/lyrics/create" : (moduleName === "stem_separation" ? "/stem/create" : (moduleName.startsWith("aerotone") ? "/aerotone/create" : "/mastering/tasks"));
 
   const status = task?.status ?? "pending";
   const s = STATUS_STYLES[status] ?? STATUS_STYLES.pending!;
@@ -183,7 +204,7 @@ export function TaskDetailPage({ module: _module }: { module: string | null }): 
   return (
     <div className="mx-auto max-w-7xl px-6 py-8 space-y-6">
       <div className="flex items-center gap-3">
-        <Link to="/mastering/tasks" className="btn-ghost"><ArrowLeft size={14} /> 返回</Link>
+        <Link to={backRoute} className="btn-ghost"><ArrowLeft size={14} /> 返回</Link>
         <div className="label-mono">{t("tasks:detail.title_en")} · {t("tasks:detail.title_zh")}</div>
       </div>
 
@@ -242,7 +263,7 @@ export function TaskDetailPage({ module: _module }: { module: string | null }): 
                     <Download size={16} style={{ color: "var(--accent)" }} />
                     <div>
                       <div className="text-sm font-medium" style={{ color: "var(--fg-primary)" }}>{k.toUpperCase()}</div>
-                      <div className="font-mono text-[10px] uppercase tracking-widest" style={{ color: "var(--fg-muted)" }}>{v.split("/").pop()}</div>
+                      <div className="font-mono text-[10px] uppercase tracking-widest" style={{ color: "var(--fg-muted)" }}>{String(v).split("/").pop()}</div>
                     </div>
                   </div>
                   <button className="btn-primary !py-1.5 !px-3 text-xs">{t("tasks:list.download")}</button>
@@ -259,7 +280,8 @@ export function TaskDetailPage({ module: _module }: { module: string | null }): 
             <div className="space-y-4">
               {task.reports.loudness ? <LoudnessPanel report={task.reports.loudness as ReportRecord} /> : null}
               {task.reports.stats_diff ? <StatsDiffPanel report={task.reports.stats_diff as ReportRecord} /> : null}
-              {!task.reports.loudness && !task.reports.stats_diff ? (
+              {task.reports.lyrics_engine_meta ? <LyricsMetaPanel report={task.reports.lyrics_engine_meta as ReportRecord} result={lyricsResult} /> : null}
+              {!task.reports.loudness && !task.reports.stats_diff && !task.reports.lyrics_engine_meta ? (
                 <pre className="rounded-md border p-3 font-mono text-[11px] overflow-x-auto"
                   style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-secondary)", color: "var(--fg-secondary)", maxHeight: 360 }}>
 {JSON.stringify(task.reports, null, 2)}
@@ -275,6 +297,65 @@ export function TaskDetailPage({ module: _module }: { module: string | null }): 
           )}
         </section>
       </div>
+
+      {isLyrics ? (
+        <section className="panel p-5">
+          <div className="flex items-center justify-between mb-3">
+            <div>
+              <div className="label-mono">{t("lyrics:editor.title_en", "LYRICS EDITOR")} · {t("lyrics:editor.title_zh", "歌词编辑器")}</div>
+              <div className="text-xs mt-1" style={{ color: "var(--fg-secondary)" }}>
+                {t("lyrics:editor.hint", "行内编辑时间 / 文本，支持 Ctrl+Z 撤销、Ctrl+Y 重做；顶栏保存后所有 5 种格式将一起重写")}
+              </div>
+            </div>
+            {audioUrlFromInputs((task as any)?.input_object_key) ? (
+              <div className="inline-flex items-center gap-2 chip" style={{ borderColor: "var(--accent)", color: "var(--accent)" }}>
+                <Play size={12} />
+                <span className="font-mono uppercase text-[10px] tracking-wider">PLAYER LINKED</span>
+              </div>
+            ) : null}
+          </div>
+          <LyricsEditorTable
+            taskId={taskId ?? ""}
+            result={lyricsResult}
+            inputs={{ audioUrl: audioUrlFromInputs((task as any)?.input_object_key) }}
+            outputs={lyricsOutputs}
+            outputDirHint={lyricHint}
+          />
+        </section>
+      ) : null}
     </div>
   );
+}
+
+function LyricsMetaPanel({ report, result }: { report: ReportRecord; result: LyricsResult | null }) {
+  const rows: { k: string; v: string }[] = [
+    { k: "ENGINE", v: String(report.engine ?? "transformers.js") },
+    { k: "MODEL", v: String(report.model ?? "—") },
+    { k: "LANG", v: `${result?.language ?? report.detected_language ?? "—"} · ${typeof report.language_probability === "number" ? report.language_probability.toFixed(2) : "—"}` },
+    { k: "SEGMENTS", v: String(typeof report.segment_count === "number" ? report.segment_count : (result?.segments.length ?? "—")) },
+    { k: "WORDS", v: typeof report.word_count === "number" ? String(report.word_count) : "—" },
+    { k: "AVG CONF", v: typeof report.avg_confidence === "number" ? report.avg_confidence.toFixed(3) : "—" },
+    { k: "LOW CONF RATIO", v: typeof report.low_confidence_ratio === "number" ? report.low_confidence_ratio.toFixed(3) : "—" },
+    { k: "WALL MS", v: typeof report.processing_wall_ms === "number" ? String(report.processing_wall_ms) : "—" },
+    { k: "RTF", v: typeof report.realtime_factor === "number" ? report.realtime_factor.toFixed(3) + "×" : "—" },
+  ];
+  return (
+    <div className="space-y-2">
+      <div className="grid grid-cols-2 gap-2">
+        {rows.map((r, i) => (
+          <div key={i} className="rounded-md border px-3 py-2" style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-secondary)" }}>
+            <div className="font-mono text-[9px] uppercase tracking-widest" style={{ color: "var(--fg-muted)" }}>{r.k}</div>
+            <div className="text-sm" style={{ color: "var(--fg-primary)" }}>{r.v}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function audioUrlFromInputs(inputKey: string | undefined): string | undefined {
+  if (!inputKey) return undefined;
+  if (typeof inputKey === "string" && inputKey.startsWith("/static/")) return inputKey;
+  if (typeof inputKey === "string" && inputKey.startsWith("http")) return inputKey;
+  return undefined;
 }

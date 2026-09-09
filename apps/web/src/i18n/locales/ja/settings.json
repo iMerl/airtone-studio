@@ -5,12 +5,13 @@
   },
   "subtitle": "所有变更即时保存，单用户模式下不需要登录。",
   "tabs": {
-    "dirs":   { "key": "dirs",   "label_zh": "目录" },
-    "engine": { "key": "engine", "label_zh": "引擎" },
-    "ui":     { "key": "ui",     "label_zh": "外观" },
+    "dirs":   { "key": "dirs",   "label_zh": "ディレクトリ" },
+    "engine": { "key": "engine", "label_zh": "エンジン" },
+    "models": { "key": "models", "label_zh": "モデル" },
+    "ui":     { "key": "ui",     "label_zh": "外観" },
     "notify": { "key": "notify", "label_zh": "通知" },
-    "data":   { "key": "data",   "label_zh": "数据" },
-    "about":  { "key": "about",  "label_zh": "关于" }
+    "data":   { "key": "data",   "label_zh": "データ" },
+    "about":  { "key": "about",  "label_zh": "情報" }
   },
   "group": {
     "dirs": {
