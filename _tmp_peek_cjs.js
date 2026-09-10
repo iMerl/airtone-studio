@@ -1,0 +1,18 @@
+﻿const fs = require("fs");
+const path = require("path");
+const p = path.resolve("packages/shared/dist/index.cjs");
+const c = fs.readFileSync(p, "utf8");
+console.log("TOTAL LEN =", c.length);
+console.log("TAIL 900 chars:");
+console.log(c.slice(-900));
+console.log("\n--- regex scan ---");
+const re1 = /\}\s*;\s*export\s*\{([^}]+)\}\s*;?\s*$/;
+const m1 = c.match(re1);
+console.log("re1 } ;export { ... } ;?$ match = ", !!m1);
+if (m1) console.log("  export names head 500 chars:", (m1[1] || "").slice(0, 500));
+const re2 = /(?:^|;|\n)\s*export\s*\{([^}]+)\}\s*;?\s*$/;
+const m2 = c.match(re2);
+console.log("re2 match =", !!m2);
+const re3 = /\bexport\s*\{/g;
+const m3 = c.match(re3);
+console.log("re3 \\bexport\\{ count =", m3 ? m3.length : 0);

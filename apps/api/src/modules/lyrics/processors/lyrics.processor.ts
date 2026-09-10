@@ -15,7 +15,7 @@ import { ModelDownloadManager } from "../engines/model-download.manager";
 import { EnginesFactory, type AsrEngine, type VadEngine } from "../engines/asr-transformers.engine";
 import type { TranscribeOpts } from "../engines/asr-engine.interface";
 import { exportLyricsAllFormats } from "../engines/export-formats";
-import { postprocessLyrics } from "../engines/post-processor";
+import { normalizeLyricsResult, postprocessLyrics } from "../engines/post-processor";
 import {
   LYRICS_OUTPUT_FORMAT,
   LYRICS_RESULT_SCHEMA,
@@ -119,11 +119,11 @@ export class LyricsProcessor extends BaseDspProcessor<LyricsJobPayload> {
       const endSample = Math.min(pcmFloat32.length, Math.ceil(c.endSec * 16000));
       const subPcm = pcmFloat32.subarray(startSample, endSample);
       const opts: TranscribeOpts = {
-        wavBuffer: Buffer.from(subPcm.buffer, subPcm.byteOffset, subPcm.byteLength) as any,
+        wavBuffer: subPcm as any,
         wavAbsPath: wavAbs,
         startSec: c.startSec,
         endSec: c.endSec,
-        language: (payload.language ?? null) as any,
+        language: payload.language === "auto" ? null : (payload.language ?? null) as any,
         granularity: payload.timestamp_granularity,
         enablePunctuation: payload.punctuation,
         enableWordTimestamp: payload.timestamp_granularity === "word",
@@ -168,8 +168,9 @@ export class LyricsProcessor extends BaseDspProcessor<LyricsJobPayload> {
       minSegmentSec: 0.3,
       maxSegmentSec: 15,
     });
-    LYRICS_RESULT_SCHEMA.parse(postResult);
-    reports["lyrics_result"] = postResult;
+    const normalized = normalizeLyricsResult(postResult);
+    LYRICS_RESULT_SCHEMA.parse(normalized);
+    reports["lyrics_result"] = normalized;
     reports["lyrics_engine_meta"] = {
       engine: "transformers.js",
       model: payload.model,
@@ -194,11 +195,28 @@ export class LyricsProcessor extends BaseDspProcessor<LyricsJobPayload> {
     const formats = (outputFormats?.length
       ? outputFormats
       : (LYRICS_OUTPUT_FORMAT as readonly string[]).slice()) as any[];
+    const jd = ctx.job.data as any;
+    const audioName = (jd?.audioOriginalName as string)
+      ?? (jd?.input_object_key ? path.basename(String(jd.input_object_key), path.extname(String(jd.input_object_key))) : null)
+      ?? (jd?.title as string)
+      ?? "lyrics";
+    const cleanAudioName = audioName.replace(/[<>:"/\\|?*\u0000-\u001f]/g, "_").slice(0, 120) || "lyrics";
+    const effExportRoot = (() => {
+      const ws = process.env.AIRTONE_WORKSPACE_ROOT?.trim()
+        ? path.resolve(process.env.AIRTONE_WORKSPACE_ROOT.trim())
+        : process.cwd();
+      const fromEnv = process.env.AIRTONE_EXPORT_DIR;
+      if (fromEnv) {
+        const expand = (p: string) => p.replace(/\{HOME\}/g, require("os").homedir()).replace(/\{WORKSPACE\}/g, ws);
+        return path.resolve(expand(fromEnv));
+      }
+      return path.join(ws, "workspace", "exports");
+    })();
     const outputs = await exportLyricsAllFormats(postResult, {
       outputDir: outputDir!,
-      taskTitle: (ctx.job.data as any)?.title || "lyrics",
+      taskTitle: cleanAudioName,
       formats,
-      exportRootAbs: outputDir!,
+      exportRootAbs: effExportRoot,
       ws: process.cwd(),
       backupOriginalAsJson: true,
     });

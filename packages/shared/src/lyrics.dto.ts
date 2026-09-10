@@ -78,7 +78,7 @@ export const LYRICS_SEGMENT_SCHEMA = z.object({
   start: z.number().min(0),
   end: z.number().min(0),
   text: z.string(),
-  confidence: z.number().min(0).max(1),
+  confidence: z.number().min(0).max(1).optional().default(1),
   words: z.array(LYRICS_WORD_SCHEMA).optional(),
 });
 export type LyricsSegment = z.infer<typeof LYRICS_SEGMENT_SCHEMA>;
@@ -99,7 +99,7 @@ export type LyricsResult = z.infer<typeof LYRICS_RESULT_SCHEMA>;
 
 export const LYRICS_PAYLOAD_SCHEMA = z.object({
   model: z.enum(LYRICS_MODEL).default("base"),
-  language: z.union([z.null(), z.enum(["zh", "en", "ja", "ko"])]).nullable().default(null),
+  language: z.enum(["auto", "zh", "en", "ja", "ko"]).nullable().default("auto"),
   timestamp_granularity: z.enum(LYRICS_GRANULARITY).default("segment"),
   punctuation: z.boolean().default(true),
   vad_mode: z.enum(LYRICS_VAD_MODE).default("silero"),
@@ -115,6 +115,7 @@ export type LyricsPayload = z.infer<typeof LYRICS_PAYLOAD_SCHEMA>;
 export const CREATE_LYRICS_BODY_SCHEMA = z.object({
   title: z.string().min(1).max(255),
   input_object_key: z.string().min(1).max(512),
+  audio_original_stem: z.string().min(1).max(255).optional(),
   output_formats: z.array(z.enum(LYRICS_OUTPUT_FORMAT)).min(1)
     .default(["lrc", "srt", "json", "txt", "vtt"]),
   payload: LYRICS_PAYLOAD_SCHEMA,

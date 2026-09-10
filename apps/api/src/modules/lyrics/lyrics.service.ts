@@ -20,6 +20,7 @@ import {
 import { isMemoryQueueMode, runMemoryJob } from "../queue/memory-runner";
 import { LyricsProcessor } from "./processors/lyrics.processor";
 import { exportLyricsAllFormats } from "./engines/export-formats";
+import { normalizeLyricsResult } from "./engines/post-processor";
 import { SettingsService } from "../settings/settings.service";
 import { ModelDownloadManager } from "./engines/model-download.manager";
 
@@ -66,7 +67,7 @@ export class LyricsService {
     this.exportDir = expand(process.env.AIRTONE_EXPORT_DIR ?? "{WORKSPACE}/workspace/exports");
   }
 
-  async acceptUpload(file: { buffer?: Buffer; originalName: string; path?: string }): Promise<{ input_object_key: string; size: number }> {
+  async acceptUpload(file: { buffer?: Buffer; originalName: string; path?: string }): Promise<{ input_object_key: string; size: number; original_stem: string }> {
     await fs.mkdir(this.uploadDir, { recursive: true });
     const key = `${Date.now()}-${Math.random().toString(36).slice(2, 10)}-${sanitizeFilename(file.originalName)}`;
     const abs = path.join(this.uploadDir, key);
@@ -74,7 +75,11 @@ export class LyricsService {
     else if (file.path) await fs.rename(file.path, abs);
     else throw new BadRequestException("No buffer or path");
     const s = await fs.stat(abs);
-    return { input_object_key: abs, size: s.size };
+    const origBase = path.basename(file.originalName);
+    const origExt = path.extname(origBase);
+    const origStem = origExt ? origBase.slice(0, -origExt.length) : origBase;
+    const original_stem = sanitizeFilename(origStem) || "lyrics";
+    return { input_object_key: abs, size: s.size, original_stem };
   }
 
   async listRecentInputs(limit: number): Promise<RecentInputRO[]> {
@@ -132,6 +137,9 @@ export class LyricsService {
     }
     const out = path.join(this.exportDir, `lyrics-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
     await fs.mkdir(out, { recursive: true });
+    const audioOriginalName = b.audio_original_stem
+      ? (sanitizeFilename(b.audio_original_stem) || "lyrics")
+      : audioBaseNameFromInput(b.input_object_key);
     const t = await this.tasksRepo.save(this.tasksRepo.create({
       module: "lyrics",
       title: b.title,
@@ -141,6 +149,7 @@ export class LyricsService {
       input_object_key: b.input_object_key,
       output_dir_abs: out,
       payload_json: b as any,
+      reports: { audio_stem: audioOriginalName },
     }));
     const jobData = {
       taskId: t.id,
@@ -149,6 +158,8 @@ export class LyricsService {
       output_dir_abs: out,
       payload: b.payload,
       output_formats: b.output_formats,
+      title: t.title,
+      audioOriginalName,
     };
     if (isMemoryQueueMode()) {
       runMemoryJob(this.processor, `task-${t.id}`, jobData);
@@ -168,16 +179,18 @@ export class LyricsService {
     const base = (t.reports?.lyrics_result as LyricsResult | undefined) ?? null;
     if (!base) throw new BadRequestException("lyrics_result not present, wait task complete first");
     const newSegments = body.segments.map((s, i) => ({ ...s, id: i }));
-    const newResult: LyricsResult = {
+    const rawResult: LyricsResult = {
       ...base,
       segments: newSegments,
       full_text: newSegments.map(s => s.text).join(" "),
     };
+    const newResult = normalizeLyricsResult(rawResult);
     LYRICS_RESULT_SCHEMA.parse(newResult);
     const eff = await this.settings.getEffective();
+    const audioName = audioStemFromTask(t) ?? audioBaseNameFromInput(t.input_object_key);
     const outputs = await exportLyricsAllFormats(newResult, {
       outputDir: t.output_dir_abs!,
-      taskTitle: t.title,
+      taskTitle: audioName,
       formats,
       exportRootAbs: (eff.default_export_dir || "").startsWith("{")
         ? path.join(this.wsRoot, "workspace", "exports")
@@ -185,10 +198,9 @@ export class LyricsService {
       ws: this.wsRoot,
     });
     t.outputs = outputs;
-    t.reports = { ...(t.reports || {}), lyrics_result: newResult };
+    t.reports = { ...(t.reports || {}), lyrics_result: newResult, audio_stem: audioName };
     t.updated_at = new Date();
     await this.tasksRepo.save(t);
-    // 写回原始备份？保持 AI 原始备份不变（restore-ai 仍回到第一次）
     return { ok: true, regenerated: formats };
   }
 
@@ -197,16 +209,18 @@ export class LyricsService {
     if (!t) throw new NotFoundException("task not found");
     const backupAbs = path.join(t.output_dir_abs!, "lyrics_result_original.json");
     if (!fsSync.existsSync(backupAbs)) throw new NotFoundException("original backup not found");
-    const original = JSON.parse(await fs.readFile(backupAbs, "utf8")) as LyricsResult;
+    const rawOriginal = JSON.parse(await fs.readFile(backupAbs, "utf8"));
+    const original = normalizeLyricsResult(rawOriginal);
     LYRICS_RESULT_SCHEMA.parse(original);
     const payload = t.payload_json as any;
     const formats: LyricsOutputFormat[] = (payload?.output_formats?.length
       ? payload.output_formats
       : (LYRICS_OUTPUT_FORMAT as readonly LyricsOutputFormat[]).slice()) as LyricsOutputFormat[];
     const eff = await this.settings.getEffective();
+    const audioName = audioStemFromTask(t) ?? audioBaseNameFromInput(t.input_object_key);
     const outputs = await exportLyricsAllFormats(original, {
       outputDir: t.output_dir_abs!,
-      taskTitle: t.title,
+      taskTitle: audioName,
       formats,
       exportRootAbs: (eff.default_export_dir || "").startsWith("{")
         ? path.join(this.wsRoot, "workspace", "exports")
@@ -214,7 +228,7 @@ export class LyricsService {
       ws: this.wsRoot,
     });
     t.outputs = outputs;
-    t.reports = { ...(t.reports || {}), lyrics_result: original };
+    t.reports = { ...(t.reports || {}), lyrics_result: original, audio_stem: audioName };
     t.updated_at = new Date();
     await this.tasksRepo.save(t);
     return { ok: true, segmentCount: original.segments.length };
@@ -223,9 +237,19 @@ export class LyricsService {
   async getDownloadInfo(taskId: string, format: LyricsOutputFormat): Promise<DownloadInfo | null> {
     const t = await this.tasksRepo.findOne({ where: { id: taskId, module: "lyrics" } });
     if (!t) return null;
-    const clean = sanitizeFilename(t.title || "lyrics");
-    const filename = `${clean}.${format}`;
-    const absPath = path.join(t.output_dir_abs!, filename);
+    const outputs = safeParseOutputs(t.outputs);
+    const staticRel = outputs[`lyrics_${format}`] as string | undefined;
+    let absPath: string | undefined;
+    if (staticRel && typeof staticRel === "string") {
+      absPath = this.resolveStaticToAbs(staticRel);
+    }
+    const audioName = audioStemFromTask(t) ?? audioBaseNameFromInput(t.input_object_key) ?? "lyrics";
+    if (!absPath || !fsSync.existsSync(absPath)) {
+      const candidate = path.join(t.output_dir_abs!, `${audioName}.${format}`);
+      if (fsSync.existsSync(candidate)) absPath = candidate;
+    }
+    if (!absPath) return null;
+    const filename = `${audioName}.${format}`;
     return { absPath, filename, mime: MIME_MAP[format] };
   }
 
@@ -236,23 +260,74 @@ export class LyricsService {
     const formats: LyricsOutputFormat[] = (payload?.output_formats?.length
       ? payload.output_formats
       : (LYRICS_OUTPUT_FORMAT as readonly LyricsOutputFormat[]).slice()) as LyricsOutputFormat[];
-    const zipAbs = path.join(t.output_dir_abs!, `${sanitizeFilename(t.title || "lyrics")}-lyrics.zip`);
+    const audioName = audioStemFromTask(t) ?? audioBaseNameFromInput(t.input_object_key) ?? "lyrics";
+    const zipAbs = path.join(t.output_dir_abs!, `${audioName}-转录歌词.zip`);
     if (fsSync.existsSync(zipAbs)) return zipAbs;
     return new Promise<string>((resolve, reject) => {
-      // eslint-disable-next-line @typescript-eslint/no-var-requires
       const archiver: any = require("archiver");
       const output = fsSync.createWriteStream(zipAbs);
       const archive: any = archiver("zip", { zlib: { level: 9 } });
       output.on("close", () => resolve(zipAbs));
       archive.on("error", reject);
       archive.pipe(output);
+      const outputs = safeParseOutputs(t.outputs);
       for (const fmt of formats) {
-        const p = path.join(t.output_dir_abs!, `${sanitizeFilename(t.title || "lyrics")}.${fmt}`);
-        if (fsSync.existsSync(p)) archive.file(p, { name: path.basename(p) });
+        let absPath: string | undefined;
+        const staticRel = outputs[`lyrics_${fmt}`] as string | undefined;
+        if (staticRel && typeof staticRel === "string") {
+          const cand = this.resolveStaticToAbs(staticRel);
+          if (cand && fsSync.existsSync(cand)) absPath = cand;
+        }
+        if (!absPath) {
+          const fallback = path.join(t.output_dir_abs!, `${audioName}.${fmt}`);
+          if (fsSync.existsSync(fallback)) absPath = fallback;
+        }
+        if (absPath) {
+          archive.file(absPath, { name: `${audioName}.${fmt}` });
+        }
       }
       archive.finalize().catch(reject);
     });
   }
+
+  private resolveStaticToAbs(staticRel: string): string | undefined {
+    if (!staticRel.startsWith("/static/")) {
+      return path.isAbsolute(staticRel) ? staticRel : undefined;
+    }
+    const rel = staticRel.slice("/static/".length).split("/").join(path.sep);
+    const candidates = [
+      path.join(this.exportDir, rel),
+      path.join(this.wsRoot, "workspace", "exports", rel),
+    ];
+    for (const c of candidates) if (fsSync.existsSync(c)) return c;
+    return undefined;
+  }
+}
+
+function safeParseOutputs(outputs: any): Record<string, unknown> {
+  if (!outputs) return {};
+  if (typeof outputs === "string") {
+    try { return JSON.parse(outputs) || {}; } catch { return {}; }
+  }
+  return outputs as Record<string, unknown>;
+}
+
+function audioStemFromTask(t: { reports: Record<string, unknown> | null }): string | undefined {
+  const r = t?.reports;
+  if (!r) return undefined;
+  const v = (r as any).audio_stem;
+  if (typeof v === "string" && v.trim()) return sanitizeFilename(v.trim()) || undefined;
+  return undefined;
+}
+
+function audioBaseNameFromInput(inputAbs: string | null | undefined): string {
+  if (!inputAbs) return "lyrics";
+  const base = path.basename(inputAbs);
+  const ext = path.extname(base);
+  let stem = ext ? base.slice(0, -ext.length) : base;
+  const m = stem.match(/^\d{12,}-[a-z0-9]{6,10}-(.+)$/i);
+  if (m && m[1]) stem = m[1];
+  return sanitizeFilename(stem) || "lyrics";
 }
 
 function sanitizeFilename(name: string): string {

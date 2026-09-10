@@ -5,8 +5,8 @@
   "type": "commonjs",
   "scripts": {
     "build": "nest build",
-    "dev": "nest start --watch",
-    "start": "node dist/main.js",
+    "dev": "node ../../scripts/launch-api-wrapper.cjs",
+    "start": "node ../../scripts/launch-api-wrapper.cjs",
     "typecheck": "tsc --noEmit -p tsconfig.build.json",
     "typeorm": "ts-node -r tsconfig-paths/register ../../node_modules/typeorm/cli.js -d src/database/data-source.ts",
     "migration:generate": "pnpm run typeorm migration:generate",

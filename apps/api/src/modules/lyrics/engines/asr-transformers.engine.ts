@@ -84,17 +84,18 @@ class TransformersAsrEngine implements AsrEngine {
 
   async warmup() {
     if (this.pipe) return;
-    // 关键：pipeline(..., { cache_dir: resolvedDir 的父目录 + local_files_only: true })
-    // Xenova 会按 models--Xenova--whisper-<xx>.int8 的"transformers cache 布局"或
-    // "直接仓库文件"找。我们目录里是仓库原始文件（HF_REQUIRED_FILES 那种），
-    // 需要 cache_dir 指向"transformers-cache"，但 resolvedDir 自己是仓库内容（config.json/
-    // tokenizer.json/model.onnx 平铺）。我们改用 local_files_only + 传 local_path
-    // 通过设置 env.cacheDir 为父 + model 名匹配（实际上 Xenova 2.x 支持"直接目录路径作为 model"）：
-    //   pipeline(..., <abs path>) 直接当本地绝对路径模型处理（2.17 内部是 /^[./]/ 开头就本地）
-    //   所以我们传 this.resolvedDir（绝对路径）即可。
-    this.pipe = await xenvPipeline("automatic-speech-recognition", this.resolvedDir, {
+    // 【2.17 加载约定】
+    // Xenova local_files_only=true 时，会尝试 {cache_dir}/{model}/{config.json ...} 直接平铺查找
+    // （不强制 HF hub models--xxx/blobs 嵌套布局）。我们 built-in/downloaded/manual 三级
+    // 目录名均为 Xenova--whisper-<id>，直接平铺 config.json/onnx/... 文件，因此：
+    //   model 参数 = basename(resolvedDir)        （子目录名，用于 cache_dir 下拼接）
+    //   cache_dir   = dirname(resolvedDir)         （三级共享父：built-in 或 downloaded 等）
+    // 这样避免把绝对路径当 model 传入导致双重拼接：env.cacheDir + "/D:/.../Xenova--whisper-base/..."
+    const parent = path.dirname(this.resolvedDir);
+    const child = path.basename(this.resolvedDir);
+    this.pipe = await xenvPipeline("automatic-speech-recognition", child, {
       local_files_only: true,
-      cache_dir: path.dirname(this.resolvedDir),
+      cache_dir: parent,
       progress_callback: undefined,
     });
   }
@@ -108,8 +109,29 @@ class TransformersAsrEngine implements AsrEngine {
       return_timestamps: granularityWord ? "word" : true,
       chunk_length_s: 30,
       stride_length_s: 5,
+      sampling_rate: 16000,
     };
-    const inputSource: any = opts.wavBuffer ?? opts.wavAbsPath;
+    let inputSource: any = null;
+    if (opts.wavBuffer) {
+      const raw = opts.wavBuffer as any;
+      if (raw instanceof Float32Array || raw instanceof Float64Array) {
+        inputSource = raw;
+      } else if (Buffer.isBuffer(raw)) {
+        const len = Math.floor(raw.length / 4);
+        inputSource = new Float32Array(
+          raw.buffer.slice(raw.byteOffset, raw.byteOffset + len * 4),
+          0,
+          len,
+        );
+      } else if (ArrayBuffer.isView(raw)) {
+        const ab = raw.buffer as ArrayBuffer;
+        const len = Math.floor(raw.byteLength / 4);
+        inputSource = new Float32Array(ab.slice(raw.byteOffset, raw.byteOffset + len * 4), 0, len);
+      }
+    }
+    if (!inputSource && opts.wavAbsPath) {
+      inputSource = opts.wavAbsPath;
+    }
     if (!inputSource) {
       return {
         language: opts.language || "zh", language_probability: 1,
