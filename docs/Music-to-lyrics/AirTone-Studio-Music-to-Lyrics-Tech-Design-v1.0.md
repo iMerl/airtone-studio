@@ -1,4 +1,4 @@
-# AirTone Studio - Music-To-Lyrics 音转歌词功能模块 技术开发方案
+# AirTone Studio - Lyrics Transcription 转录歌词功能模块 技术开发方案
 
 > 文档版本：v1.1（确认版 · 仅 L-P0 范围）
 > 创建日期：2026-09-09

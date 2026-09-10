@@ -1,4 +1,4 @@
-# AirTone Studio - Music-To-Lyrics 音转歌词功能模块 产品需求文档（PRD）
+# AirTone Studio - Lyrics Transcription 转录歌词功能模块 产品需求文档（PRD）
 
 > 文档版本：v1.1（根据确认后更新：2026-09-09）
 > 创建日期：2026-09-09
@@ -27,7 +27,7 @@
 
 ### 1.1 产品定位
 
-Music-To-Lyrics（以下简称「音转歌词」）是 AirTone Studio 的**第四大核心 AI 模块**，填补当前平台在「音频内容理解」维度的空白。
+Lyrics Transcription（以下简称「转录歌词」）是 AirTone Studio 的**第四大核心 AI 模块**，填补当前平台在「音频内容理解」维度的空白。
 
 针对 AIGC 音乐创作者、独立音乐人、Podcast 制作者与短视频运营者，提供**本地离线、零网络依赖、多语言支持**的音乐/音频自动转写歌词能力，输出带时间戳的结构化歌词（LRC / SRT / JSON / TXT / VTT），支持逐句精修、二次编辑、多格式导出，并可与 Stem 分轨模块联动（优先对 vocals.wav 提高识别率）。
 
@@ -62,7 +62,7 @@ AirTone Studio 侧栏导航（w-72）
 ├── 🎵 智能母带 Smart Mastering
 ├── 🎛️ AeroTone 去痕重放
 ├── 🥁 分轨分离 Stem Separation
-├── 📝 ───── ✨ NEW ───── ✨ 音转歌词 Music to Lyrics   ← 新增模块
+├── 📝 ───── ✨ NEW ───── ✨ 转录歌词 Lyrics Transcription   ← 新增模块
 │     └── 子菜单：创建 / 历史任务
 ├── 📋 任务中心（跨模块，包含 lyrics 任务筛选）
 ├── 📑 模板中心
@@ -73,7 +73,7 @@ AirTone Studio 侧栏导航（w-72）
 ### 2.2 模块功能总览（L-P0 仅实现下列内容）
 
 ```
-📝 Music-to-Lyrics 音转歌词模块
+📝 Lyrics Transcription 转录歌词模块
 ├── 🎬 创建页（/lyrics/create）
 │   ├── Step 1: 音频输入选择器
 │   │   ├── A. 浏览器拖拽上传（MP3/WAV/FLAC/AAC/OGG/M4A · ≤ 500MB

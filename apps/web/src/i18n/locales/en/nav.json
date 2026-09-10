@@ -29,8 +29,8 @@
       "badge": "AI STEM"
     },
     "lyrics": {
-      "label_en": "MUSIC TO LYRICS",
-      "label_zh": "Music-to-Lyrics",
+      "label_en": "LYRICS TRANSCRIPTION",
+      "label_zh": "Lyrics Transcription",
       "badge": "OFFLINE ASR"
     },
     "tasks": {

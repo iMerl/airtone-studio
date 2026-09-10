@@ -16,13 +16,14 @@ process.env.NODE_PATH = [apiNM, rootNM, process.env.NODE_PATH || ""].filter(Bool
 Module._initPaths();
 process.env.NODE_ENV = process.env.NODE_ENV || "production";
 process.env.BULLMQ_MODE = process.env.BULLMQ_MODE || "memory";
-if (!process.env.PORT) process.env.PORT = "4584";
-const tmp = fs.realpathSync(require("os").tmpdir());
-process.env.AIRTONE_DATA_DIR = process.env.AIRTONE_DATA_DIR || path.join(tmp, "airtone-studio", "data5");
-process.env.AIRTONE_EXPORT_DIR = process.env.AIRTONE_EXPORT_DIR || path.join(tmp, "airtone-studio", "exports5");
-process.env.AIRTONE_UPLOAD_DIR = process.env.AIRTONE_UPLOAD_DIR || path.join(tmp, "airtone-studio", "uploads5");
-process.env.AIRTONE_PROJECT_ROOT = process.env.AIRTONE_PROJECT_ROOT || path.join(tmp, "airtone-studio", "projects5");
-process.env.AIRTONE_BACKUP_DIR = process.env.AIRTONE_BACKUP_DIR || path.join(tmp, "airtone-studio", "backups5");
+if (!process.env.PORT) process.env.PORT = "4000";
+// Fallback dirs: match main.ts original convention of {WORKSPACE}/workspace/*
+const workspaceRoot = path.join(__root, "workspace");
+process.env.AIRTONE_DATA_DIR = process.env.AIRTONE_DATA_DIR || path.join(workspaceRoot, "data");
+process.env.AIRTONE_EXPORT_DIR = process.env.AIRTONE_EXPORT_DIR || path.join(workspaceRoot, "exports");
+process.env.AIRTONE_UPLOAD_DIR = process.env.AIRTONE_UPLOAD_DIR || path.join(workspaceRoot, "uploads");
+process.env.AIRTONE_PROJECT_ROOT = process.env.AIRTONE_PROJECT_ROOT || path.join(workspaceRoot, "projects");
+process.env.AIRTONE_BACKUP_DIR = process.env.AIRTONE_BACKUP_DIR || path.join(workspaceRoot, "backups");
 process.env.AIRTONE_BUILTIN_MODELS_DIR = process.env.AIRTONE_BUILTIN_MODELS_DIR || path.join(__root, "data", "models", "built-in");
 for (const k of ["AIRTONE_DATA_DIR","AIRTONE_EXPORT_DIR","AIRTONE_UPLOAD_DIR","AIRTONE_PROJECT_ROOT","AIRTONE_BACKUP_DIR"]) fs.mkdirSync(process.env[k], { recursive: true });
 

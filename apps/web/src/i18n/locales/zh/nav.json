@@ -29,9 +29,9 @@
       "badge": "AI 分轨"
     },
     "lyrics": {
-      "label_en": "MUSIC TO LYRICS",
-      "label_zh": "音转歌词",
-      "badge": "离线歌词"
+      "label_en": "LYRICS TRANSCRIPTION",
+      "label_zh": "转录歌词",
+      "badge": "离线转录"
     },
     "tasks": {
       "label_en": "TASKS",

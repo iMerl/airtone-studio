@@ -6,7 +6,7 @@ const fs = require("node:fs");
 const http = require("node:http");
 const crypto = require("node:crypto");
 
-const PORT = Number(process.env.PORT) || 4584;
+const PORT = Number(process.env.PORT) || 4000;
 const BASE = `http://127.0.0.1:${PORT}`;
 const POLL_TIMEOUT_MS = 900_000;
 const POLL_INTERVAL_MS = 2_000;

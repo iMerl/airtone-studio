@@ -1,7 +1,7 @@
 {
   "page_title": {
-    "en": "MUSIC TO LYRICS",
-    "zh": "音→歌詞 · CREATE"
+    "en": "LYRICS TRANSCRIPTION",
+    "zh": "歌詞転写 · CREATE"
   },
   "subtitle": "楽曲をアップロード、または最近の STEM 出力を選択 → ローカル ONNX Whisper エンジンで完全オフライン高精度 LRC / SRT / VTT / JSON を出力します。",
   "tab": {
@@ -19,7 +19,7 @@
     },
     "model": {
       "title_en": "ASR MODEL",
-      "title_zh": "認識モデル",
+      "title_zh": "転写モデル",
       "built_in": "内蔵",
       "downloaded": "ダウンロード済み",
       "manual": "手動インポート",
@@ -83,7 +83,7 @@
       },
       "language": {
         "en": "LANGUAGE",
-        "zh": "言語指定",
+        "zh": "転写言語",
         "auto": "自動検出",
         "zh": "中国語 (zh)",
         "en": "English (en)",
@@ -124,7 +124,7 @@
     "col_time": "完了時刻"
   },
   "btn": {
-    "start": "歌詞を生成"
+    "start": "歌詞を転写"
   },
   "toast": {
     "download_started": "ダウンロードを開始しました",

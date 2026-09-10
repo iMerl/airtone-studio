@@ -29,8 +29,8 @@
       "badge": "AI 分離"
     },
     "lyrics": {
-      "label_en": "MUSIC TO LYRICS",
-      "label_zh": "音→歌詞",
+      "label_en": "LYRICS TRANSCRIPTION",
+      "label_zh": "歌詞転写",
       "badge": "オフライン ASR"
     },
     "tasks": {

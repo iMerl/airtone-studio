@@ -1,7 +1,7 @@
 {
   "page_title": {
-    "en": "MUSIC TO LYRICS",
-    "zh": "Music-to-Lyrics · CREATE"
+    "en": "LYRICS TRANSCRIPTION",
+    "zh": "Lyrics Transcription · CREATE"
   },
   "subtitle": "Upload a track or pick a recent stem vocal → Local ONNX Whisper runs fully offline, exports LRC / SRT / VTT / JSON lyrics.",
   "tab": {
@@ -124,7 +124,7 @@
     "col_time": "Completed"
   },
   "btn": {
-    "start": "Generate Lyrics"
+    "start": "Transcribe Lyrics"
   },
   "toast": {
     "download_started": "Download triggered",
