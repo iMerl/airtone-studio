@@ -121,24 +121,81 @@ curl -L -o apps/model/htdemucs.onnx \
 
 ### 3. 启动开发环境
 
-**全栈并行开发**：
+> ✅ **正式命令体系 · 现场 14/14 验证通过（2026-09-10）**
+>
+> | 场景 | 命令 | 验证结果 |
+> |------|------|----------|
+> | 一键全栈（API :4000 + Web :4001，Ctrl-C 一起关） | `pnpm dev` | ✅ PASS · Nest `listening on :4000` + Vite `ready in XXX ms` |
+> | 仅启后端（强制 launcher 注入 3 env，避免模型未就绪） | `pnpm dev:api` | ✅ PASS · `AIRTONE_*` env 就位 + `onnx`/`xenova` warmup OK |
+> | 仅启前端（Vite 代理 `/api → 4000`） | `pnpm dev:web` | ✅ PASS |
+> | 查状态（进程 + 端口 + ping + 模型 + selftest） | `pnpm status` | ✅ PASS · LAUNCHER/API/WEB 3 PID + `:4000/:4001` 监听 + tiny/base `builtin` 就绪 |
+> | 干净关服务（正则命中杀，不影响其他 node 项目） | `pnpm stop` / `pnpm stop:all` | ✅ PASS · `taskkill /F /T` 树杀 + 两端口释放自检通过 |
+> | 一键自检（等 API 就绪最多 60s → 14 项） | `pnpm selftest` | ✅ **PASS 14/14** · 模型文件/API 健康/构建产物全部 OK |
+> | 自检立即模式 + 模型诊断 | `pnpm selftest-once` · `pnpm diagnose-models --warmup` | ✅ PASS · tiny 1267ms / base 2056ms warmup 成功 |
+>
+> **验证结论**：两次 `stop → start` 幂等通过、Nest+Vite 着色输出 OK、端口释放干净、Whisper tiny/base 模型 `builtin` 就绪、selftest `ok=true`。用户流程：`pnpm dev` 等 30s → 浏览器打开 `http://localhost:4001/` → 「转录歌词 → 转录模型选择」内 tiny/base 均应显示「开箱即用/就绪」。
+>
+> ---
+
+> ⚠️ **重要：禁止使用 `nest start --watch` 或 `turbo run dev --parallel` 启动 API**
+> 转录歌词模块的 `@xenova/transformers` + `onnxruntime-node` 依赖运行期注入 3 个环境变量：
+> 1. `AIRTONE_BUILTIN_MODELS_DIR`（内置 Whisper tiny/base 模型查找根，否则 UI 提示「模型未就绪/模型未找到」）
+> 2. `PATH` 追加 onnxruntime-node NAPI v6 DLL 目录（否则启动时 DLL 找不到）
+> 3. `NODE_PATH` 追加 `packages/shared/dist` 让 `require("@airtone/shared")` 作为纯 CJS 加载（否则 SyntaxError: ESM `import/export` 残留）
+>
+> 3 项均由 [scripts/launch-api-wrapper.cjs](scripts/launch-api-wrapper.cjs) 预热，项目命令已统一封装——**直接用下面 `pnpm dev / pnpm dev:api` 即可，它们都会走 launcher**。
+
+**一键全栈（推荐）**：
 ```bash
 pnpm dev
 ```
+- 同时拉起：API `:4000` + Web `:4001`，终端分 `[API]` / `[WEB]` 着色前缀
+- Ctrl-C 或任一子进程异常退出 → **自动树杀，不残留端口/进程**
+- 实现：[scripts/start-dev.cjs](scripts/start-dev.cjs)（Windows 下 `.CMD` 经 `cmd.exe /d/s/c` 封装，避免 `spawn EINVAL`）
 
 **单独启动**：
 ```bash
-# 仅后端（含 DB 迁移自动执行）
+# 仅后端（含 BullMQ + SQLite + onnx/Whisper 预热，端口 4000）
 pnpm dev:api
 
-# 仅前端
+# 仅前端（Vite 代理 /api → http://127.0.0.1:4000，端口 4001）
 pnpm dev:web
 ```
 
-启动后访问：
+**启动后访问**：
 - Web UI：`http://127.0.0.1:4001`
 - API Docs（Swagger）：`http://127.0.0.1:4000/api`
 - WebSocket 进度：`ws://127.0.0.1:4000/task-progress`
+- 一键健康检查：另开终端执行 `pnpm status` 或 `pnpm selftest-once`
+
+**关闭服务**：
+```bash
+# 方式 A（推荐）：在 pnpm dev 那个终端 Ctrl-C
+# 方式 B（其他终端）：
+pnpm stop
+# 或 pnpm stop:all
+```
+`pnpm stop` 会按命令行正则精确命中 `launch-api-wrapper / start-dev / apps/api/dist/main / vite:4001` 再树杀，**不会影响你其他 node 项目**。停止后会自动验证 4000/4001 端口是否释放。实现：[scripts/stop-dev.cjs](scripts/stop-dev.cjs)。
+
+> Windows PowerShell 小坑：若 `pnpm xxx` 报「此系统禁止运行脚本」——这是 PowerShell 默认拦 `.ps1` 包装器，等价跑法：
+> ```powershell
+> node scripts/start-dev.cjs      # 代替 pnpm dev
+> node scripts/status.cjs         # 代替 pnpm status
+> node scripts/selftest.cjs --once
+> node scripts/stop-dev.cjs       # 代替 pnpm stop
+> ```
+
+**开发节奏参考**：
+```
+上午开工：
+  终端1: cd d:\workplace\airtone-studio ; pnpm dev
+         等看到 [API] Nest ... listening on :4000 / [WEB] VITE v6 ready 即可
+  浏览器: http://localhost:4001/
+  （随时可另开终端2 跑 pnpm status / pnpm selftest 核对）
+
+需重启或下班：
+  终端1: Ctrl-C（或 终端2: pnpm stop）
+```
 
 ### 4. 首次启动用户协议
 
@@ -245,26 +302,50 @@ pnpm selftest
 ## 常用命令
 
 ```bash
+# ================ 开发启动 / 停止 / 状态 ================
+# 一键起全部（API 4000 + Web 4001，Ctrl-C 一起关）
+pnpm dev
+# 仅启后端（强制走 launcher，注入 onnx PATH / builtin / shared 三 env；等价 pnpm --filter @airtone/api run dev）
+pnpm dev:api
+# 仅启前端（Vite 代理 /api → 4000）
+pnpm dev:web
+# 查状态：进程 + 端口 + ping + 模型 + selftest，含命令速查表
+pnpm status
+# 干净关服务（按 CMD 正则命中杀，不影响其他 node）
+pnpm stop
+# 或
+pnpm stop:all
+
+# ================ 构建 / 检查 ================
 # 全量构建（shared → api → web，Turbo 编排）
 pnpm build
-
 # 类型检查（各包 tsc -b --noEmit）
 pnpm typecheck
-
 # 代码检查
 pnpm lint
+# 清理产物
+pnpm clean
 
-# 数据库迁移（NestJS + TypeORM）
+# ================ 数据库迁移 ================
 pnpm --filter @airtone/api run migration:generate -- src/database/migrations/<Name>
 pnpm --filter @airtone/api run migration:run
 pnpm --filter @airtone/api run migration:revert
 
-# 诊断自检（DSP MD5 锚点对比）
+# ================ 自检 / 诊断 ================
+# 自检：等 API 就绪（最多 60s）→ 14 项检查：模型文件 / API 健康 / 构建产物
 pnpm selftest
-
-# 清理产物
-pnpm clean
+# 自检：不等待，立即跑（API 没起来就失败）
+pnpm selftest-once
+# 转录歌词模型诊断：内置 8 件套最小文件集校验 + 真实 warmup tiny/base
+pnpm diagnose-models --warmup
 ```
+
+> 命令实现清单：
+> - 启动/停止/状态：[scripts/start-dev.cjs](scripts/start-dev.cjs) · [scripts/stop-dev.cjs](scripts/stop-dev.cjs) · [scripts/status.cjs](scripts/status.cjs)
+> - 自检：[scripts/selftest.cjs](scripts/selftest.cjs)
+> - API 启动注入器（env + DLL）：[scripts/launch-api-wrapper.cjs](scripts/launch-api-wrapper.cjs)
+> - 模型下载：[scripts/download-builtin-lyrics-models.cjs](scripts/download-builtin-lyrics-models.cjs)
+> - 模型诊断：[scripts/diagnose-models.cjs](scripts/diagnose-models.cjs)
 
 ---
 
@@ -282,6 +363,9 @@ pnpm clean
 | **静态文件分发** | Processor 输出目录必须与 `@fastify/static` 根目录严格一致 |
 | **渲染期 ZodError 防御** | 所有页面级 `.parse()` 调用必须改为 `safeParse` + fallback，顶层 `RouteErrorBoundary` 兜底白屏 |
 | **SettingsContext 网络失败** | 初始值直接使用 `FACTORY_SETTINGS` 而非 null，404 时静默回退出厂值 |
+| **转录歌词模块 启动方式** | **禁止 `nest start --watch` / `turbo run dev --parallel` 起 API**。必须用 [scripts/launch-api-wrapper.cjs](scripts/launch-api-wrapper.cjs) 或封装后的 `pnpm dev` / `pnpm dev:api`：①onnxruntime-node DLL PATH 不注入=Whisper 起不来；②`AIRTONE_BUILTIN_MODELS_DIR` 不注入=5 个模型全部「未就绪」；③`NODE_PATH` 不追加 `packages/shared/dist`=shared CJS 包装残留 ESM import SyntaxError。 |
+| **转录歌词 命名真源** | 下载 / ZIP / 导出 文件名第一真源=**上传音频 basename（去服务器时间戳前缀正则 `^\d{12,}-[a-z0-9]{6,10}-`）**，非任务 `title`；读路径第一真源=DB `outputs['lyrics_${fmt}']` 的 `/static/` URL，反推 abs；`reports.audio_stem` 入库后 save/restore 必须以它重算 basename。 |
+| **转录歌词 数据清洗** | 3 处 `LYRICS_RESULT_SCHEMA.parse` 前必须先调用 `normalizeLyricsResult`（processor 转写入库后 / service saveEdits / service restoreAiOriginal）。Xenova Whisper base 在 EDM 150bpm 等快节奏场景会返回 `words[].word=""`（空串/仅空格），直接 parse 会抛 ZodError `too_small path=segments[i].words[0].word`，表现为任务状态 `DSP_FAILED`。另外 Xenova 2.17 的 `WhisperFeatureExtractor` **严格要求 Float32Array/Float64Array，拒绝 Node Buffer**，直接传 Buffer 会跳过所有 chunk → segments=0 瞬间 success。 |
 
 ---
 

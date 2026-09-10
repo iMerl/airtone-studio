@@ -176,13 +176,12 @@ export class LyricsService {
     const formats: LyricsOutputFormat[] = (payload?.output_formats?.length
       ? payload.output_formats
       : (LYRICS_OUTPUT_FORMAT as readonly LyricsOutputFormat[]).slice()) as LyricsOutputFormat[];
-    const base = (t.reports?.lyrics_result as LyricsResult | undefined) ?? null;
-    if (!base) throw new BadRequestException("lyrics_result not present, wait task complete first");
+    const base = this.getCanonicalLyricsResult(t);
     const newSegments = body.segments.map((s, i) => ({ ...s, id: i }));
     const rawResult: LyricsResult = {
       ...base,
       segments: newSegments,
-      full_text: newSegments.map(s => s.text).join(" "),
+      full_text: "",
     };
     const newResult = normalizeLyricsResult(rawResult);
     LYRICS_RESULT_SCHEMA.parse(newResult);
@@ -237,6 +236,7 @@ export class LyricsService {
   async getDownloadInfo(taskId: string, format: LyricsOutputFormat): Promise<DownloadInfo | null> {
     const t = await this.tasksRepo.findOne({ where: { id: taskId, module: "lyrics" } });
     if (!t) return null;
+    await this.ensureCanonicalExports(t);
     const outputs = safeParseOutputs(t.outputs);
     const staticRel = outputs[`lyrics_${format}`] as string | undefined;
     let absPath: string | undefined;
@@ -256,6 +256,7 @@ export class LyricsService {
   async makeZip(taskId: string): Promise<string> {
     const t = await this.tasksRepo.findOne({ where: { id: taskId, module: "lyrics" } });
     if (!t) throw new NotFoundException("task not found");
+    await this.ensureCanonicalExports(t);
     const payload = t.payload_json as any;
     const formats: LyricsOutputFormat[] = (payload?.output_formats?.length
       ? payload.output_formats
@@ -301,6 +302,55 @@ export class LyricsService {
     ];
     for (const c of candidates) if (fsSync.existsSync(c)) return c;
     return undefined;
+  }
+
+  /** 读任务 reports.lyrics_result，兼容历史脏数据：
+   *  1) 2026-09-10 之前入的英文任务 segments[i].text 可能无空格（"saiditwas..." 而非 "said it was..."）
+   *  2) full_text 老逻辑写死 join(" ") 对 CJK 会多余空格
+   *  方案：无论新老数据都过一次 normalizeLyricsResult，保证：
+   *    - 有 words 时按语言策略重拼 segment.text / full_text
+   *    - CJK 无多余空格、英/印欧/阿非罗语言正确词间空格、标点两侧不加空格
+   */
+  private getCanonicalLyricsResult(t: TaskEntity): LyricsResult {
+    const raw = (t.reports as Record<string, unknown> | undefined)?.lyrics_result;
+    if (!raw) throw new BadRequestException("lyrics_result not present, wait task complete first");
+    const cleaned = normalizeLyricsResult(raw as any);
+    LYRICS_RESULT_SCHEMA.parse(cleaned);
+    return cleaned;
+  }
+
+  /** 如果 DB 里的 lyrics_result 是旧格式（无空格），就顺手重写成新格式并重新导出所有下载文件（懒修复，按任务触发）。
+   *  仅当「检测到 old text 无空格但 words 全有且多」时才重写，避免无意义 I/O。
+   */
+  private async ensureCanonicalExports(t: TaskEntity): Promise<void> {
+    if (t.status !== "completed") return;
+    const payload = (t.payload_json ?? {}) as Record<string, unknown>;
+    const formats = (Array.isArray((payload as any).output_formats) && (payload as any).output_formats.length
+      ? (payload as any).output_formats
+      : (LYRICS_OUTPUT_FORMAT as readonly LyricsOutputFormat[]).slice()) as LyricsOutputFormat[];
+    const raw = (t.reports as Record<string, unknown> | undefined)?.lyrics_result as any;
+    const hasOldStitch = raw && Array.isArray(raw.segments) && raw.segments.slice(0, 3).some((s: any) => {
+      const wordsOk = Array.isArray(s.words) && s.words.length >= 2;
+      if (!wordsOk) return false;
+      return /[A-Za-z]{4}/.test(String(s.text || "")) && !/\s/.test(String(s.text || "").replace(/^[\s♪\p{P}\p{S}]+|[\s♪\p{P}\p{S}]+$/gu, ""));
+    });
+    if (!hasOldStitch) return;
+    const cleaned = this.getCanonicalLyricsResult(t);
+    const audioName = audioStemFromTask(t) ?? audioBaseNameFromInput(t.input_object_key);
+    const eff = await this.settings.getEffective();
+    const outs = await exportLyricsAllFormats(cleaned, {
+      outputDir: t.output_dir_abs!,
+      taskTitle: audioName,
+      formats,
+      exportRootAbs: (eff.default_export_dir || "").startsWith("{")
+        ? path.join(this.wsRoot, "workspace", "exports")
+        : (eff.default_export_dir as string),
+      ws: this.wsRoot,
+    });
+    t.outputs = outs as any;
+    t.reports = { ...(t.reports || {}), lyrics_result: cleaned as any, audio_stem: audioName };
+    t.updated_at = new Date();
+    await this.tasksRepo.save(t);
   }
 }
 
