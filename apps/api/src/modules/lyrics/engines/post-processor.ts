@@ -26,11 +26,11 @@ const SPACE_LANG_CODES = new Set<string>([
   "en", "fr", "de", "es", "pt", "it", "nl", "pl", "sv", "da", "no", "fi",
   "cs", "sk", "hu", "ro", "bg", "hr", "sr", "sl", "et", "lv", "lt", "el",
   "ru", "uk", "be", "kk", "uz", "az", "ka", "hy",
-  "vi", "id", "ms", "tl", "tr", "kk", "eu", "ca", "gl", "sq", "is", "ga",
+  "vi", "id", "ms", "tl", "tr", "eu", "ca", "gl", "sq", "is", "ga",
   "cy", "mt", "mk", "bs",
   "ar", "he", "fa", "ur", "ps", "ku", "hi", "mr", "bn", "gu", "pa", "ta",
   "te", "kn", "ml", "si", "ne", "as", "or", "sw", "yo", "ha", "ig",
-  "af", "sw", "zu", "xh",
+  "af", "zu", "xh",
 ]);
 
 const CJK_LANG_CODES = new Set<string>([
