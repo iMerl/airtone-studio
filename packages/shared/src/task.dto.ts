@@ -42,6 +42,7 @@ export const TASK_RO_SCHEMA = z.object({
   finished_at: z.string().nullable(),
   payload_json: z.record(z.string(), z.unknown()).nullable(),
   output_dir_abs: z.string().nullable(),
+  input_object_key: z.string().nullable(),
 });
 
 export type TaskRO = z.infer<typeof TASK_RO_SCHEMA>;

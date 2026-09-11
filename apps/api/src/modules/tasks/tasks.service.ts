@@ -29,6 +29,7 @@ function toRO(t: TaskEntity): TaskRO {
     finished_at: t.finished_at?.toISOString?.() ?? null,
     payload_json: t.payload_json,
     output_dir_abs: t.output_dir_abs,
+    input_object_key: t.input_object_key,
   });
 }
 
