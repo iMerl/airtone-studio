@@ -192,9 +192,19 @@ const bundleApiDistWithNcc = (apiDist, dstApiDir) => {
     { name: 'sql.js' },
     { name: 'onnxruntime-node' },
     { name: 'onnxruntime-common' },
+    { name: 'sharp' },
   ];
   for (const { name } of externals) {
-    const src = resolvePkgDir(name);
+    let src = resolvePkgDir(name);
+    // onnxruntime-common 是 onnxruntime-node 的传递依赖，必须与其版本匹配：从 onnxruntime-node 的同级 node_modules 解析，避免 fallback 选到残留的其他版本
+    if (name === 'onnxruntime-common') {
+      const ortNodeDir = resolvePkgDir('onnxruntime-node');
+      const nested = ortNodeDir ? path.join(path.dirname(ortNodeDir), 'onnxruntime-common') : '';
+      if (nested && fileExists(path.join(nested, 'package.json'))) {
+        // pnpm 下 onnxruntime-common 是 symlink，cpSync 需要真实目录，先解析 symlink
+        try { src = fs.realpathSync(nested); } catch { src = nested; }
+      }
+    }
     if (!src) {
       process.stderr.write(`[warn] external package 找不到真实目录：${name}（启动可能报 MODULE_NOT_FOUND）\n`);
       continue;
