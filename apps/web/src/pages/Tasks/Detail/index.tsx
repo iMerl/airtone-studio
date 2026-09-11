@@ -363,5 +363,10 @@ function audioUrlFromInputs(inputKey: string | undefined): string | undefined {
   if (!inputKey) return undefined;
   if (typeof inputKey === "string" && inputKey.startsWith("/static/")) return inputKey;
   if (typeof inputKey === "string" && inputKey.startsWith("http")) return inputKey;
+  // 上传目录的本地绝对路径 → 映射到 /uploads/ 静态前缀（歌词编辑器音频播放）
+  if (typeof inputKey === "string") {
+    const base = inputKey.split(/[\\/]/).filter(Boolean).pop();
+    if (base) return `/uploads/${encodeURIComponent(base)}`;
+  }
   return undefined;
 }

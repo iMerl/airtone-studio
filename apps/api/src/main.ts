@@ -94,6 +94,12 @@ async function bootstrap() {
     prefix: "/static/",
     decorateReply: false,
   });
+  // 歌词转录输入音频：uploads 目录映射为 /uploads/，供前端 <audio> 直接播放（Range/seek 由 @fastify/static 支持）
+  await app.register(fastifyStatic as any, {
+    root: expandPath(process.env.AIRTONE_UPLOAD_DIR ?? "{WORKSPACE}/workspace/uploads"),
+    prefix: "/uploads/",
+    decorateReply: false,
+  });
 
   app.setGlobalPrefix("api");
   app.enableShutdownHooks();

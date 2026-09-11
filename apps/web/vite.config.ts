@@ -25,6 +25,7 @@ export default defineConfig(({ mode }) => {
       proxy: {
         "/api": { target: apiBase, changeOrigin: true },
         "/static": { target: apiBase, changeOrigin: true },
+        "/uploads": { target: apiBase, changeOrigin: true },
         "/ws": { target: apiBase.replace(/^http/, "ws"), ws: true, changeOrigin: true },
       },
     },

@@ -329,7 +329,7 @@ end tell`;
   };
 
   app.use(
-    ['/api', '/static'],
+    ['/api', '/static', '/uploads'],
     createProxyMiddleware({
       ...proxyOpts,
     })
