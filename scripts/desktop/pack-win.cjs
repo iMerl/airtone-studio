@@ -256,8 +256,7 @@ const main = async () => {
     execSync(`zip -q -r "${zipFileName}" "${runtimeDstDirName}"`, { cwd: RELEASE_DIR, stdio: 'inherit' });
   }
 
-  rmWithRetry(runtimeDstDir);
-  process.stdout.write(`✅ 完成：release/${zipFileName}\n`);
+  process.stdout.write(`✅ 完成：\n  应用目录  release/${runtimeDstDirName}\n  压缩包    release/${zipFileName}\n`);
 };
 
 main().catch((e) => {

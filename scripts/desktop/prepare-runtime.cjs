@@ -237,6 +237,23 @@ const copyNativeModules = (to) => {
   }
 };
 
+// 跨平台递归查找 .node 原生文件（Windows 无 Unix find，不能依赖 spawnSync('find')）
+const findNodeFiles = (dir, maxDepth = 5) => {
+  const out = [];
+  const walk = (d, depth) => {
+    if (depth > maxDepth || !fileExists(d)) return;
+    let entries;
+    try { entries = fs.readdirSync(d, { withFileTypes: true }); } catch { return; }
+    for (const e of entries) {
+      const full = path.join(d, e.name);
+      if (e.isDirectory()) walk(full, depth + 1);
+      else if (e.isFile() && e.name.endsWith('.node')) out.push(full);
+    }
+  };
+  walk(dir, 0);
+  return out;
+};
+
 const rebuildNativeModules = (dstApiDir, arch) => {
   const nativePackages = [
     { name: 'onnxruntime-node', releaseNode: '', strategy: 'napi-prebuilt' },
@@ -255,8 +272,8 @@ const rebuildNativeModules = (dstApiDir, arch) => {
     }
     if (pkg.strategy === 'napi-prebuilt') {
       try {
-        const files = spawnSync('find', [srcDir, '-name', '*.node', '-maxdepth', '5'], { encoding: 'utf8' });
-        (files.stdout || '').split('\n').filter(Boolean).forEach((src) => {
+        const files = findNodeFiles(srcDir);
+        files.forEach((src) => {
           const rel = path.relative(srcDir, src);
           const dst = path.join(dstDir, rel);
           ensureDir(path.dirname(dst));
