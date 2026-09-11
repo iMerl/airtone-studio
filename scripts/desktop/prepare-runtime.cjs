@@ -80,6 +80,20 @@ const getNccBin = () => {
   catch (e) { return ''; }
 };
 
+// 语义版本降序比较（用于 pnpm store 里同包多版本时选最高版本，避免字母序选中旧版本）
+const semverCompareDesc = (a, b) => {
+  const parse = (s) => {
+    const v = String(s).split('@').pop()?.split('_')[0] ?? '';
+    return v.split('.').map((n) => parseInt(n, 10) || 0);
+  };
+  const pa = parse(a), pb = parse(b);
+  for (let i = 0; i < Math.max(pa.length, pb.length); i += 1) {
+    const d = (pb[i] ?? 0) - (pa[i] ?? 0);
+    if (d !== 0) return d;
+  }
+  return 0;
+};
+
 const resolvePkgDir = (pkgName) => {
   const cands = [
     path.join(PROJECT_ROOT, 'apps', 'api'),
@@ -102,6 +116,8 @@ const resolvePkgDir = (pkgName) => {
       }
       return d.startsWith(`${pkgName}@`);
     });
+    // 同包多版本时按语义版本降序，选最高版本（避免字母序选中旧版本导致 onnxruntime-common 等依赖不匹配）
+    dirs.sort((a, b) => semverCompareDesc(a, b));
     for (const d of dirs) {
       let entry;
       if (pkgName.includes('/')) {
@@ -237,8 +253,8 @@ const copyNativeModules = (to) => {
   }
 };
 
-// 跨平台递归查找 .node 原生文件（Windows 无 Unix find，不能依赖 spawnSync('find')）
-const findNodeFiles = (dir, maxDepth = 5) => {
+// 跨平台递归查找原生文件（.node / .dll）。Windows 无 Unix find，不能依赖 spawnSync('find')
+const findNativeFiles = (dir, maxDepth = 5) => {
   const out = [];
   const walk = (d, depth) => {
     if (depth > maxDepth || !fileExists(d)) return;
@@ -247,7 +263,7 @@ const findNodeFiles = (dir, maxDepth = 5) => {
     for (const e of entries) {
       const full = path.join(d, e.name);
       if (e.isDirectory()) walk(full, depth + 1);
-      else if (e.isFile() && e.name.endsWith('.node')) out.push(full);
+      else if (e.isFile() && (e.name.endsWith('.node') || e.name.endsWith('.dll'))) out.push(full);
     }
   };
   walk(dir, 0);
@@ -272,7 +288,7 @@ const rebuildNativeModules = (dstApiDir, arch) => {
     }
     if (pkg.strategy === 'napi-prebuilt') {
       try {
-        const files = findNodeFiles(srcDir);
+        const files = findNativeFiles(srcDir);
         files.forEach((src) => {
           const rel = path.relative(srcDir, src);
           const dst = path.join(dstDir, rel);

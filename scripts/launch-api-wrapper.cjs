@@ -7,7 +7,7 @@ const fs = require("node:fs");
 const __root = path.resolve(__dirname, "..");
 const rootNM = path.join(__root, "node_modules");
 const apiNM = path.join(__root, "apps", "api", "node_modules");
-const ortDll = path.join(rootNM, ".pnpm", "onnxruntime-node@1.29.0", "node_modules", "onnxruntime-node", "bin", "napi-v6", "win32", "x64");
+const ortDll = path.join(rootNM, ".pnpm", "onnxruntime-node@1.14.0", "node_modules", "onnxruntime-node", "bin", "napi-v3", "win32", "x64");
 if (fs.existsSync(ortDll)) {
   const p = process.env.PATH || "";
   if (!p.toLowerCase().includes(ortDll.toLowerCase())) process.env.PATH = ortDll + ";" + p;
