@@ -61,15 +61,25 @@ function shutdown(signal) {
   for (const p of procs) {
     try {
       if (isWin) {
-        // Windows: taskkill 树杀，否则 node 父死子不一定死
-        const { spawnSync } = require("node:child_process");
-        spawnSync("taskkill", ["/F", "/T", "/PID", String(p.pid)], { stdio: "ignore" });
+        // 先发优雅信号，给子进程收尾/落盘机会
+        p.kill("SIGINT");
       } else {
         process.kill(-p.pid, "SIGTERM");
       }
     } catch {}
   }
-  setTimeout(() => process.exit(0), 500).unref();
+  // Windows 下先温和、超时后强杀兜底，避免残留进程
+  setTimeout(() => {
+    if (isWin) {
+      for (const p of procs) {
+        try {
+          const { spawnSync } = require("node:child_process");
+          spawnSync("taskkill", ["/F", "/T", "/PID", String(p.pid)], { stdio: "ignore" });
+        } catch {}
+      }
+    }
+    process.exit(0);
+  }, 1500).unref();
 }
 for (const sig of ["SIGINT", "SIGTERM", "SIGHUP", "exit"]) {
   process.on(sig, () => shutdown(sig));
