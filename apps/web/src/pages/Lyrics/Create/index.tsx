@@ -60,7 +60,7 @@ const LANG_OPTIONS: readonly { key: LyricsPayload["language"] | "auto"; label_i1
 export function LyricsCreatePage(): React.ReactElement {
   const { t } = useTranslation(["lyrics", "common", "nav"]);
   const nav = useNavigate();
-  const { fetchWithAuth, buildWsUrl } = useApiKey();
+  const { fetchWithAuth } = useApiKey();
   const toast = useToast();
   const license = useLicense();
 
@@ -124,21 +124,6 @@ export function LyricsCreatePage(): React.ReactElement {
       finally { setRecentLoading(false); }
     })();
   }, [tab, fetchWithAuth]);
-
-  useEffect(() => {
-    if (!window || !(window as any).io) return;
-    try {
-      const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
-      const base = buildWsUrl("/ws").replace(/^ws(s)?:\/\/[^/]+/, "");
-      const url = `${proto}//${window.location.host}${base}`;
-      const sio = (window as any).io(url, { transports: ["websocket", "polling"] });
-      sio.on("connect", () => {
-        sio.emit("subscribe", { room: "lyrics:models" });
-      });
-      sio.on("lyrics:model", () => void refreshModels());
-      return () => { try { sio.disconnect?.(); } catch {} };
-    } catch { /* ignore socket.io optional */ }
-  }, [buildWsUrl, refreshModels]);
 
   const onAccepted = async (files: File[]) => {
     const f = files[0];
