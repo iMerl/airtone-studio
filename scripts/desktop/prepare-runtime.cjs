@@ -273,7 +273,7 @@ const findNativeFiles = (dir, maxDepth = 5) => {
     for (const e of entries) {
       const full = path.join(d, e.name);
       if (e.isDirectory()) walk(full, depth + 1);
-      else if (e.isFile() && (e.name.endsWith('.node') || e.name.endsWith('.dll'))) out.push(full);
+      else if (e.isFile() && /\.(node|dll|dylib|so)$/i.test(e.name)) out.push(full);
     }
   };
   walk(dir, 0);

@@ -199,18 +199,20 @@ const startApiServer = (runtimeDir, apiPort, workspaceRoot, logFn) =>
     if (fileExists(irDir)) env.AIRTONE_IR_DIR = irDir;
     if (fileExists(builtinLyricsDir)) env.AIRTONE_BUILTIN_MODELS_DIR = builtinLyricsDir;
 
-    // 注入 onnxruntime 原生 DLL 目录到 PATH（onnxruntime_binding.node 依赖同目录 onnxruntime.dll）
-    const ortBinRoot = path.join(apiDist, 'node_modules', 'onnxruntime-node', 'bin');
-    if (fileExists(ortBinRoot)) {
-      try {
-        for (const napi of fs.readdirSync(ortBinRoot)) {
-          const archDir = path.join(ortBinRoot, napi, process.platform, process.arch);
-          if (fileExists(path.join(archDir, 'onnxruntime_binding.node'))) {
-            env.PATH = archDir + ';' + (env.PATH || '');
-            break;
+    // 注入 onnxruntime 原生 DLL 目录到 PATH（仅 Windows 需要；mac 的 .dylib 由 dyld 按 @rpath 自动定位，无需 PATH）
+    if (process.platform === 'win32') {
+      const ortBinRoot = path.join(apiDist, 'node_modules', 'onnxruntime-node', 'bin');
+      if (fileExists(ortBinRoot)) {
+        try {
+          for (const napi of fs.readdirSync(ortBinRoot)) {
+            const archDir = path.join(ortBinRoot, napi, process.platform, process.arch);
+            if (fileExists(path.join(archDir, 'onnxruntime_binding.node'))) {
+              env.PATH = archDir + ';' + (env.PATH || '');
+              break;
+            }
           }
-        }
-      } catch {}
+        } catch {}
+      }
     }
 
     const nodeBin = process.pkg ? process.execPath : process.execPath;
