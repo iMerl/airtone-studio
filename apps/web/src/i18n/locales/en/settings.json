@@ -84,6 +84,7 @@
         "line2": "Melosian Creation is a complete music content monetization system covering creation, enhancement, copyright registration, DSP distribution (global), sub-distribution, YouTube asset management, YouTube whitelisting, worldwide royalty stats and more.",
         "line3": "Melosian Creation is a music-ecosystem product of <b>IMERL NETWORK LIMITED</b>."
       },
+      "website": "Official Website",
       "eula": {
         "title": "EULA · End-User License Agreement Version",
         "accepted": "Accepted v{version} · {date}",

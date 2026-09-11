@@ -378,6 +378,18 @@ export function SettingsPage(): React.ReactElement {
                     <p>{t("settings:group.about.copyright.line2")}</p>
                     <p dangerouslySetInnerHTML={{ __html: t("settings:group.about.copyright.line3").replace(/<b>/g, '<b style="color: var(--fg-primary)">') }} />
                   </div>
+                  <div className="pt-3 border-t" style={{ borderColor: "var(--border-primary)" }}>
+                    <div className="label-mono mb-2">{t("settings:group.about.website")}</div>
+                    <a
+                      href="https://airtone.melosian.com"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="text-sm hover:underline"
+                      style={{ color: "var(--accent)" }}
+                    >
+                      https://airtone.melosian.com
+                    </a>
+                  </div>
                   <div className="pt-3 border-t space-y-4" style={{ borderColor: "var(--border-primary)" }}>
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div>
