@@ -106,7 +106,7 @@
         "btn_revoke": "解绑本机授权",
         "btn_refresh": "刷新授权信息",
         "confirm_revoke": "确认解绑本机授权？解绑后立即回到免费试用状态，可随时凭机器码重新申请激活码。",
-        "usage_desc": "本软件由 IMERL NETWORK LIMITED 分发，Melosian Creation 版权所有。仅授予单机本地非独占、不可转让的个人与商用使用权；禁止再分发、SaaS 化、反向工程或用于任何在线平台服务。完整条款请点击上方「重新查看协议」。",
+        "usage_desc": "本软件由 Melosian Creation 分发，IMERL NETWORK LIMITED 版权所有。仅授予单机本地非独占、不可转让的个人与商用使用权；禁止再分发、SaaS 化、反向工程或用于任何在线平台服务。完整条款请点击上方「重新查看协议」。",
         "factory_defaults": "出厂默认设置："
       }
     }

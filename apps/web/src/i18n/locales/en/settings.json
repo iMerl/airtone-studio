@@ -106,7 +106,7 @@
         "btn_revoke": "Unbind This Machine's License",
         "btn_refresh": "Refresh License Info",
         "confirm_revoke": "Really unbind the license on this machine? You will return to free trial state immediately and can re-apply any time with your Machine ID.",
-        "usage_desc": "Distributed by IMERL NETWORK LIMITED, © Melosian Creation. Granted a personal & commercial, non-exclusive, non-transferable, single-machine local license. Redistribution, SaaS-ification, reverse engineering, or use in any online platform service is prohibited. See full terms via 'View EULA Again' above.",
+        "usage_desc": "Distributed by Melosian Creation, © IMERL NETWORK LIMITED. Granted a personal & commercial, non-exclusive, non-transferable, single-machine local license. Redistribution, SaaS-ification, reverse engineering, or use in any online platform service is prohibited. See full terms via 'View EULA Again' above.",
         "factory_defaults": "Factory defaults:"
       }
     }
