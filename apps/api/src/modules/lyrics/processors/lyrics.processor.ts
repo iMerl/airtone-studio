@@ -41,6 +41,9 @@ interface LyricsJobData {
    D3 会在这里填 Step1 ffmpeg 转码 / Step2 vad / Step3 转写。
    D4 会在这里填 Step4 后处理 / Step5 导出。
 ================================================================= */
+const FFMPEG_BIN = process.env.FFMPEG_PATH?.trim() || "ffmpeg";
+const FFPROBE_BIN = process.env.FFPROBE_PATH?.trim() || "ffprobe";
+
 const STEPS: DspStep[] = [
   { key: "prepare",     label: "准备输入（ffmpeg 16kHz mono）", progressStart: 0,  progressEnd: 8  },
   { key: "vad",         label: "VAD 语音切分",                   progressStart: 8,  progressEnd: 23 },
@@ -241,8 +244,8 @@ export class LyricsProcessor extends BaseDspProcessor<LyricsJobPayload> {
     const wavAbs = path.join(outDir, safeId + "-16k.wav");
     const args1 = ["-y", "-hide_banner", "-nostats", "-loglevel", "error", "-i", input, "-ac", "1", "-ar", "16000", "-f", "f32le", "-"];
     const argsWav = ["-y", "-hide_banner", "-nostats", "-loglevel", "error", "-i", input, "-ac", "1", "-ar", "16000", wavAbs];
-    await spawnWait("ffmpeg", argsWav);
-    const rawBuf = await spawnBuffer("ffmpeg", args1);
+    await spawnWait(FFMPEG_BIN, argsWav);
+    const rawBuf = await spawnBuffer(FFMPEG_BIN, args1);
     const f32 = new Float32Array(rawBuf.buffer, rawBuf.byteOffset, Math.floor(rawBuf.length / 4));
     return { pcmFloat32: f32, wavAbs };
   }
@@ -250,7 +253,7 @@ export class LyricsProcessor extends BaseDspProcessor<LyricsJobPayload> {
   private async statDurationFallback(abs: string): Promise<number> {
     return new Promise<number>((resolve) => {
       try {
-        const cp = child_process.spawn("ffprobe", [
+        const cp = child_process.spawn(FFPROBE_BIN, [
           "-v", "error", "-show_entries", "format=duration",
           "-of", "default=noprint_wrappers=1:nokey=1", abs,
         ], { windowsHide: true });
