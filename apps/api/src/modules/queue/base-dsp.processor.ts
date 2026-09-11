@@ -104,6 +104,8 @@ export abstract class BaseDspProcessor<TPayload extends object> extends WorkerHo
     if (!s) return;
     const total = s.progressStart + Math.min(1, Math.max(0, progressInStepPct / 100)) * (s.progressEnd - s.progressStart);
     this.gateway?.push(taskId, "progress", { progress: total, step: s.key, idx, total: this.steps.length });
+    // 同步写回 DB，确保 WS 断开时 HTTP 轮询仍能拿到中间进度（避免进度条“假死”）
+    void this.tasksRepo.update({ id: taskId }, { progress: total, current_step: s.key }).catch(() => {});
   }
 }
 

@@ -2,7 +2,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useParams, Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { AudioLines, Download, AlertTriangle, CheckCircle2, XCircle, Clock3, ArrowLeft, FolderOpen, FileText, Play } from "lucide-react";
+import { AudioLines, Download, AlertTriangle, CheckCircle2, XCircle, Clock3, ArrowLeft, FolderOpen, FileText, Play, WifiOff } from "lucide-react";
 import { useApiKey } from "@/contexts/ApiKeyContext";
 import { useTaskRealtime } from "@/hooks/useTaskRealtime";
 import { fmtDate, fmtBytes } from "@/lib/utils";
@@ -242,6 +242,12 @@ export function TaskDetailPage({ module: _module }: { module: string | null }): 
           <div className="h-2 w-full rounded-full overflow-hidden" style={{ backgroundColor: "var(--bg-tertiary)" }}>
             <motion.div className="h-full rounded-full" style={{ backgroundColor: s.fg, boxShadow: status === "processing" ? "var(--glow)" : "none" }} animate={{ width: `${progress}%` }} transition={{ type: "spring", stiffness: 200, damping: 30 }} />
           </div>
+          {status === "processing" && (wsStatus === "closed" || wsStatus === "error") ? (
+            <div className="mt-2 flex items-center gap-2 text-xs" style={{ color: "var(--fg-muted)" }}>
+              <WifiOff size={12} />
+              <span>实时进度已断开，正在通过轮询同步（每 2.5s 更新）</span>
+            </div>
+          ) : null}
         </div>
       </section>
 
