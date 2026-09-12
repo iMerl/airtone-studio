@@ -7,12 +7,29 @@ const fs = require("node:fs");
 const __root = path.resolve(__dirname, "..");
 const rootNM = path.join(__root, "node_modules");
 const apiNM = path.join(__root, "apps", "api", "node_modules");
-const ortDll = path.join(rootNM, ".pnpm", "onnxruntime-node@1.14.0", "node_modules", "onnxruntime-node", "bin", "napi-v3", "win32", "x64");
-if (fs.existsSync(ortDll)) {
-  const p = process.env.PATH || "";
-  if (!p.toLowerCase().includes(ortDll.toLowerCase())) process.env.PATH = ortDll + ";" + p;
+const isWin = process.platform === "win32";
+const PATH_SEP = path.delimiter; // Windows=";"，macOS/Linux=":"
+
+// onnxruntime 原生库目录：仅 Windows 需要注入 PATH（.dll 依赖 PATH 定位）；
+// macOS 的 .dylib 由 dyld @rpath、Linux 的 .so 由 $ORIGIN rpath 自动定位，无需注入 PATH。
+// 目录按 platform/arch 动态生成，版本号从 apps/api 实际 symlink 解析，避免硬编码 @1.14.0。
+if (isWin) {
+  const ortPkg = path.join(apiNM, "onnxruntime-node");
+  let ortReal = ortPkg;
+  try { ortReal = fs.realpathSync(ortPkg); } catch {}
+  const ortBin = path.join(ortReal, "bin");
+  if (fs.existsSync(ortBin)) {
+    for (const napi of fs.readdirSync(ortBin)) {
+      const archDir = path.join(ortBin, napi, process.platform, process.arch);
+      if (fs.existsSync(path.join(archDir, "onnxruntime_binding.node"))) {
+        const p = process.env.PATH || "";
+        if (!p.toLowerCase().includes(archDir.toLowerCase())) process.env.PATH = archDir + PATH_SEP + p;
+        break;
+      }
+    }
+  }
 }
-process.env.NODE_PATH = [apiNM, rootNM, process.env.NODE_PATH || ""].filter(Boolean).join(";");
+process.env.NODE_PATH = [apiNM, rootNM, process.env.NODE_PATH || ""].filter(Boolean).join(PATH_SEP);
 Module._initPaths();
 process.env.NODE_ENV = process.env.NODE_ENV || "production";
 process.env.BULLMQ_MODE = process.env.BULLMQ_MODE || "memory";
@@ -32,8 +49,8 @@ if (!fs.existsSync(API_ENTRY)) {
   process.stderr.write(`[launcher] API dist missing at ${API_ENTRY}. Please: cd apps/api && pnpm build\n`);
   process.exit(2);
 }
-process.stdout.write(`[launcher] PATH=${process.env.PATH.split(";")[0]}…\n`);
-process.stdout.write(`[launcher] NODE_PATH=${process.env.NODE_PATH.split(";").slice(0,2).join(";")}…\n`);
+process.stdout.write(`[launcher] PATH=${process.env.PATH.split(PATH_SEP)[0]}…\n`);
+process.stdout.write(`[launcher] NODE_PATH=${process.env.NODE_PATH.split(PATH_SEP).slice(0,2).join(PATH_SEP)}…\n`);
 process.stdout.write(`[launcher] PORT=${process.env.PORT} entry=${API_ENTRY}\n`);
 
 let warmupOk = false;
