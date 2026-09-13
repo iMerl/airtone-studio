@@ -467,9 +467,9 @@ img {
 /* --------------------------------------------------------------------------
    Features grid
    -------------------------------------------------------------------------- */
-.grid-4 {
+.features-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(3, 1fr);
   gap: 16px;
 }
 
@@ -838,7 +838,7 @@ img {
    Responsive
    -------------------------------------------------------------------------- */
 @media (max-width: 1024px) {
-  .grid-4 { grid-template-columns: repeat(2, 1fr); }
+  .features-grid { grid-template-columns: repeat(2, 1fr); }
   .compliance-grid { grid-template-columns: repeat(2, 1fr); }
   .hero-grid { grid-template-columns: 1fr; }
   .hero-visual { display: none; }

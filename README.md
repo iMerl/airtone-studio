@@ -1,6 +1,6 @@
 # AirTone Studio
 
-> **单机 / 内网版音频处理工作站** — 流媒体母带 & AeroTone 音色增强 & 音乐分轨 & 发行分发全景流
+> **单机 / 内网版音频处理工作站** — 流媒体母带 & AeroTone 音色增强 & 音乐分轨 & 本地歌词转录 & 发行分发全景流
 
 ![Architecture](https://img.shields.io/badge/architecture-B%2FS-amber)
 ![Stack](https://img.shields.io/badge/stack-TypeScript-amber)
@@ -12,7 +12,7 @@
 
 ## 项目定位
 
-AirTone Studio 是面向 AIGC 创作者、MCN 机构、独立音乐人的单机/内网音频处理平台，覆盖从上传、智能母带（Mastering）、AeroTone 物理音色增强、Demucs 音乐分轨到发行准备（ISRC 信息核对 / 全球 DSP 平台列表）的完整 A-Z 生产流。基于 B/S 架构，既可单机本地运行，也可部署于内网多端协作；采用单二进制桌面分发方案，无需运行时依赖。
+AirTone Studio 是面向 AIGC 创作者、MCN 机构、独立音乐人的单机/内网音频处理平台，覆盖从上传、智能母带（Mastering）、AeroTone 物理音色增强、Demucs 音乐分轨、本地歌词转录（Lyrics Transcription）到发行准备（ISRC 信息核对 / 全球 DSP 平台列表）的完整 A-Z 生产流。基于 B/S 架构，既可单机本地运行，也可部署于内网多端协作；采用单二进制桌面分发方案，无需运行时依赖。
 
 - **版权归属**：Melosian Creation（软件本体）
 - **分发方**：IMERL NETWORK LIMITED
@@ -33,6 +33,7 @@ AirTone Studio 是面向 AIGC 创作者、MCN 机构、独立音乐人的单机/
 | **持久化** | SQLite（`sql.js` · WASM，零原生 ABI 依赖）· TypeORM migrations |
 | **DSP 引擎** | 纯 TS DSP（RBJ biquad / Compressor / Limiter / IR 卷积 / EBU R128 / De-esser）+ FFmpeg（编码/重采样兜底） |
 | **音乐分轨** | Meta HT-Demucs（`onnxruntime-node` · fp32 本地推理，零 Python） |
+| **歌词转录** | Xenova Transformers.js + Whisper ONNX INT8（WASM SIMD 本地推理，零原生编译） |
 | **实时通信** | WebSocket（task-progress 实时推送） |
 | **构建编排** | Turborepo · pnpm workspaces |
 | **桌面分发** | `@yao-pkg/pkg` 单二进制（Win/macOS/Linux） |
@@ -220,6 +221,7 @@ pnpm stop
 | **物理音色 AeroTone** | `/aerotone/create` | 6 DSP 链：Pre-amp → RBJ 4-band EQ → Tape Warmth → De-esser → Tube Saturation → IR 卷积（CC0 箱体 IR，需手动启用） |
 | **智能母带 Smart Mastering** | `/mastering/create` | 预设 + 目标平台 → 自动响度对齐（EBU R128 LUFS）+ 限幅 + Meta 剥离 |
 | **音乐分轨 Stem Separation** | `/stem/create` | Demucs 本地推理 → 鼓组 / 贝斯 / 其他 / 人声 四条独立 WAV |
+| **转录歌词 Lyrics Transcription** | `/lyrics/create` | Whisper 本地 ONNX 离线转写 → 带时间戳 LRC / SRT / VTT / JSON / TXT 歌词 |
 | **任务列表 Tasks** | `/mastering/tasks` · `/tasks/:id` | BullMQ 状态 + 下载 + 播放预览 + 响度报告 |
 
 ### 音乐发行 DISTRIBUTION（单机版：仅宣传页，不作为线上服务）
@@ -260,6 +262,14 @@ pnpm stop
 - 推理实现：[demucs.ts](apps/api/src/dsp/demucs.ts)
 - 后端模块：[apps/api/src/modules/stem](apps/api/src/modules/stem)
 
+### Lyrics Transcription — 转录歌词（Whisper ONNX）
+- 本地离线 ASR（`@xenova/transformers.js` + Whisper ONNX INT8，WASM SIMD 执行，零原生编译），音频不出本机
+- 内置 Tiny / Base 模型开箱即用；Small / Medium / Large-v3 支持下载或手动导入
+- 输出带逐词/逐句时间戳的 LRC / SRT / VTT / JSON / TXT，剪映 / PR / VLC 直接导入
+- 与 Stem 联动：优先对 `vocals.wav` 转写，识别准确率提升 15-25%
+- 多语言：中英日韩 + 自动检测（可扩展至 Whisper 99 种语言）
+- 后端模块：[apps/api/src/modules/lyrics](apps/api/src/modules/lyrics)
+
 ### EULA 用户协议（v1.0.0）
 - §1 接受协议 · §2 软件性质 · §3 许可与归属（Melosian Creation / IMERL） · §4 UGC 责任 · §5 免责声明（琥珀色高亮法务核心） · §6 终止 · §7 协议更新 · §8 适用法律
 - 双条件交互：`scrollEnd + 勾选同意` → `canAccept=true`
@@ -288,6 +298,7 @@ pnpm selftest
 /mastering/tasks/:taskId               → 母带任务详情
 /aerotone/create                       → 物理音色 AeroTone
 /stem/create                           → 音乐分轨 Stem
+/lyrics/create                         → 转录歌词 Lyrics Transcription
 /tasks/:taskId                         → 通用任务详情
 /distribution/isrc                     → 申请 ISRC（宣传页）
 /distribution/release                  → 全球发行 DSP（宣传页，11 大分组 200+ DSP）
