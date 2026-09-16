@@ -25,16 +25,16 @@
     storageKey: "airtone.site.language",
     downloads: {
       win: {
-        cn: "https://pan.baidu.com/s/1UkZdwHR6VgHB5prF3wWjVg?pwd=8888",
-        intl: "https://drive.google.com/file/d/1GkcmI6ExLSoKj-g_zD0-h8BBTks34TPE/view?usp=drive_link"
+        cn: "https://pan.baidu.com/s/1i1oD3GPdT5_FcRbzw3BqOQ?pwd=8888",
+        intl: "https://drive.google.com/drive/u/0/folders/1Pf1zZVMpUzbfUGEZEVHIlBVZUg7ev3ln"
       },
       macArm: {
-        cn: "https://pan.baidu.com/s/1_O3lYHsOn77S14l4JR6TPg?pwd=8888",
-        intl: "https://drive.google.com/file/d/1i1yE5h9JyjlSK0aq770XGedr0CFeLQC7/view?usp=drive_link"
+        cn: "https://pan.baidu.com/s/1i1oD3GPdT5_FcRbzw3BqOQ?pwd=8888",
+        intl: "https://drive.google.com/drive/u/0/folders/1Pf1zZVMpUzbfUGEZEVHIlBVZUg7ev3ln"
       },
       macIntel: {
-        cn: "https://pan.baidu.com/s/1reXbFcH_FB0aGU_WprIxzw?pwd=8888",
-        intl: "https://drive.google.com/file/d/1ftSCGhNBUMRJVPiFjrOqddwAAceoF-VN/view?usp=drive_link"
+        cn: "https://pan.baidu.com/s/1i1oD3GPdT5_FcRbzw3BqOQ?pwd=8888",
+        intl: "https://drive.google.com/drive/u/0/folders/1Pf1zZVMpUzbfUGEZEVHIlBVZUg7ev3ln"
       }
     }
   };
