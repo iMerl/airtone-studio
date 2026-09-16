@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<title>AirTone Studio · 永久免费海报 (9:16)</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body { background: #26221d; }
+  body { display: flex; justify-content: center; padding: 0; }
+  .poster {
+    position: relative;
+    width: 1242px;
+    height: 2208px;
+    overflow: hidden;
+    font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    background:
+      radial-gradient(900px 600px at 85% -5%, rgba(245, 158, 11, 0.16), transparent 60%),
+      radial-gradient(700px 500px at -10% 40%, rgba(245, 158, 11, 0.07), transparent 60%),
+      radial-gradient(800px 600px at 110% 90%, rgba(245, 158, 11, 0.10), transparent 55%),
+      linear-gradient(160deg, #0b0908 0%, #121008 55%, #0b0908 100%);
+    color: #f5f0e8;
+  }
+  /* ---- decorative grid ---- */
+  .grid-bg {
+    position: absolute; inset: 0;
+    background-image:
+      linear-gradient(rgba(245,158,11,0.045) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(245,158,11,0.045) 1px, transparent 1px);
+    background-size: 62px 62px;
+    mask-image: radial-gradient(1000px 900px at 50% 30%, #000 30%, transparent 85%);
+    -webkit-mask-image: radial-gradient(1000px 900px at 50% 30%, #000 30%, transparent 85%);
+  }
+  .content { position: relative; z-index: 2; padding: 64px 84px 96px; height: 100%; display: flex; flex-direction: column; }
+  .features { margin-top: auto; }
+
+  /* ---- header ---- */
+  .header { display: flex; align-items: center; gap: 28px; }
+  .logo { width: 108px; height: 108px; border-radius: 26px; box-shadow: 0 12px 40px rgba(245,158,11,0.28); }
+  .brand-name { font-size: 46px; font-weight: 800; letter-spacing: 4px; }
+  .brand-name .amber { color: #f59e0b; }
+  .brand-sub { margin-top: 6px; font-size: 21px; letter-spacing: 7px; color: rgba(245,240,232,0.55); font-weight: 500; }
+  .badge {
+    margin-left: auto;
+    border: 2px solid rgba(245,158,11,0.85);
+    color: #f59e0b;
+    font-size: 26px; font-weight: 700; letter-spacing: 3px;
+    padding: 14px 30px; border-radius: 999px;
+    background: rgba(245,158,11,0.08);
+  }
+
+  /* ---- headline ---- */
+  .headline { margin-top: 84px; }
+  .headline .zh { font-size: 94px; font-weight: 900; line-height: 1.24; letter-spacing: 3px; }
+  .headline .amber { color: #f59e0b; }
+  .headline .en {
+    margin-top: 30px; font-size: 28px; letter-spacing: 6px;
+    color: rgba(245,240,232,0.45); font-weight: 600;
+  }
+  .tagline { margin-top: 38px; font-size: 34px; color: rgba(245,240,232,0.82); letter-spacing: 2px; line-height: 1.6; }
+
+  /* ---- waveform divider ---- */
+  .wave { margin: 46px 0 40px; display: block; }
+
+  /* ---- features ---- */
+  .features { display: grid; grid-template-columns: repeat(2, 1fr); gap: 30px; }
+  .feature {
+    display: flex; align-items: center; gap: 24px;
+    background: linear-gradient(145deg, rgba(245,158,11,0.10), rgba(255,255,255,0.03));
+    border: 1px solid rgba(245,158,11,0.28);
+    border-radius: 24px; padding: 34px 36px;
+  }
+  .feature.wide { grid-column: span 2; }
+  .f-icon {
+    flex: none; width: 86px; height: 86px; border-radius: 20px;
+    display: flex; align-items: center; justify-content: center;
+    background: rgba(245,158,11,0.14); border: 1px solid rgba(245,158,11,0.4);
+  }
+  .f-title { font-size: 36px; font-weight: 800; letter-spacing: 1px; }
+  .f-title .tag { font-size: 19px; font-weight: 600; color: rgba(245,158,11,0.9); letter-spacing: 2px; margin-left: 12px; }
+  .f-desc { margin-top: 9px; font-size: 24px; color: rgba(245,240,232,0.6); letter-spacing: 1px; }
+
+  /* ---- points ---- */
+  .points { margin-top: 48px; display: flex; gap: 30px; }
+  .point {
+    flex: 1; text-align: center;
+    border: 1px solid rgba(255,255,255,0.10); border-radius: 20px;
+    padding: 30px 10px 28px;
+    background: rgba(255,255,255,0.025);
+  }
+  .point .num { font-size: 48px; font-weight: 900; color: #f59e0b; letter-spacing: 1px; }
+  .point .lab { margin-top: 10px; font-size: 23px; color: rgba(245,240,232,0.65); letter-spacing: 2px; }
+
+  /* ---- footer / CTA ---- */
+  .footer { margin-top: auto; display: flex; align-items: center; gap: 40px; }
+  .cta-block { flex: 1; }
+  .cta-btn {
+    display: inline-flex; align-items: center; gap: 18px;
+    background: linear-gradient(135deg, #f59e0b, #d97706);
+    color: #1a1206; font-size: 33px; font-weight: 900; letter-spacing: 1px; white-space: nowrap;
+    padding: 26px 46px; border-radius: 20px;
+    box-shadow: 0 14px 44px rgba(245,158,11,0.4);
+  }
+  .cta-note { margin-top: 20px; font-size: 22px; color: rgba(245,240,232,0.55); letter-spacing: 1.5px; }
+  .qr-card {
+    flex: none; display: flex; align-items: center; gap: 24px;
+    background: rgba(255,255,255,0.05);
+    border: 1px solid rgba(245,158,11,0.3);
+    border-radius: 22px; padding: 18px 26px;
+  }
+  .qr { width: 160px; height: 160px; border-radius: 14px; background: #fff; padding: 8px; }
+  .qr-text { font-size: 24px; font-weight: 700; letter-spacing: 2px; line-height: 1.7; color: rgba(245,240,232,0.9); }
+  .qr-text .amber { color: #f59e0b; }
+  .copyright {
+    position: absolute; left: 0; right: 0; bottom: 22px;
+    text-align: center; font-size: 18px; letter-spacing: 2.5px;
+    color: rgba(245,240,232,0.32);
+  }
+</style>
+</head>
+<body>
+<div class="poster">
+  <div class="grid-bg"></div>
+  <div class="content">
+
+    <!-- header -->
+    <div class="header">
+      <img class="logo" src="/Users/jamesxia/workplace/airtone-studio/airtone.melosian.com/assets/icon-1024.png" alt="AirTone Studio" />
+      <div>
+        <div class="brand-name">AIR<span class="amber">TONE</span> STUDIO</div>
+        <div class="brand-sub">单机音频工作站</div>
+      </div>
+      <div class="badge">永久免费</div>
+    </div>
+
+    <!-- headline -->
+    <div class="headline">
+      <div class="zh">母带级音质<br/><span class="amber">不出你的电脑</span></div>
+      <div class="en">FREE · LOCAL · FOR CREATORS</div>
+      <div class="tagline">面向创作者的一站式音频工作站：母带、音色、分轨、歌词，一个工具全部搞定。</div>
+    </div>
+
+    <!-- waveform divider -->
+    <svg class="wave" width="1074" height="56" viewBox="0 0 1074 56" fill="none">
+      <g>
+        <rect x="0"   y="20" width="6" height="16" rx="3" fill="#f59e0b" opacity="0.35"/>
+        <rect x="14"  y="14" width="6" height="28" rx="3" fill="#f59e0b" opacity="0.45"/>
+        <rect x="28"  y="6"  width="6" height="44" rx="3" fill="#f59e0b" opacity="0.6"/>
+        <rect x="42"  y="0"  width="6" height="56" rx="3" fill="#f59e0b"/>
+        <rect x="56"  y="10" width="6" height="36" rx="3" fill="#f59e0b" opacity="0.7"/>
+        <rect x="70"  y="18" width="6" height="20" rx="3" fill="#f59e0b" opacity="0.5"/>
+        <rect x="84"  y="12" width="6" height="32" rx="3" fill="#f59e0b" opacity="0.65"/>
+        <rect x="98"  y="22" width="6" height="12" rx="3" fill="#f59e0b" opacity="0.4"/>
+        <rect x="112" y="8"  width="6" height="40" rx="3" fill="#f59e0b" opacity="0.55"/>
+        <rect x="126" y="16" width="6" height="24" rx="3" fill="#f59e0b" opacity="0.45"/>
+        <rect x="934" y="16" width="6" height="24" rx="3" fill="#f59e0b" opacity="0.45"/>
+        <rect x="948" y="8"  width="6" height="40" rx="3" fill="#f59e0b" opacity="0.55"/>
+        <rect x="962" y="22" width="6" height="12" rx="3" fill="#f59e0b" opacity="0.4"/>
+        <rect x="976" y="12" width="6" height="32" rx="3" fill="#f59e0b" opacity="0.65"/>
+        <rect x="990" y="18" width="6" height="20" rx="3" fill="#f59e0b" opacity="0.5"/>
+        <rect x="1004" y="10" width="6" height="36" rx="3" fill="#f59e0b" opacity="0.7"/>
+        <rect x="1018" y="0"  width="6" height="56" rx="3" fill="#f59e0b"/>
+        <rect x="1032" y="6"  width="6" height="44" rx="3" fill="#f59e0b" opacity="0.6"/>
+        <rect x="1046" y="14" width="6" height="28" rx="3" fill="#f59e0b" opacity="0.45"/>
+        <rect x="1060" y="20" width="6" height="16" rx="3" fill="#f59e0b" opacity="0.35"/>
+      </g>
+      <line x1="150" y1="28" x2="920" y2="28" stroke="rgba(245,158,11,0.25)" stroke-width="2" stroke-dasharray="2 10"/>
+    </svg>
+
+    <!-- features -->
+    <div class="features">
+      <div class="feature">
+        <div class="f-icon">
+          <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round">
+            <line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/>
+            <line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/>
+            <line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/>
+            <line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/>
+          </svg>
+        </div>
+        <div>
+          <div class="f-title">智能母带<span class="tag">MASTERING</span></div>
+          <div class="f-desc">EBU R128 响度对齐 · 限幅 · 平台预设</div>
+        </div>
+      </div>
+      <div class="feature">
+        <div class="f-icon">
+          <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M13 2 L3 14 h7 l-1 8 L19 10 h-7 z"/>
+          </svg>
+        </div>
+        <div>
+          <div class="f-title">音色增强<span class="tag">AEROTONE</span></div>
+          <div class="f-desc">6 段 DSP 链 · 磁带温暖 · 电子管饱和</div>
+        </div>
+      </div>
+      <div class="feature">
+        <div class="f-icon">
+          <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2 L2 7 l10 5 10-5 z"/><path d="M2 12 l10 5 10-5"/><path d="M2 17 l10 5 10-5"/>
+          </svg>
+        </div>
+        <div>
+          <div class="f-title">音乐分轨<span class="tag">STEM SPLIT</span></div>
+          <div class="f-desc">Demucs 本地推理 · 人声 / 鼓 / 贝斯分离</div>
+        </div>
+      </div>
+      <div class="feature">
+        <div class="f-icon">
+          <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10 a7 7 0 0 0 14 0"/><line x1="12" y1="17" x2="12" y2="22"/>
+          </svg>
+        </div>
+        <div>
+          <div class="f-title">歌词转录<span class="tag">LYRICS ASR</span></div>
+          <div class="f-desc">Whisper 离线转写 · LRC / SRT 带时间戳</div>
+        </div>
+      </div>
+      <div class="feature wide">
+        <div class="f-icon">
+          <svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 20h9"/><path d="M16.5 3.5 a2.1 2.1 0 0 1 3 3 L7 19 l-4 1 1-4 z"/>
+          </svg>
+        </div>
+        <div>
+          <div class="f-title">歌词编辑<span class="tag">LYRICS EDITOR</span></div>
+          <div class="f-desc">在线校对逐句歌词，导出剪映 / PR / VLC 直接可用</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- points -->
+    <div class="points">
+      <div class="point"><div class="num">100%</div><div class="lab">纯本地运行</div></div>
+      <div class="point"><div class="num">0 上传</div><div class="lab">音频不出本机</div></div>
+      <div class="point"><div class="num">离线</div><div class="lab">无网也能用</div></div>
+      <div class="point"><div class="num">¥0</div><div class="lab">永久免费</div></div>
+    </div>
+
+    <!-- footer / CTA -->
+    <div class="footer">
+      <div class="cta-block">
+        <div class="cta-btn">联系莹莹 · 索要下载链接和激活码</div>
+        <div class="cta-note">Windows / macOS 单机版 · 拖入音频即刻处理</div>
+      </div>
+      <div class="qr-card">
+        <img class="qr" src="/Users/jamesxia/workplace/airtone-studio/airtone.melosian.com/assets/wechat-group-qr.png" alt="微信群二维码" />
+        <div class="qr-text">扫码进群<br/><span class="amber">免费领取激活码</span><br/>与创作者交流</div>
+      </div>
+    </div>
+
+    <div class="copyright">© AIRTONE STUDIO · MELOSIAN CREATION · IMERL NETWORK LIMITED</div>
+  </div>
+</div>
+</body>
+</html>
