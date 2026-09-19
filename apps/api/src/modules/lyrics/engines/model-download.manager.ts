@@ -3,6 +3,7 @@ import * as fs from "fs/promises";
 import * as fsSync from "fs";
 import * as path from "path";
 import * as os from "os";
+import { Readable } from "node:stream";
 import {
   LYRICS_MODEL,
   LYRICS_MODEL_STATUS,
@@ -327,7 +328,7 @@ export class ModelDownloadManager implements OnModuleDestroy {
       }
       if (resp.status === 416) continue; // Already complete (Range no satisfiable)
       const contentLen = Number(resp.headers.get("Content-Length") || "0") || 0;
-      const stream = resp.body as any as NodeJS.ReadableStream;
+      const stream = Readable.fromWeb(resp.body as any) as unknown as NodeJS.ReadableStream;
       const writeStream = fsSync.createWriteStream(abs, { flags: resume ? "r+" : "w", start: resume ? existsBytes : 0 });
       try {
         await this.pipeWithProgress(stream, writeStream, model, contentLen + existsBytes, totalDownloaded + existsBytes, startedAt);
@@ -357,7 +358,11 @@ export class ModelDownloadManager implements OnModuleDestroy {
       let lastGot = 0;
       src.on("data", (chunk: Buffer) => {
         got += chunk.length;
-        dst.write(chunk);
+        const ok = dst.write(chunk);
+        if (!ok) {
+          src.pause();
+          dst.once("drain", () => src.resume());
+        }
         const now = Date.now();
         if (now - lastTick < 500) return;
         const deltaMs = now - lastTick;
@@ -371,10 +376,10 @@ export class ModelDownloadManager implements OnModuleDestroy {
       });
       src.on("end", () => {
         try { dst.end(); } catch {}
-        resolve();
       });
       src.on("error", reject);
       dst.on("error", reject);
+      dst.on("finish", resolve);
     });
   }
 
