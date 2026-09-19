@@ -32,29 +32,6 @@ interface DlProgress {
   etaSec: number;
 }
 
-const HF_REQUIRED_FILES = [
-  "config.json",
-  "tokenizer.json",
-  "preprocessor_config.json",
-  "generation_config.json",
-  "tokenizer_config.json",
-  "special_tokens_map.json",
-  "vocab.json",
-  "merges.txt",
-  "added_tokens.json",
-  "normalizer.json",
-  "onnx/encoder_model.onnx",
-  "onnx/encoder_model_quantized.onnx",
-  "onnx/encoder_model_int8.onnx",
-  "onnx/encoder_model_fp16.onnx",
-  "onnx/decoder_model.onnx",
-  "onnx/decoder_model_merged.onnx",
-  "onnx/decoder_model_merged_quantized.onnx",
-  "onnx/decoder_model_merged_int8.onnx",
-  "onnx/decoder_model_merged_fp16.onnx",
-  "onnx/decoder_with_past_model.onnx",
-  "onnx/decoder_with_past_model_quantized.onnx",
-];
 const HF_REQUIRED_MIN = [
   "config.json",
   "tokenizer.json",
@@ -278,28 +255,9 @@ export class ModelDownloadManager implements OnModuleDestroy {
     const targetDir = path.join(this.downloadedDir, repoDir(repo));
     await fs.mkdir(targetDir, { recursive: true });
 
-    // 1. 拉文件清单（/api/models/<repo>/tree/main?recursive=true）
-    const treeUrl = `${apiBase}/api/models/${repo}/tree/main?recursive=true`;
-    let files: string[] = HF_REQUIRED_FILES.slice();
-    try {
-      const r = await fetchWithTimeout(treeUrl, { signal, timeoutMs: 15_000 });
-      if (r.ok) {
-        const json: any = await r.json();
-        const list = Array.isArray(json) ? json : (json as any)?.files || [];
-        files = list.filter((f: any) => f?.type === "file" && typeof f.path === "string").map((f: any) => f.path);
-        if (!files.length) files = HF_REQUIRED_FILES.slice();
-      }
-    } catch (e: any) {
-      if (!mirror) {
-        this.logger.log(`[${model}] 官方源拉清单失败，自动切镜像：${e?.message ?? e}`);
-        return this.runDownload(model, MODEL_MIRROR_REPO_PREFIX, true, signal);
-      }
-      throw e;
-    }
-
-    // 2. 按文件顺序下载，支持断点续传（仅已存在的同名且大小<远端 Content-Length）
+    // 只下载推理必需的最小文件集，避免拉取 repo 内所有 onnx 量化变体（fp16/int8/q4/bnb4/uint8 等，总量可达 7GB）
     let totalDownloaded = 0;
-    const filesToFetch = files.filter(p => !p.endsWith(".gitattributes") && !p.endsWith(".gitkeep"));
+    const filesToFetch = HF_REQUIRED_MIN.filter(p => !p.endsWith(".gitattributes") && !p.endsWith(".gitkeep"));
     const startedAt = Date.now();
     for (let i = 0; i < filesToFetch.length; i++) {
       const file = filesToFetch[i]!;
@@ -356,6 +314,7 @@ export class ModelDownloadManager implements OnModuleDestroy {
       let got = 0;
       let lastTick = Date.now();
       let lastGot = 0;
+      let emaSpeedBps = 0;
       src.on("data", (chunk: Buffer) => {
         got += chunk.length;
         const ok = dst.write(chunk);
@@ -368,9 +327,12 @@ export class ModelDownloadManager implements OnModuleDestroy {
         const deltaMs = now - lastTick;
         const deltaB = got - lastGot;
         lastTick = now; lastGot = got;
-        const speedKbps = deltaMs > 0 ? Math.round((deltaB / 1.024) / (deltaMs / 1000)) : 0;
+        const instBps = deltaMs > 0 ? (deltaB * 1000) / deltaMs : 0;
+        emaSpeedBps = emaSpeedBps === 0 ? instBps : emaSpeedBps * 0.7 + instBps * 0.3;
         const totalGot = startedAtBytes + got;
-        const etaSec = speedKbps > 0 ? Math.max(0, Math.round((Math.max(0, expectedTotalBytes - totalGot) / 1.024) / speedKbps)) : 0;
+        const remaining = Math.max(0, expectedTotalBytes - totalGot);
+        const etaSec = emaSpeedBps > 0 ? Math.round(remaining / emaSpeedBps) : 0;
+        const speedKbps = Math.round(emaSpeedBps / 1024);
         const prog: DlProgress = { downloadedBytes: totalGot, speedKbps, etaSec };
         this.downloadProgress.set(model, prog);
       });

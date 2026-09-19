@@ -13,7 +13,7 @@ import { useNavigate } from "react-router-dom";
 import { ACTIVATION_ROUTE, WEB_LICENSE_TRIAL_DAYS, LICENSE_STATUS_LABEL_EN, LICENSE_STATUS_LABEL_ZH } from "@/constants/license";
 import { Copy, KeyRound, RefreshCw, Clock, Gauge, Mic2, Sparkles, FileText, CheckCircle2, Download, XCircle, Trash2 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, fmtBytes, fmtSpeed, fmtDuration } from "@/lib/utils";
 
 type TabKey = "dirs" | "engine" | "models" | "ui" | "notify" | "data" | "about";
 
@@ -239,17 +239,21 @@ export function SettingsPage(): React.ReactElement {
                       <div className="flex flex-wrap items-center gap-1">
                         {builtin ? <span className="chip" style={{ borderColor: "rgba(34,197,94,0.5)", color: "#16a34a" }}>{t("lyrics:section.model.built_in")}</span> : null}
                         {status === "downloaded" ? <span className="chip" style={{ borderColor: "var(--accent)", color: "var(--accent)" }}>{t("lyrics:section.model.downloaded")}</span> : null}
-                        {isDownloading ? <span className="chip chip-accent">{t("lyrics:section.model.downloading")} {st?.progress ?? 0}%</span> : null}
+                        {isDownloading ? <span className="chip chip-accent">{t("lyrics:section.model.downloading")} {(st?.progress ?? 0).toFixed(2)}%</span> : null}
                         {!ready && !isDownloading ? <span className="chip" style={{ borderColor: "rgba(239,68,68,0.5)", color: "#ef4444" }}>{t("lyrics:section.model.not_ready")}</span> : null}
-                        <span className="chip" style={{ color: "var(--fg-muted)" }}>{st?.size_bytes ? `${(st.size_bytes / 1024 / 1024).toFixed(0)} MB` : "-"}</span>
+                        <span className="chip" style={{ color: "var(--fg-muted)" }}>
+                          {isDownloading && st?.downloaded_bytes != null
+                            ? `${fmtBytes(st.downloaded_bytes)} / ${fmtBytes(st.size_bytes)}`
+                            : st?.size_bytes ? fmtBytes(st.size_bytes) : "-"}
+                        </span>
                       </div>
                       {isDownloading ? (
                         <div className="space-y-1">
                           <div className="flex items-center justify-between text-[10px] font-mono" style={{ color: "var(--fg-muted)" }}>
-                            <span>{t("lyrics:section.model.progress")} · {st?.progress ?? 0}%</span>
+                            <span>{t("lyrics:section.model.progress")} · {(st?.progress ?? 0).toFixed(2)}%</span>
                             <span>
-                              {st?.speed_kbps ? t("lyrics:section.model.speed_kbps", { kbps: Math.round(st.speed_kbps) }) : "—"}
-                              {st?.eta_sec ? ` · ${t("lyrics:section.model.eta_sec", { sec: Math.round(st.eta_sec) })}` : ""}
+                              {st?.speed_kbps ? fmtSpeed(st.speed_kbps) : "—"}
+                              {st?.eta_sec ? ` · ${t("lyrics:section.model.eta", { duration: fmtDuration(st.eta_sec) })}` : ""}
                             </span>
                           </div>
                           <div className="relative h-1.5 w-full rounded-full overflow-hidden" style={{ backgroundColor: "var(--bg-tertiary)" }}>
