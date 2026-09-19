@@ -4,6 +4,10 @@
     "zh": "Lyrics Transcription · CREATE"
   },
   "subtitle": "Upload a track or pick a recent stem vocal → Local ONNX Whisper runs fully offline, exports LRC / SRT / VTT / JSON lyrics.",
+  "confirm_title": "Confirm transcription language",
+  "confirm_language_desc": "Will transcribe using:",
+  "confirm_cancel": "Cancel",
+  "confirm_ok": "Confirm",
   "tab": {
     "upload": { "en": "UPLOAD AUDIO", "zh": "Upload" },
     "recent": { "en": "RECENT STEM OUTPUTS", "zh": "Recent Stems" }
@@ -81,16 +85,15 @@
         "word": { "en": "WORD", "zh": "Word" }
       },
       "language": {
-        "en": "LANGUAGE",
-        "zh": "Language",
-        "auto": "Auto-detect",
-        "zh": "Chinese (zh)",
-        "en": "English (en)",
-        "ja": "Japanese (ja)",
-        "ko": "Korean (ko)",
-        "es": "Spanish (es)",
-        "fr": "French (fr)",
-        "de": "German (de)"
+        "title_en": "LANGUAGE",
+        "title_zh": "Language",
+        "placeholder": "Select language",
+        "options": {
+          "zh": "Chinese (zh)",
+          "en": "English (en)",
+          "ja": "Japanese (ja)",
+          "ko": "Korean (ko)"
+        }
       },
       "punctuation": {
         "en": "PUNCTUATION",

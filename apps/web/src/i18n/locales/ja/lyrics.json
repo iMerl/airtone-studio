@@ -4,6 +4,10 @@
     "zh": "歌詞転写 · CREATE"
   },
   "subtitle": "楽曲をアップロード、または最近の STEM 出力を選択 → ローカル ONNX Whisper エンジンで完全オフライン高精度 LRC / SRT / VTT / JSON を出力します。",
+  "confirm_title": "転写言語を確認",
+  "confirm_language_desc": "以下の言語で文字起こしを行います：",
+  "confirm_cancel": "キャンセル",
+  "confirm_ok": "確認",
   "tab": {
     "upload": { "en": "UPLOAD AUDIO", "zh": "オーディオをアップロード" },
     "recent": { "en": "RECENT STEM OUTPUTS", "zh": "最近の STEM 出力" }
@@ -81,16 +85,15 @@
         "word": { "en": "WORD · 単語単位", "zh": "単語単位 (Word)" }
       },
       "language": {
-        "en": "LANGUAGE",
-        "zh": "転写言語",
-        "auto": "自動検出",
-        "zh": "中国語 (zh)",
-        "en": "English (en)",
-        "ja": "日本語 (ja)",
-        "ko": "한국어 (ko)",
-        "es": "Español (es)",
-        "fr": "Français (fr)",
-        "de": "Deutsch (de)"
+        "title_en": "LANGUAGE",
+        "title_zh": "転写言語",
+        "placeholder": "言語を選択",
+        "options": {
+          "zh": "中国語 (zh)",
+          "en": "English (en)",
+          "ja": "日本語 (ja)",
+          "ko": "한국어 (ko)"
+        }
       },
       "punctuation": {
         "en": "PUNCTUATION",

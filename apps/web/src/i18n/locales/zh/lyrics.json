@@ -4,6 +4,10 @@
     "zh": "转录歌词 · CREATE"
   },
   "subtitle": "上传歌曲或直接选择最近的分轨结果 → Whisper 本地 ONNX 引擎离线生成高精度 LRC / SRT / VTT / JSON 歌词。",
+  "confirm_title": "确认转录语言",
+  "confirm_language_desc": "即将使用以下语言进行转录：",
+  "confirm_cancel": "取消",
+  "confirm_ok": "确认开始",
   "tab": {
     "upload": { "en": "UPLOAD AUDIO", "zh": "上传音频" },
     "recent": { "en": "RECENT STEM OUTPUTS", "zh": "最近分轨人声" }
@@ -81,16 +85,15 @@
         "word": { "en": "WORD · 词级", "zh": "词级 (Word)" }
       },
       "language": {
-        "en": "LANGUAGE",
-        "zh": "转录语言",
-        "auto": "自动识别",
-        "zh": "中文 (zh)",
-        "en": "English (en)",
-        "ja": "日本語 (ja)",
-        "ko": "한국어 (ko)",
-        "es": "Español (es)",
-        "fr": "Français (fr)",
-        "de": "Deutsch (de)"
+        "title_en": "LANGUAGE",
+        "title_zh": "转录语言",
+        "placeholder": "请选择语言",
+        "options": {
+          "zh": "中文 (zh)",
+          "en": "English (en)",
+          "ja": "日本語 (ja)",
+          "ko": "한국어 (ko)"
+        }
       },
       "punctuation": {
         "en": "PUNCTUATION",

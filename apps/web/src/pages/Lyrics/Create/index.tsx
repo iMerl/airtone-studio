@@ -48,13 +48,11 @@ const MODEL_META: Record<LyricsModel, { speedStars: 1 | 2 | 3 | 4 | 5; qualitySt
   "large-v3": { speedStars: 1, qualityStars: 5, icon: Sparkles },
 };
 
-const LANG_OPTIONS: readonly { key: LyricsPayload["language"] | "auto"; label_i18n_key: string }[] = [
-  { key: "auto", label_i18n_key: "auto" },
-  { key: "zh",   label_i18n_key: "zh" },
-  { key: "en",   label_i18n_key: "en" },
-  { key: "ja",   label_i18n_key: "ja" },
-  { key: "ko",   label_i18n_key: "ko" },
-  { key: null,   label_i18n_key: "auto" },
+const LANG_OPTIONS: readonly { key: "zh" | "en" | "ja" | "ko"; label_i18n_key: string }[] = [
+  { key: "zh", label_i18n_key: "zh" },
+  { key: "en", label_i18n_key: "en" },
+  { key: "ja", label_i18n_key: "ja" },
+  { key: "ko", label_i18n_key: "ko" },
 ];
 
 export function LyricsCreatePage(): React.ReactElement {
@@ -73,7 +71,8 @@ export function LyricsCreatePage(): React.ReactElement {
   const [selectedRecentTitle, setSelectedRecentTitle] = useState<string | null>(null);
 
   const [granularity, setGranularity] = useState<LyricsGranularity>("word");
-  const [language, setLanguage] = useState<LyricsPayload["language"] | "auto">("auto");
+  const [language, setLanguage] = useState<LyricsPayload["language"]>(null);
+  const [confirmOpen, setConfirmOpen] = useState(false);
   const [punctuation, setPunctuation] = useState(true);
   const [vadMode, setVadMode] = useState<LyricsVadMode>("energy");
   const [vadThreshold, setVadThreshold] = useState(-35);
@@ -95,7 +94,7 @@ export function LyricsCreatePage(): React.ReactElement {
   const inputOk = !!uploadKey || !!selectedRecentKey;
   const selectedStatus = models.find(m => m.model === selectedModel) ?? null;
   const modelReady = selectedStatus?.status === "builtin" || selectedStatus?.status === "downloaded";
-  const canSubmit = inputOk && modelReady && licenseActive;
+  const canSubmit = inputOk && modelReady && licenseActive && !!language;
 
   const refreshModels = useCallback(async () => {
     try {
@@ -145,13 +144,14 @@ export function LyricsCreatePage(): React.ReactElement {
   };
 
   const submit = async () => {
+    setConfirmOpen(false);
     try {
       const input_object_key = uploadKey ?? selectedRecentKey ?? undefined;
       const title = file?.name?.replace(/\.[^.]+$/, "") || selectedRecentTitle || "lyrics-task";
       if (!input_object_key) return;
       const payload: LyricsPayload = {
         model: selectedModel,
-        language: language === "auto" ? null : language,
+        language: language ?? null,
         timestamp_granularity: granularity,
         punctuation,
         vad_mode: vadMode,
@@ -176,6 +176,11 @@ export function LyricsCreatePage(): React.ReactElement {
       toast.error({ title: t("common:toast.error.create_failed"), description: e?.message ?? String(e) });
     }
   };
+
+  const selectedLanguageLabel = (() => {
+    const m = LANG_OPTIONS.find(o => o.key === language);
+    return m ? (t((`lyrics:section.params.language.options.${m.label_i18n_key}`) as any) as string) : "";
+  })();
 
   const triggerDownload = async (model: LyricsModel) => {
     try {
@@ -495,14 +500,15 @@ export function LyricsCreatePage(): React.ReactElement {
             </div>
           </div>
           <div>
-            <div className="label-mono mb-2">{t("lyrics:section.params.language.en")}</div>
-            <div className="mb-1 text-sm" style={{ color: "var(--fg-secondary)" }}>{t("lyrics:section.params.language.zh")}</div>
-            <select value={language ?? "auto"} onChange={e => setLanguage(e.target.value === "auto" ? "auto" : (e.target.value === "null" ? null : (e.target.value as LyricsPayload["language"])))}
+            <div className="label-mono mb-2">{t("lyrics:section.params.language.title_en")}</div>
+            <div className="mb-1 text-sm" style={{ color: "var(--fg-secondary)" }}>{t("lyrics:section.params.language.title_zh")}</div>
+            <select value={language ?? ""} onChange={e => setLanguage((e.target.value || null) as LyricsPayload["language"])}
               className="w-full rounded-md border px-3 py-2 outline-none"
               style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-secondary)", color: "var(--fg-primary)" }}
             >
-              {LANG_OPTIONS.filter((o, i, arr) => arr.findIndex(x => x.key === o.key) === i).map(o => (
-                <option key={String(o.key)} value={o.key === null ? "null" : String(o.key)}>{t((`lyrics:section.params.language.${o.label_i18n_key}`) as any, o.label_i18n_key.toUpperCase())}</option>
+              <option value="" disabled>{t("lyrics:section.params.language.placeholder")}</option>
+              {LANG_OPTIONS.map(o => (
+                <option key={o.key} value={o.key}>{t((`lyrics:section.params.language.options.${o.label_i18n_key}`) as any)}</option>
               ))}
             </select>
           </div>
@@ -569,7 +575,7 @@ export function LyricsCreatePage(): React.ReactElement {
       </CollapsibleSection>
 
       <CtaBar
-        primary={{ label_en: t("lyrics:btn.start", { lng: "en" }), label_zh: t("lyrics:btn.start", { lng: "zh" }), disabled: !canSubmit, onClick: submit, icon: Sparkles }}
+        primary={{ label_en: t("lyrics:btn.start", { lng: "en" }), label_zh: t("lyrics:btn.start", { lng: "zh" }), disabled: !canSubmit, onClick: () => setConfirmOpen(true), icon: Sparkles }}
       />
       {licenseHintText ? (
         <div className="flex items-start gap-2 rounded-md border px-4 py-3 -mt-2" style={{ borderColor: "rgba(239,68,68,0.35)", backgroundColor: "rgba(239,68,68,0.06)" }}>
@@ -582,6 +588,36 @@ export function LyricsCreatePage(): React.ReactElement {
           </div>
         </div>
       ) : null}
+
+      {confirmOpen && (
+        <div
+          className="fixed inset-0 z-[100] flex items-center justify-center p-4"
+          style={{ backgroundColor: "rgba(0,0,0,0.6)", backdropFilter: "blur(4px)" }}
+          onMouseDown={(e) => e.stopPropagation()}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            className="w-full max-w-md rounded-lg border shadow-2xl"
+            style={{ borderColor: "var(--border-accent)", backgroundColor: "var(--bg-primary)" }}
+          >
+            <div className="border-b px-6 py-4" style={{ borderColor: "var(--border-primary)" }}>
+              <div className="label-mono" style={{ color: "var(--fg-muted)" }}>CONFIRM LANGUAGE</div>
+              <h3 className="mt-1 text-lg font-medium" style={{ color: "var(--fg-primary)" }}>{t("lyrics:confirm_title")}</h3>
+            </div>
+            <div className="px-6 py-5">
+              <p className="text-sm leading-relaxed" style={{ color: "var(--fg-secondary)" }}>
+                {t("lyrics:confirm_language_desc")}
+                <span className="ml-1 font-medium" style={{ color: "var(--accent)" }}>{selectedLanguageLabel}</span>
+              </p>
+            </div>
+            <div className="flex justify-end gap-3 border-t px-6 py-4" style={{ borderColor: "var(--border-primary)" }}>
+              <button type="button" className="btn-ghost" onClick={() => setConfirmOpen(false)}>{t("lyrics:confirm_cancel")}</button>
+              <button type="button" className="btn-primary" onClick={submit}>{t("lyrics:confirm_ok")}</button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
