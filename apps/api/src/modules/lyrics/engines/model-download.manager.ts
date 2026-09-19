@@ -15,7 +15,6 @@ import {
   type LyricsModelStatus,
   type LyricsModelStatusRO,
 } from "@airtone/shared";
-import { TaskProgressGateway } from "../../realtime/task-progress.gateway";
 
 const LOCAL_MODEL_REPO_ID: Record<LyricsModel, string> = {
   "tiny":     "Xenova/whisper-tiny",
@@ -71,7 +70,6 @@ export class ModelDownloadManager implements OnModuleDestroy {
   private readonly logger = new Logger(ModelDownloadManager.name);
   private readonly abortCtrls = new Map<LyricsModel, AbortController>();
   private readonly downloadProgress = new Map<LyricsModel, DlProgress>();
-  private readonly wsRoomPrefix = "lyrics-model:";
 
   private wsRoot: string;
   private builtinDir: string;
@@ -80,9 +78,7 @@ export class ModelDownloadManager implements OnModuleDestroy {
   private transformersCacheDir: string;
   private bundleBuiltinDir: string | null;
 
-  constructor(
-    private readonly gateway: TaskProgressGateway,
-  ) {
+  constructor() {
     const ws = process.env.AIRTONE_WORKSPACE_ROOT?.trim() ? path.resolve(process.env.AIRTONE_WORKSPACE_ROOT.trim()) : process.cwd();
     this.wsRoot = ws;
     const modelsRoot = path.join(ws, "data", "models");
@@ -137,9 +133,8 @@ export class ModelDownloadManager implements OnModuleDestroy {
     const ctrl = new AbortController();
     this.abortCtrls.set(model, ctrl);
     const prefix = mirror ? MODEL_MIRROR_REPO_PREFIX : MODEL_OFFICIAL_REPO_PREFIX;
-    // 先切换状态到 downloading，广播一次
+    // 先切换状态到 downloading
     this.downloadProgress.set(model, { downloadedBytes: 0, speedKbps: 0, etaSec: 0 });
-    this.broadcast(model, this.computeSingle(model, 0));
     void this.runDownload(model, prefix, mirror, ctrl.signal).catch(err => {
       this.logger.error(`[${model}] 下载失败：${err?.message ?? String(err)}`);
       this.setError(model, err?.message ?? String(err));
@@ -160,8 +155,6 @@ export class ModelDownloadManager implements OnModuleDestroy {
     if (!fsSync.existsSync(dir)) return 0;
     const size = await this.dirSize(dir);
     await fs.rm(dir, { recursive: true, force: true });
-    // 同步刷新状态
-    this.broadcastAllSoon();
     return size;
   }
 
@@ -193,7 +186,6 @@ export class ModelDownloadManager implements OnModuleDestroy {
       }
       imported++;
     }
-    this.broadcastAllSoon();
     return { scanned, imported, skipped };
   }
 
@@ -276,7 +268,6 @@ export class ModelDownloadManager implements OnModuleDestroy {
     this.errorMessages.set(model, msg);
     this.downloadProgress.delete(model);
     this.abortCtrls.delete(model);
-    this.broadcast(model, this.computeSingle(model, 0));
   }
 
   private async runDownload(model: LyricsModel, prefix: string, mirror: boolean, signal: AbortSignal): Promise<void> {
@@ -353,7 +344,6 @@ export class ModelDownloadManager implements OnModuleDestroy {
     this.downloadProgress.delete(model);
     this.abortCtrls.delete(model);
     this.errorMessages.delete(model);
-    this.broadcast(model, this.computeSingle(model, 0));
     this.logger.log(`[${model}] 下载完成`);
   }
 
@@ -378,8 +368,6 @@ export class ModelDownloadManager implements OnModuleDestroy {
         const etaSec = speedKbps > 0 ? Math.max(0, Math.round((Math.max(0, expectedTotalBytes - totalGot) / 1.024) / speedKbps)) : 0;
         const prog: DlProgress = { downloadedBytes: totalGot, speedKbps, etaSec };
         this.downloadProgress.set(model, prog);
-        // 广播状态
-        this.broadcast(model, this.computeSingle(model, 0));
       });
       src.on("end", () => {
         try { dst.end(); } catch {}
@@ -388,17 +376,6 @@ export class ModelDownloadManager implements OnModuleDestroy {
       src.on("error", reject);
       dst.on("error", reject);
     });
-  }
-
-  private broadcast(model: LyricsModel, status: LyricsModelStatusRO) {
-    try { (this.gateway as any).wss?.server?.to(`${this.wsRoomPrefix}${model}`)?.emit?.("status", status); } catch {}
-    try { (this.gateway as any).server?.to(`${this.wsRoomPrefix}${model}`)?.emit?.("status", status); } catch {}
-  }
-
-  private broadcastAllSoon() {
-    void this.listStatus().then(list => {
-      for (const s of list) this.broadcast(s.model, s);
-    }).catch(() => {});
   }
 
   private async getDiskFreeBytes(p: string): Promise<number> {

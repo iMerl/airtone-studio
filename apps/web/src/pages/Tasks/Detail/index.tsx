@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useParams, Link } from "react-router-dom";
+import { useParams, useLocation, Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { AudioLines, Download, AlertTriangle, CheckCircle2, XCircle, Clock3, ArrowLeft, FolderOpen, FileText, Play, WifiOff } from "lucide-react";
 import { useApiKey } from "@/contexts/ApiKeyContext";
@@ -45,6 +45,8 @@ function fmtDb(v: unknown, digits = 1): string {
 export function TaskDetailPage({ module: _module }: { module: string | null }): React.ReactElement {
   const { t } = useTranslation(["tasks", "common", "lyrics"]);
   const { taskId } = useParams<{ taskId: string }>();
+  const location = useLocation();
+  const routeTitle = (location.state as { title?: string } | null)?.title;
   const { fetchWithAuth } = useApiKey();
   const { lastProgress, status: wsStatus, reconnect } = useTaskRealtime(taskId);
   const [task, setTask] = useState<TaskRO | null>(null);
@@ -54,14 +56,17 @@ export function TaskDetailPage({ module: _module }: { module: string | null }): 
     if (!taskId) return;
     fetchWithAuth(`/api/tasks/${taskId}`)
       .then(r => r.ok ? r.json() : null)
-      .then(t => setTask(t));
+      .then(t => { if (t) setTask(t); })
+      .catch(() => {});
   }, [taskId, fetchWithAuth, poll]);
 
   useEffect(() => {
-    if (!task || task.status === "completed" || task.status === "failed" || task.status === "cancelled") return;
+    if (!taskId) return;
+    // 任务未到终态时持续轮询；task 为空（首次加载失败）也继续，避免 WS 断开/首次请求失败导致永久假死
+    if (task && (task.status === "completed" || task.status === "failed" || task.status === "cancelled")) return;
     const t = setInterval(() => setPoll(p => p + 1), 2500);
     return () => clearInterval(t);
-  }, [task]);
+  }, [taskId, task?.status]);
 
   const moduleName = task?.module ?? "generic";
   const isLyrics = moduleName === "lyrics";
@@ -218,7 +223,7 @@ export function TaskDetailPage({ module: _module }: { module: string | null }): 
                 WS {wsStatus.toUpperCase()}
               </span>
             </div>
-            <h1 className="text-3xl font-light tracking-tight" style={{ color: "var(--fg-primary)" }}>{task?.title ?? t("common:status.loading")}</h1>
+            <h1 className="text-3xl font-light tracking-tight" style={{ color: "var(--fg-primary)" }}>{task?.title ?? routeTitle ?? t("common:status.loading")}</h1>
             <div className="mt-2 flex flex-wrap items-center gap-x-6 gap-y-1 text-sm" style={{ color: "var(--fg-secondary)" }}>
               <span>{t("tasks:detail.info_created")} {fmtDate(task?.created_at)}</span>
               {task?.started_at && <span>开始于 {fmtDate(task.started_at)}</span>}

@@ -28,6 +28,12 @@ export function useTaskRealtime(taskId: string | null | undefined): {
     });
     sockRef.current = socket;
 
+    // 页面卸载/刷新时主动断开，避免后端此时仍在 push 触发 Vite 代理的 EPIPE
+    const handleBeforeUnload = () => {
+      try { socket.disconnect(); } catch {}
+    };
+    window.addEventListener("beforeunload", handleBeforeUnload);
+
     socket.on("connect", () => {
       setStatus("open");
       socket.emit("subscribe", { taskId });
@@ -43,6 +49,7 @@ export function useTaskRealtime(taskId: string | null | undefined): {
     socket.on("connect_error", () => setStatus("error"));
 
     return () => {
+      window.removeEventListener("beforeunload", handleBeforeUnload);
       socket.removeAllListeners();
       socket.disconnect();
       sockRef.current = null;

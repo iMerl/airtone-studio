@@ -78,7 +78,7 @@ export function StemCreatePage(): React.ReactElement {
       if (!r.ok) throw new Error(r.statusText);
       const { taskId } = await r.json();
       toast.success({ title: t("common:toast.success.enqueued") });
-      setTimeout(() => nav(`/tasks/${taskId}`), 500);
+      setTimeout(() => nav(`/tasks/${taskId}`, { state: { title: b.title } }), 500);
     } catch (e: any) {
       toast.error({ title: t("common:toast.error.create_failed"), description: e?.message ?? String(e) });
     }

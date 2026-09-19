@@ -137,7 +137,7 @@ export function MasteringCreatePage({ aerotone = false }: { aerotone?: boolean }
         if (!r.ok) throw new Error(r.statusText);
         const { taskId } = await r.json();
         toast.success({ title: t("common:toast.success.enqueued") });
-        setTimeout(() => nav(`/tasks/${taskId}`), 500);
+        setTimeout(() => nav(`/tasks/${taskId}`, { state: { title: b.data.title } }), 500);
       } else {
         const b = CREATE_MASTERING_BODY_SCHEMA.safeParse({
           title: file.name.replace(/\.[^.]+$/, ""), input_object_key: uploadKey,
@@ -148,7 +148,7 @@ export function MasteringCreatePage({ aerotone = false }: { aerotone?: boolean }
         if (!r.ok) throw new Error(r.statusText);
         const { taskId } = await r.json();
         toast.success({ title: t("common:toast.success.enqueued") });
-        setTimeout(() => nav(`/mastering/tasks/${taskId}`), 500);
+        setTimeout(() => nav(`/mastering/tasks/${taskId}`, { state: { title: b.data.title } }), 500);
       }
     } catch (e: any) {
       toast.error({ title: t("common:toast.error.create_failed"), description: e?.message ?? String(e) });

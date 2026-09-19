@@ -6,7 +6,6 @@ import { SettingsService } from "../settings/settings.service";
 
 interface GatewaySocketData {
   taskId: string | null;
-  authenticated: boolean;
 }
 
 @WebSocketGateway({
@@ -18,6 +17,9 @@ interface GatewaySocketData {
 export class TaskProgressGateway implements OnModuleInit, OnModuleDestroy, OnGatewayConnection, OnGatewayDisconnect {
   @WebSocketServer() server!: Server;
   private readonly logger = new Logger(TaskProgressGateway.name);
+  private cachedKey = "";
+  private cachedKeyAt = 0;
+  private readonly CACHE_MS = 10_000;
 
   constructor(private readonly settings: SettingsService) {}
 
@@ -33,8 +35,7 @@ export class TaskProgressGateway implements OnModuleInit, OnModuleDestroy, OnGat
     const clientKey = (client.handshake.query?.api_key as string)?.trim() ?? "";
     const headerKey = (client.handshake.headers?.authorization as string | undefined)?.trim() ?? "";
     const given = clientKey || headerKey;
-    const expected = (process.env.AIRTONE_API_KEY?.trim() ?? "") ||
-      (((await this.settings.getEffective()) as any).api_key_protect ?? "").trim();
+    const expected = await this.getExpectedKey();
 
     if (expected && expected !== given) {
       this.logger.warn(`[WS 拒绝] 连接未提供正确 api_key`);
@@ -42,8 +43,17 @@ export class TaskProgressGateway implements OnModuleInit, OnModuleDestroy, OnGat
       client.disconnect(true);
       return;
     }
-    (client.data as GatewaySocketData).authenticated = true;
     this.logger.debug(`[WS 接入] socketId=${client.id}`);
+  }
+
+  private async getExpectedKey(): Promise<string> {
+    const env = (process.env.AIRTONE_API_KEY ?? "").trim();
+    if (env) return env;
+    if (this.cachedKeyAt && Date.now() - this.cachedKeyAt < this.CACHE_MS) return this.cachedKey;
+    const eff = await this.settings.getEffective();
+    this.cachedKey = (eff.api_key_protect ?? "").trim();
+    this.cachedKeyAt = Date.now();
+    return this.cachedKey;
   }
 
   handleDisconnect(client: Socket): void {
@@ -54,7 +64,6 @@ export class TaskProgressGateway implements OnModuleInit, OnModuleDestroy, OnGat
 
   @SubscribeMessage("subscribe")
   async onSubscribe(client: Socket, data: { taskId: string }) {
-    if (!(client.data as GatewaySocketData).authenticated) return;
     const { taskId } = data ?? {};
     if (!taskId) return;
     const prev = (client.data as GatewaySocketData).taskId;
