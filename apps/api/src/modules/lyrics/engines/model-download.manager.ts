@@ -39,6 +39,7 @@ const HF_REQUIRED_MIN = [
   "special_tokens_map.json",
   "preprocessor_config.json",
   "generation_config.json",
+  "vocab.json",
   "onnx/encoder_model_quantized.onnx",
   "onnx/decoder_model_merged_quantized.onnx",
 ];

@@ -23,11 +23,11 @@ const path = require("path");
 const LYRICS_MODELS = ["tiny", "base", "small", "medium", "large-v3"];
 const MODEL_BUILTIN_MASK = { tiny: true, base: true, small: false, medium: false, "large-v3": false };
 const MODEL_SIZE_BYTES = {
-  tiny: 60 * 1024 * 1024,
-  base: 110 * 1024 * 1024,
-  small: 300 * 1024 * 1024,
-  medium: 900 * 1024 * 1024,
-  "large-v3": 1600 * 1024 * 1024,
+  tiny: 43_624_321,
+  base: 79_680_095,
+  small: 251_877_510,
+  medium: 778_901_266,
+  "large-v3": 1_563_091_551,
 };
 const HF_REQUIRED_MIN = [
   "config.json",
@@ -36,6 +36,7 @@ const HF_REQUIRED_MIN = [
   "special_tokens_map.json",
   "preprocessor_config.json",
   "generation_config.json",
+  "vocab.json",
   "onnx/encoder_model_quantized.onnx",
   "onnx/decoder_model_merged_quantized.onnx",
 ];

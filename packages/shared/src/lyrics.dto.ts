@@ -43,12 +43,13 @@ export const MODEL_BUILTIN_MASK: Record<LyricsModel, boolean> = {
   "large-v3": false,
 };
 
+// 量化版核心文件（HF_REQUIRED_MIN：encoder_model_quantized + decoder_model_merged_quantized + 配置/分词器）实际总字节数
 export const MODEL_SIZE_BYTES: Record<LyricsModel, number> = {
-  "tiny":       60 * 1024 * 1024,
-  "base":      110 * 1024 * 1024,
-  "small":     300 * 1024 * 1024,
-  "medium":    900 * 1024 * 1024,
-  "large-v3": 1600 * 1024 * 1024,
+  "tiny":       43_624_321,
+  "base":       79_680_095,
+  "small":     251_877_510,
+  "medium":    778_901_266,
+  "large-v3": 1_563_091_551,
 };
 
 export const MODEL_REPO_ID: Record<LyricsModel, string> = {
