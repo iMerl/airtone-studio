@@ -58,6 +58,7 @@ export abstract class BaseDspProcessor<TPayload extends object> extends WorkerHo
     };
     const task = await this.tasksRepo.findOne({ where: { id: ctx.taskId } });
     if (!task) throw new Error(`task ${ctx.taskId} not found`);
+    ctx.title = task.title;
 
     task.status = "processing";
     task.started_at = new Date();
@@ -116,9 +117,14 @@ export interface ProcessingContext<TPayload extends object = any> {
   outputDir?: string;
   payload: TPayload;
   outputFormats: string[];
+  title?: string;
 }
 
 function fmtDur(s: number): string {
   const m = Math.floor(s / 60); const r = Math.floor(s % 60);
   return `${m}:${String(r).padStart(2, "0")}`;
+}
+
+export function sanitizeFilename(name: string): string {
+  return String(name || "").replace(/[<>:"/\\|?*\u0000-\u001f]/g, "_").slice(0, 120) || "audio";
 }

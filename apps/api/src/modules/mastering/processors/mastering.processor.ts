@@ -8,7 +8,7 @@ import * as fsSync from "fs";
 import * as path from "path";
 import * as crypto from "crypto";
 import { TaskEntity } from "../../../database/entities/all-entities";
-import { BaseDspProcessor, DspStep, ProcessingContext } from "../../queue/base-dsp.processor";
+import { BaseDspProcessor, DspStep, ProcessingContext, sanitizeFilename } from "../../queue/base-dsp.processor";
 import { TaskProgressGateway } from "../../realtime/task-progress.gateway";
 import { SettingsService } from "../../settings/settings.service";
 import { LicenseService } from "../../license/license.service";
@@ -85,18 +85,17 @@ export class MasteringProcessor extends BaseDspProcessor<SmartMasteringPayload> 
     });
   }
 
-  // 将非 WAV 输入（mp3/flac/aac 等）用 ffmpeg 转码为 WAV，供 readWav 读取
+  // 统一输入采样率到 44.1kHz（pcm_s16le），供 readWav 读取；非 WAV 一并转码
   private async prepareInput(ctx: MasteringContext): Promise<string> {
     try {
-      readWav(fsSync.readFileSync(ctx.input));
-      return ctx.input;
-    } catch {
-      const outPath = path.join(ctx._tmpDir!, "prepared.wav");
-      await this.runFfmpeg(ctx, 0, ctx.input, outPath,
-        (c) => c.audioCodec("pcm_s16le").outputOptions(["-map", "0:a"]),
-        "prepare WAV fail", { silent: true });
-      return outPath;
-    }
+      const w = readWav(fsSync.readFileSync(ctx.input));
+      if (w.sampleRate === 44100) return ctx.input;
+    } catch { /* 非 WAV，走转码 */ }
+    const outPath = path.join(ctx._tmpDir!, "prepared.wav");
+    await this.runFfmpeg(ctx, 0, ctx.input, outPath,
+      (c) => c.audioCodec("pcm_s16le").audioFrequency(44100).outputOptions(["-map", "0:a"]),
+      "prepare WAV fail", { silent: true });
+    return outPath;
   }
 
   // ============ Step helpers（已由 applyMasteringChain 纯 TS 链替代） ============
@@ -119,7 +118,7 @@ export class MasteringProcessor extends BaseDspProcessor<SmartMasteringPayload> 
       : exportRoot;
     for (const fmt of formats) {
       const ext = this.extOfFmt(fmt);
-      const outPath = path.join(ctx.outputDir!, `${ctx.taskId}.${ext}`);
+      const outPath = path.join(ctx.outputDir!, `${sanitizeFilename(ctx.title ?? "mastering")}_mastering.${ext}`);
       if (ext === "wav") {
         const bits = fmt.includes("24") ? 24 : 16;
         fsSync.writeFileSync(outPath, writeWav(processed, sampleRate, numChannels, bits));

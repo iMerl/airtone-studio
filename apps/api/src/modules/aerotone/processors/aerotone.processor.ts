@@ -8,7 +8,7 @@ import * as fsPromises from "fs/promises";
 import * as path from "path";
 import * as crypto from "crypto";
 import { TaskEntity, IrAssetEntity } from "../../../database/entities/all-entities";
-import { BaseDspProcessor, DspStep, ProcessingContext } from "../../queue/base-dsp.processor";
+import { BaseDspProcessor, DspStep, ProcessingContext, sanitizeFilename } from "../../queue/base-dsp.processor";
 import { TaskProgressGateway } from "../../realtime/task-progress.gateway";
 import { SettingsService } from "../../settings/settings.service";
 import { LicenseService } from "../../license/license.service";
@@ -106,18 +106,17 @@ export class AeroToneProcessor extends BaseDspProcessor<AeroTonePayload> {
     });
   }
 
-  // 将非 WAV 输入（mp3/flac/aac 等）用 ffmpeg 转码为 WAV，供 readWav 读取
+  // 统一输入采样率到 44.1kHz（pcm_s16le），供 readWav 读取；非 WAV 一并转码
   private async prepareInput(ctx: AeroToneContext): Promise<string> {
     try {
-      readWav(fs.readFileSync(ctx.input));
-      return ctx.input;
-    } catch {
-      const outPath = path.join(ctx._tmpDir!, "prepared.wav");
-      await this.runFfmpeg(ctx, 0, ctx.input, outPath,
-        (c) => c.audioCodec("pcm_s16le").outputOptions(["-map", "0:a"]),
-        "prepare WAV fail", { silent: true });
-      return outPath;
-    }
+      const w = readWav(fs.readFileSync(ctx.input));
+      if (w.sampleRate === 44100) return ctx.input;
+    } catch { /* 非 WAV，走转码 */ }
+    const outPath = path.join(ctx._tmpDir!, "prepared.wav");
+    await this.runFfmpeg(ctx, 0, ctx.input, outPath,
+      (c) => c.audioCodec("pcm_s16le").audioFrequency(44100).outputOptions(["-map", "0:a"]),
+      "prepare WAV fail", { silent: true });
+    return outPath;
   }
 
   // ============ step impl（已由 applyAeroToneChain 纯 TS 链替代） ============
@@ -134,7 +133,7 @@ export class AeroToneProcessor extends BaseDspProcessor<AeroTonePayload> {
     for (let i = 0; i < formats.length; i++) {
       const fmt = formats[i]!;
       const ext = this.extOfFmt(fmt);
-      const outPath = path.join(ctx.outputDir!, `${ctx.taskId}.${ext}`);
+      const outPath = path.join(ctx.outputDir!, `${sanitizeFilename(ctx.title ?? "aerotone")}_aerotone.${ext}`);
       const sPct = i / formats.length;
       this.pushProgress(ctx.taskId, idx, Math.round(sPct * 100), STEPS[idx]);
       if (ext === "wav") {

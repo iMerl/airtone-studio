@@ -245,11 +245,11 @@ export class LyricsService {
     }
     const audioName = audioStemFromTask(t) ?? audioBaseNameFromInput(t.input_object_key) ?? "lyrics";
     if (!absPath || !fsSync.existsSync(absPath)) {
-      const candidate = path.join(t.output_dir_abs!, `${audioName}.${format}`);
+      const candidate = path.join(t.output_dir_abs!, `${audioName}_lyrics.${format}`);
       if (fsSync.existsSync(candidate)) absPath = candidate;
     }
     if (!absPath) return null;
-    const filename = `${audioName}.${format}`;
+    const filename = `${audioName}_lyrics.${format}`;
     return { absPath, filename, mime: MIME_MAP[format] };
   }
 
@@ -262,7 +262,7 @@ export class LyricsService {
       ? payload.output_formats
       : (LYRICS_OUTPUT_FORMAT as readonly LyricsOutputFormat[]).slice()) as LyricsOutputFormat[];
     const audioName = audioStemFromTask(t) ?? audioBaseNameFromInput(t.input_object_key) ?? "lyrics";
-    const zipAbs = path.join(t.output_dir_abs!, `${audioName}-转录歌词.zip`);
+    const zipAbs = path.join(t.output_dir_abs!, `${audioName}_lyrics.zip`);
     if (fsSync.existsSync(zipAbs)) return zipAbs;
     return new Promise<string>((resolve, reject) => {
       const archiver: any = require("archiver");
@@ -280,11 +280,11 @@ export class LyricsService {
           if (cand && fsSync.existsSync(cand)) absPath = cand;
         }
         if (!absPath) {
-          const fallback = path.join(t.output_dir_abs!, `${audioName}.${fmt}`);
+          const fallback = path.join(t.output_dir_abs!, `${audioName}_lyrics.${fmt}`);
           if (fsSync.existsSync(fallback)) absPath = fallback;
         }
         if (absPath) {
-          archive.file(absPath, { name: `${audioName}.${fmt}` });
+          archive.file(absPath, { name: `${audioName}_lyrics.${fmt}` });
         }
       }
       archive.finalize().catch(reject);

@@ -267,7 +267,7 @@ export function TaskDetailPage({ module: _module }: { module: string | null }): 
           ) : (
             <div className="space-y-2">
               {Object.entries(task.outputs).map(([k, v]) => (
-                <a key={k} href={v} target="_blank" rel="noreferrer"
+                <a key={k} href={v} download={String(v).split("/").pop()}
                   className="flex items-center justify-between rounded-md border px-4 py-3 hover:border-[var(--accent)] hover:bg-[var(--bg-hover)] transition-colors"
                   style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-secondary)" }}>
                   <div className="flex items-center gap-3">

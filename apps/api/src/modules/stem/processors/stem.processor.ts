@@ -8,7 +8,7 @@ import * as fsPromises from "fs/promises";
 import * as path from "path";
 import * as os from "os";
 import { TaskEntity } from "../../../database/entities/all-entities";
-import { BaseDspProcessor, DspStep, ProcessingContext } from "../../queue/base-dsp.processor";
+import { BaseDspProcessor, DspStep, ProcessingContext, sanitizeFilename } from "../../queue/base-dsp.processor";
 import { TaskProgressGateway } from "../../realtime/task-progress.gateway";
 import { SettingsService } from "../../settings/settings.service";
 import { LicenseService } from "../../license/license.service";
@@ -78,7 +78,7 @@ export class StemProcessor extends BaseDspProcessor<StemSeparationPayload> {
         const name = requested[i]!;
         const samples = stems[name as keyof typeof stems];
         if (!samples) continue;
-        const outPath = path.join(ctx.outputDir!, `${name}.wav`);
+        const outPath = path.join(ctx.outputDir!, `${sanitizeFilename(ctx.title ?? "stem")}_stem_${name}.wav`);
         fs.writeFileSync(outPath, writeWav(samples, 44100, 2, 16));
         const rel = path.relative(exportRootAbs, outPath).split(path.sep).join("/");
         outputs[name] = `/static/${rel}`;

@@ -34,7 +34,7 @@ export async function exportLyricsAllFormats(result: LyricsResult, opts: ExportO
   const outputs: Record<string, string> = {};
   for (const fmt of formats) {
     if (!(LYRICS_OUTPUT_FORMAT as readonly string[]).includes(fmt)) continue;
-    const filename = `${cleanName}.${fmt}`;
+    const filename = `${cleanName}_lyrics.${fmt}`;
     const abs = path.join(outputDir, filename);
     const content = BOM + formatBy(fmt, result, cleanName);
     await fs.writeFile(abs, content, "utf8");

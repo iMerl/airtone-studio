@@ -344,7 +344,7 @@ export function LyricsEditorTable(props: Props): React.ReactElement {
             <span style={{ color: "var(--fg-secondary)" }} className="font-mono truncate max-w-[260px]" title={outputDirHint}>{outputDirHint}</span>
           </div>
         ) : null}
-        <a className="btn-ghost inline-flex items-center gap-1" href={`/api/lyrics/tasks/${taskId}/download-zip`} target="_blank" rel="noreferrer">
+        <a className="btn-ghost inline-flex items-center gap-1" href={`/api/lyrics/tasks/${taskId}/download-zip`} download>
           <Archive size={14} />
           <span className="hidden sm:inline font-mono text-[10px] uppercase tracking-widest mr-1">ALL ZIP</span>
           <span>{t("tasks:list.download")}</span>
@@ -382,7 +382,7 @@ export function LyricsEditorTable(props: Props): React.ReactElement {
           return (
             <a key={f}
               className={cn("inline-flex items-center gap-2 rounded-md border px-3 py-1.5 text-xs transition-colors hover:border-[var(--accent)] hover:text-[var(--accent)]", !u && "opacity-40 pointer-events-none")}
-              href={u || "#"} target={u ? "_blank" : undefined} rel="noreferrer"
+              href={u || "#"} download={u ? String(u).split("/").pop() : undefined} rel="noreferrer"
               style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-secondary)", color: u ? "var(--fg-primary)" : "var(--fg-muted)" }}
             >
               <Download size={12} style={{ color: u ? "var(--accent)" : "var(--fg-muted)" }} />
