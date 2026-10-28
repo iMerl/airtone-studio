@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { useTranslation } from "react-i18next";
 import {
-  Upload, FolderOpen, AudioLines, CheckCircle2, Sparkles, AlertTriangle,
+  Upload, FolderOpen, AudioLines, CheckCircle2, Sparkles,
   Languages, Clock, Gauge, Mic2, Trash2, Download, XCircle, RefreshCw,
   X, FileText,
 } from "lucide-react";
@@ -14,8 +14,6 @@ import { CtaBar } from "@/components/common/CtaBar";
 import { SliderWithNumber } from "@/components/common/SliderWithNumber";
 import { useApiKey } from "@/contexts/ApiKeyContext";
 import { useToast } from "@/components/ui/toast";
-import { useLicense } from "@/contexts/LicenseContext";
-import { ACTIVATION_ROUTE } from "@/constants/license";
 import { cn, fmtBytes, fmtSpeed, fmtDuration } from "@/lib/utils";
 import {
   CREATE_LYRICS_BODY_SCHEMA,
@@ -60,7 +58,6 @@ export function LyricsCreatePage(): React.ReactElement {
   const nav = useNavigate();
   const { fetchWithAuth } = useApiKey();
   const toast = useToast();
-  const license = useLicense();
 
   const [tab, setTab] = useState<"upload" | "recent">("upload");
   const [file, setFile] = useState<File | null>(null);
@@ -85,16 +82,10 @@ export function LyricsCreatePage(): React.ReactElement {
   });
   const modelsRefreshRef = useRef<number>(0);
 
-  const licenseStatus = license.info?.status ?? "trial";
-  const licenseActive = licenseStatus === "activated" || licenseStatus === "trial";
-  const licenseHintText = licenseStatus === "activated" || licenseStatus === "trial"
-    ? null
-    : "试用已到期，前往【激活】页面凭机器码申请永久免费激活码";
-
   const inputOk = !!uploadKey || !!selectedRecentKey;
   const selectedStatus = models.find(m => m.model === selectedModel) ?? null;
   const modelReady = selectedStatus?.status === "builtin" || selectedStatus?.status === "downloaded";
-  const canSubmit = inputOk && modelReady && licenseActive && !!language;
+  const canSubmit = inputOk && modelReady && !!language;
 
   const refreshModels = useCallback(async () => {
     try {
@@ -577,17 +568,6 @@ export function LyricsCreatePage(): React.ReactElement {
       <CtaBar
         primary={{ label_en: t("lyrics:btn.start", { lng: "en" }), label_zh: t("lyrics:btn.start", { lng: "zh" }), disabled: !canSubmit, onClick: () => setConfirmOpen(true), icon: Sparkles }}
       />
-      {licenseHintText ? (
-        <div className="flex items-start gap-2 rounded-md border px-4 py-3 -mt-2" style={{ borderColor: "rgba(239,68,68,0.35)", backgroundColor: "rgba(239,68,68,0.06)" }}>
-          <AlertTriangle size={16} style={{ color: "#ef4444", marginTop: 2 }} />
-          <div className="flex flex-wrap items-center gap-2 text-sm" style={{ color: "#ef4444" }}>
-            <span>{licenseHintText}</span>
-            <button type="button" className="btn-primary !py-1 !px-2 text-xs inline-flex items-center gap-1" onClick={() => nav(ACTIVATION_ROUTE)}>
-              <Sparkles size={12} /> 前往激活
-            </button>
-          </div>
-        </div>
-      ) : null}
 
       {confirmOpen && (
         <div

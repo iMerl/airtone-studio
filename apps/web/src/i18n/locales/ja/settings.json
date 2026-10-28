@@ -75,7 +75,12 @@
       "en": "ABOUT AIRTONES STUDIO",
       "zh": "关于工作站",
       "version": "版本：v{version}",
-      "standalone_chip": "单机零登录版",
+      "standalone_chip": "スタンドアロン版",
+      "update": {
+        "check": "アップデートを確認",
+        "latest": "最新バージョン v{version} です",
+        "error": "アップデートの確認に失敗しました。後でもう一度お試しください"
+      },
       "desc_1": "一款面向创作者的单机音频工作站，集母带处理、音色增强、分轨于一体。",
       "desc_2": "品牌强调色：Amber #f59e0b · Melosian Sony Industrial 风格联动",
       "desc_3": "支持 Windows / macOS / Linux 三大平台，本地安装运行，无需联网。",
@@ -94,21 +99,22 @@
         "confirm_revoke": "撤销协议同意后，工作站将立即重启并再次要求您确认协议。继续？"
       },
       "license": {
-        "title": "LICENSE · 授权状态（机器码绑定 · 永久免费版）",
-        "machine_id_title": "MACHINE ID · 本机机器码（用于申请激活码）",
+        "title": "LICENSE · ライセンス状態（無料版 / 正式版）",
+        "machine_id_title": "MACHINE ID · アクティベーションキー申請用",
         "machine_id_not_loaded_title": "MACHINE ID NOT LOADED",
-        "machine_id_not_loaded_desc": "本机真实机器码还没成功从服务端加载（常见原因：授权接口 404/服务未启动）。请先点击右上角【刷新获取真实机器码】，或重启工作站。不要用当前显示的占位机器码申请激活码，否则激活会绑定失败。",
-        "trial_hint": "免费试用剩 {current}/{total} 天",
-        "tail_hint": "尾号 {tail}",
-        "activated_hint": "激活于 {date}",
-        "expired_hint": "免费试用已到期。请立即使用下方【立即激活】按钮进入激活页，向官方微信社群凭机器码申请永久免费激活码。",
-        "invalid_hint": "本机授权无效：{error}。请重新核对机器码与激活码，或联系官方社群免费补发。",
-        "btn_activate": "立即激活 / 查看激活页",
-        "btn_revoke": "解绑本机授权",
-        "btn_refresh": "刷新授权信息",
-        "confirm_revoke": "确认解绑本机授权？解绑后立即回到免费试用状态，可随时凭机器码重新申请激活码。",
-        "usage_desc": "本软件由 Melosian Creation 分发，IMERL NETWORK LIMITED 版权所有。仅授予单机本地非独占、不可转让的个人与商用使用权；禁止再分发、SaaS 化、反向工程或用于任何在线平台服务。完整条款请点击上方「重新查看协议」。",
-        "factory_defaults": "出厂默认设置："
+        "machine_id_not_loaded_desc": "本機の実際のマシンIDがサーバーから読み込まれていません（原因例：ライセンス API 404 / サービス未起動）。右上の【マシンIDを更新】をクリックするか、ワークステーションを再起動してください。プレースホルダーの ID で申請するとバインドに失敗します。",
+        "free_hint": "無料版 · 全機能利用可能",
+        "tail_hint": "末尾 {tail}",
+        "activated_hint": "{date} に有効化",
+        "credits_available": "配信クレジット {amount} を受け取る",
+        "credits_claimed": "配信クレジット {amount} 受取済み",
+        "invalid_hint": "本機のアクティベーションキーは無効です（{error}）。現在は無料版として正常に動作します。キーを再確認するか、公式 WeChat Work に再発行をご依頼ください。",
+        "btn_activate": "正式版へ / アクティベーションページ",
+        "btn_revoke": "本機のライセンスを解除",
+        "btn_refresh": "ライセンス情報を更新",
+        "confirm_revoke": "本機のライセンスを解除しますか？解除すると無料版に戻り、マシンIDでいつでも再申請できます。",
+        "usage_desc": "本ソフトは Melosian Creation が配布し、IMERL NETWORK LIMITED が著作権を保有します。単一マシンでのローカル・非独占・譲渡不可の個人および商用利用のみを許諾します。再配布、SaaS 化、リバースエンジニアリング、オンラインプラットフォームサービスでの利用は禁止です。全文は上部の「利用規約を再表示」からご確認ください。",
+        "factory_defaults": "工場出荷時の設定："
       }
     }
   },

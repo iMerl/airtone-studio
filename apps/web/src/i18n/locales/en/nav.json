@@ -6,7 +6,8 @@
     "system": "System"
   },
   "breadcrumb": {
-    "workspace": "WORKSPACE"
+    "workspace": "WORKSPACE",
+    "activation": "Activation"
   },
   "items": {
     "dashboard": {

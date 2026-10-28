@@ -1,47 +1,73 @@
 {
   "page_title": {
     "en": "ACTIVATION · 激活工作站",
-    "zh": "激活 AirTone Studio · 永久免费版"
+    "zh": "AirTone Studio 正式版へアップグレード"
   },
-  "subtitle": "AirTone Studio 单机版提供 14 天免费试用。加入官方微信社群，提供您的「机器码」后，由同事发放永久免费激活码，激活后即可长期使用全部功能。",
+  "subtitle": "無料版はアクティベーション不要で全機能を永続利用できます。アクティベーションすると正式版となり、Melosian Workplace の配信クレジット 50 を獲得できます。",
+  "status": {
+    "free_chip": "無料版 · 全機能利用可能",
+    "activated_chip": "正式版 · クレジット解放済み"
+  },
   "step1": {
     "en": "STEP 1 · MACHINE ID",
-    "zh": "复制您的机器码",
-    "label_machine_id": "MACHINE ID · 24 位大写 HEX",
-    "placeholder_loading": "真实机器码加载中…点击右侧刷新按钮重试",
-    "placeholder_reading": "正在读取机器码…",
-    "security_title": "机器码隐私说明",
-    "security_desc": "机器码由本机硬件与系统信息单向哈希后生成，不包含个人隐私数据。同一台机器稳定；更换主要硬件或系统重装后需要重新申请。"
+    "zh": "マシンIDをコピー",
+    "label_machine_id": "MACHINE ID · 24 桁の大文字 HEX",
+    "placeholder_loading": "マシンIDを読み込み中…右側の更新ボタンで再試行してください",
+    "placeholder_reading": "マシンIDを読み込み中…",
+    "security_title": "マシンIDのプライバシー",
+    "security_desc": "マシンIDはハードウェアと OS 情報を一方向ハッシュ化したもので、個人情報は含まれません。同じ機器では安定しますが、主要ハードウェアの変更や OS 再インストール後は再申請が必要です。"
   },
   "step2": {
-    "en": "STEP 2 · ADD CONTACT",
-    "zh": "運営のWeChat Workを追加",
+    "en": "STEP 2 · CONTACT",
+    "zh": "運営の WeChat Work に連絡",
     "group_name": "AirTone Studio · 公式運営 WeChat Work",
-    "group_desc": "QRコードをスキャンして運営スタッフのWeChat Workを追加してください。追加後、コピーしたメッセージを送信すると、公式クリエイターグループへ招待され、永久無料のアクティベーションキーが発行されます。",
+    "group_desc": "QR コードから運営スタッフの WeChat Work を追加してください。音楽配信、正式版の開通、クレジット受け取りについて相談できます。メッセージにはマシンIDを添えてください。",
     "message_label": "以下のメッセージを送信",
-    "message_template": "AirTone Studioをアクティベート、マシンID：{machine}",
-    "message_copy": "アクティベーションメッセージをコピー",
-    "chip_perpetual": "永久無料",
-    "chip_eula": "EULA 同意済み",
+    "message_template": "AirTone Studio ユーザーです。マシンID：{machine}。音楽配信と正式版の特典について相談したいです。",
+    "message_copy": "メッセージをコピー",
+    "chip_issue": "配信相談",
+    "chip_credit": "50 クレジット",
     "chip_bound": "マシンID バインド",
     "qr_placeholder": {
       "title": "WECHAT QR PLACEHOLDER",
-      "line1": "群二维码占位",
-      "line2": "请联系 Melosian 运营提供真实二维码图片",
-      "line3": "替换：apps/web/public/assets/wechat-group-qr.png"
+      "line1": "QR コードのプレースホルダー",
+      "line2": "Melosian 運営に実際の QR 画像をご依頼ください",
+      "line3": "差し替え：apps/web/public/assets/wechat-group-qr.png"
     }
   },
   "step3": {
-    "en": "STEP 3 · ACTIVATE KEY",
-    "zh": "输入激活码（ATS 前缀 + 128 字符 · 支持整体粘贴）",
-    "placeholder": "将同事发放的激活码粘贴到这里即可，ATS...  分段的连字符会自动忽略\n\n例如：\nATSK-XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX...",
-    "activated_title": "本机已激活，授权：永久免费版。激活码尾号：",
-    "error_signature_invalid": "激活码签名校验失败，请确认激活码完整且与同事发放的完全一致。",
-    "error_machine_mismatch": "激活码与本机机器码不匹配。请将机器码重新发至官方社群重新申请。",
-    "error_format": "激活码格式不正确。请检查是否粘贴完整、或是否遗漏分段。",
-    "error_payload": "激活码内容解析失败，版本不匹配或内容被篡改。",
-    "error_request": "请求参数非法。",
-    "error_unknown": "激活失败（{reason}）。请检查输入或联系官方社群。",
-    "tip_footer": "提示：激活码仅与本机机器码绑定，换机/换硬件/重装系统需要重新申请。您可随时在【偏好设置 → 关于 → 授权信息】处重新进入本页或解绑本机授权。"
+    "en": "STEP 3 · ACTIVATION KEY",
+    "zh": "アクティベーションキーを入力（任意 · ATS + 128 文字）",
+    "placeholder": "運営から受け取ったキーをここに貼り付けてください。区切り文字のハイフンは自動で除外されます。\n\n未アクティベーションでも無料版は通常どおり利用できます。",
+    "submit": "正式版へアップグレード",
+    "activated_title": "この端末は正式版です。キー末尾：",
+    "error_signature_invalid": "署名検証に失敗しました。キーが完全で、発行されたものと一致しているか確認してください。",
+    "error_machine_mismatch": "キーがこのマシンIDと一致しません。公式 WeChat Work にマシンIDを送り、再申請してください。",
+    "error_format": "キーの形式が正しくありません。貼り付けが完全か、区切りが欠けていないか確認してください。",
+    "error_payload": "キーの内容を解析できません。バージョン不一致または改ざんの可能性があります。",
+    "error_request": "リクエストパラメータが不正です。",
+    "error_unknown": "アクティベーションに失敗しました（{reason}）。無料版は引き続き利用できます。入力内容を確認するか、公式 WeChat Work までご連絡ください。",
+    "tip_footer": "ヒント：キーはこのマシンIDにのみ紐付きます。機器変更・再インストール後は再申請が必要です。キーが無効でも無料版の機能は制限されません。【設定 → 情報】から再アクティベーションまたは解除ができます。"
+  },
+  "benefits": {
+    "en": "ACTIVATED BENEFIT",
+    "zh": "正式版の特典",
+    "title": "配信クレジット {amount}",
+    "unit": "CREDITS",
+    "desc": "正式版へのアクティベーション後、Melosian Workplace で配信クレジット 50 を獲得できます。シングル・アルバムの配信に利用できます。1 台につき 1 回のみ、クレジット付与は Workplace の検証結果に基づきます。",
+    "locked": "正式版で獲得できます",
+    "claim": "{amount} クレジットを受け取る",
+    "claimed": "受取済み",
+    "claimed_at": "{date} に受取",
+    "view_credential": "交換情報を表示",
+    "credential_title": "交換情報",
+    "credential_key_label": "アクティベーションキー",
+    "credential_desc": "Workplace の交換ページを開き、以下の情報を貼り付けてください。プラットフォームがキーを検証し、マシンIDで重複を排除してクレジットを付与します。",
+    "copy": "交換情報をコピー",
+    "open": "Workplace 交換ページを開く",
+    "claim_success": "交換情報を発行しました",
+    "claim_success_desc": "Workplace の交換ページで貼り付け、{amount} クレジットを受け取ってください。",
+    "unlocked_desc": "正式版が有効になりました。配信クレジット 50 を受け取れます。",
+    "error": "受け取り失敗（{reason}）"
   }
 }

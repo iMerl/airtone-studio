@@ -7,3 +7,4 @@ export * from "./lyrics.dto.js";
 export * from "./templates.dto.js";
 export * from "./realtime.dto.js";
 export * from "./license.dto.js";
+export * from "./app-info.dto.js";

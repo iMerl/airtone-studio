@@ -6,7 +6,8 @@
     "system": "系统"
   },
   "breadcrumb": {
-    "workspace": "WORKSPACE"
+    "workspace": "WORKSPACE",
+    "activation": "激活工作站"
   },
   "items": {
     "dashboard": {

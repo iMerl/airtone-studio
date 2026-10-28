@@ -2,32 +2,36 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import {
-  BadgeCheck, CheckCircle2, ChevronRight, Copy, FileText, Fingerprint, Loader2, MessageCircle, RefreshCw, ShieldCheck, XCircle,
+  BadgeCheck, CheckCircle2, ChevronRight, Copy, ExternalLink, Fingerprint, Gift, Loader2, MessageCircle, RefreshCw, ShieldCheck, XCircle,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { isPlaceholderMachineId, useLicense } from "@/contexts/LicenseContext";
 import { useToast } from "@/components/ui/toast";
-import { normalizeLicenseKey } from "@airtone/shared";
-import { ACTIVATION_ROUTE, LICENSE_STATUS_LABEL_ZH, LICENSE_STATUS_LABEL_EN, LICENSE_WECHAT_GROUP_QR_URL, WEB_LICENSE_TRIAL_DAYS } from "@/constants/license";
+import { normalizeLicenseKey, type ClaimBenefitsResponseDto } from "@airtone/shared";
+import { LICENSE_STATUS_LABEL_EN, LICENSE_STATUS_LABEL_ZH, LICENSE_WECHAT_GROUP_QR_URL } from "@/constants/license";
 
 export function ActivationPage(): React.ReactElement {
   const { t } = useTranslation(["activation", "common"]);
-  const { info, loading, refresh, activate } = useLicense();
+  const { info, benefits, loading, refresh, activate, claimBenefits } = useLicense();
   const nav = useNavigate();
   const toast = useToast();
 
   const [keyText, setKeyText] = useState<string>("");
   const [busy, setBusy] = useState(false);
   const [lastError, setLastError] = useState<string | null>(null);
+  const [claimBusy, setClaimBusy] = useState(false);
+  const [claimError, setClaimError] = useState<string | null>(null);
+  const [claimData, setClaimData] = useState<ClaimBenefitsResponseDto | null>(null);
   const [showMessageTemplate, setShowMessageTemplate] = useState(false);
   const inputRef = useRef<HTMLTextAreaElement | null>(null);
 
   const machineId = info?.machine_id ?? "000000000000000000000000";
   const machineDisplay = info?.machine_id_display ?? "0000-0000-0000-0000-0000-0000";
 
-  const status = info?.status ?? "trial";
-  const daysLeft = info?.trial_days_left ?? WEB_LICENSE_TRIAL_DAYS;
+  const status = info?.status ?? "free";
   const activated = status === "activated";
+  const creditsAmount = benefits?.credits_amount ?? 50;
+  const creditsClaimed = !!benefits?.claimed;
 
   const normalizedKey = useMemo(() => normalizeLicenseKey(keyText), [keyText]);
   const keyIncomplete = normalizedKey.length < 132;
@@ -42,17 +46,21 @@ export function ActivationPage(): React.ReactElement {
     setLastError(null);
   }
 
+  async function copyText(text: string, successTitle: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      toast.success({ title: successTitle, description: t("common:desc.copied_desc") });
+    } catch {
+      toast.warn({ title: t("common:toast.error.copy_failed"), description: t("common:toast.warn.copy_fallback") });
+    }
+  }
+
   async function copyMachineId() {
     if (isPlaceholderMachineId(machineDisplay)) {
       toast.warn({ title: t("common:toast.warn.machine_id_not_ready"), description: t("common:toast.warn.machine_id_not_ready_desc") });
       return;
     }
-    try {
-      await navigator.clipboard.writeText(machineDisplay);
-      toast.success({ title: t("common:toast.success.copied"), description: t("common:desc.copied_desc") });
-    } catch {
-      toast.warn({ title: t("common:toast.error.copy_failed"), description: t("common:toast.warn.copy_fallback") });
-    }
+    await copyText(machineDisplay, t("common:toast.success.copied"));
   }
 
   async function copyActivationMessage() {
@@ -61,12 +69,7 @@ export function ActivationPage(): React.ReactElement {
       return;
     }
     const message = t("activation:step2.message_template", { machine: machineDisplay });
-    try {
-      await navigator.clipboard.writeText(message);
-      toast.success({ title: t("common:toast.success.copied"), description: t("common:desc.copied_desc") });
-    } catch {
-      toast.warn({ title: t("common:toast.error.copy_failed"), description: t("common:toast.warn.copy_fallback") });
-    }
+    await copyText(message, t("common:toast.success.copied"));
   }
 
   async function submit() {
@@ -76,8 +79,7 @@ export function ActivationPage(): React.ReactElement {
     const res = await activate(fullKey);
     setBusy(false);
     if (res.ok) {
-      toast.success({ title: t("common:toast.success.activated"), description: t("common:desc.activated_desc") });
-      setTimeout(() => nav("/dashboard", { replace: true }), 700);
+      toast.success({ title: t("common:toast.success.activated"), description: t("activation:benefits.unlocked_desc") });
     } else {
       const reason = res.error ?? "UNKNOWN";
       const msg = (() => {
@@ -99,16 +101,40 @@ export function ActivationPage(): React.ReactElement {
     }
   }
 
+  async function claimCredits() {
+    if (!activated || claimBusy) return;
+    setClaimBusy(true);
+    setClaimError(null);
+    const res = await claimBenefits();
+    setClaimBusy(false);
+    if (res.ok && res.data) {
+      setClaimData(res.data);
+      toast.success({ title: t("activation:benefits.claim_success"), description: t("activation:benefits.claim_success_desc", { amount: creditsAmount }) });
+    } else {
+      setClaimError(res.error ?? "CLAIM_FAILED");
+    }
+  }
+
+  async function copyCredential() {
+    if (!claimData) return;
+    const text = [
+      t("activation:benefits.credential_title"),
+      `${t("activation:step1.label_machine_id")}: ${claimData.machine_id_display}`,
+      `${t("activation:benefits.credential_key_label")}: ${claimData.license_key}`,
+    ].join("\n");
+    await copyText(text, t("common:toast.success.copied"));
+  }
+
   return (
     <div className="mx-auto max-w-5xl px-6 py-8 space-y-6">
       <section className="panel relative overflow-hidden p-8">
         <div className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(600px 280px at 90% -20%, var(--accent-weak), transparent 60%)" }} />
         <div className="relative">
           <div className="flex flex-wrap items-center gap-2 mb-3">
-            <span className={cn("chip", activated ? "chip-success" : "chip-accent")}>{t(`common:status_en.${status}`)}</span>
-            <span className="chip">{t(`common:status.${status}`)}</span>
-            {!activated && <span className="chip">{t("common:format.trial_days", { current: daysLeft, total: WEB_LICENSE_TRIAL_DAYS })}</span>}
-            {activated && <span className="chip">{t("common:chip.perpetual_free")} · {t("common:chip.no_time_limit")}</span>}
+            <span className={cn("chip", activated ? "chip-success" : "chip-accent")}>{LICENSE_STATUS_LABEL_EN[status]}</span>
+            <span className="chip">{LICENSE_STATUS_LABEL_ZH[status]}</span>
+            {activated ? <span className="chip">{t("activation:status.activated_chip")}</span> : <span className="chip">{t("activation:status.free_chip")}</span>}
+            {activated && info?.license_key_tail ? <span className="chip">{t("common:format.license_tail", { tail: info.license_key_tail })}</span> : null}
           </div>
           <h1 className="text-3xl font-light tracking-tight" style={{ color: "var(--fg-primary)" }}>
             {t("activation:page_title.zh")}
@@ -219,8 +245,8 @@ export function ActivationPage(): React.ReactElement {
               {t("activation:step2.group_desc")}
             </div>
             <div className="mt-3 flex flex-wrap items-center justify-center gap-2 text-[11px]">
-              <span className="chip"><BadgeCheck size={12} style={{ color: "var(--accent)" }} /> {t("activation:step2.chip_perpetual")}</span>
-              <span className="chip"><FileText size={12} /> {t("activation:step2.chip_eula")}</span>
+              <span className="chip"><BadgeCheck size={12} style={{ color: "var(--accent)" }} /> {t("activation:step2.chip_issue")}</span>
+              <span className="chip"><Gift size={12} /> {t("activation:step2.chip_credit")}</span>
               <span className="chip"><Fingerprint size={12} /> {t("activation:step2.chip_bound")}</span>
             </div>
           </div>
@@ -252,6 +278,72 @@ export function ActivationPage(): React.ReactElement {
         </section>
       </section>
 
+      <section className="panel p-6 space-y-4" style={{ borderColor: activated ? "rgba(34,197,94,0.45)" : "var(--border-accent)" }}>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-md border" style={{ borderColor: activated ? "rgba(34,197,94,0.55)" : "var(--border-accent)", backgroundColor: activated ? "rgba(34,197,94,0.08)" : "var(--accent-weak)", color: activated ? "#16a34a" : "var(--accent)" }}>
+              <Gift size={18} />
+            </div>
+            <div>
+              <div className="font-mono text-[10px] uppercase tracking-[0.22em]" style={{ color: "var(--fg-muted)" }}>{t("activation:benefits.en")}</div>
+              <div className="text-lg font-medium" style={{ color: "var(--fg-primary)" }}>{t("activation:benefits.title", { amount: creditsAmount })}</div>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="font-mono text-3xl font-semibold tracking-tight" style={{ color: activated ? "#16a34a" : "var(--accent)" }}>{creditsAmount}</span>
+            <span className="font-mono text-[10px] uppercase tracking-[0.22em]" style={{ color: "var(--fg-muted)" }}>{t("activation:benefits.unit")}</span>
+          </div>
+        </div>
+
+        <p className="text-sm leading-relaxed" style={{ color: "var(--fg-secondary)" }}>
+          {t("activation:benefits.desc")}
+        </p>
+
+        <div className="flex flex-wrap items-center gap-3">
+          {!activated ? (
+            <button type="button" disabled className="btn btn-secondary inline-flex items-center gap-2 opacity-60 cursor-not-allowed">
+              <Gift size={14} /> {t("activation:benefits.locked")}
+            </button>
+          ) : creditsClaimed && !claimData ? (
+            <button type="button" onClick={claimCredits} disabled={claimBusy} className="btn btn-secondary inline-flex items-center gap-2">
+              {claimBusy ? <Loader2 size={14} className="animate-spin" /> : <CheckCircle2 size={14} style={{ color: "#16a34a" }} />}
+              {t("activation:benefits.view_credential")}
+            </button>
+          ) : (
+            <button type="button" onClick={claimCredits} disabled={claimBusy} className="btn btn-primary inline-flex items-center gap-2">
+              {claimBusy ? <Loader2 size={14} className="animate-spin" /> : <Gift size={14} />}
+              {creditsClaimed ? t("activation:benefits.view_credential") : t("activation:benefits.claim", { amount: creditsAmount })}
+            </button>
+          )}
+          {creditsClaimed ? <span className="chip chip-success">{t("activation:benefits.claimed")}</span> : null}
+          {benefits?.claimed_at ? (
+            <span className="text-xs" style={{ color: "var(--fg-muted)" }}>{t("activation:benefits.claimed_at", { date: new Date(benefits.claimed_at * 1000).toLocaleString() })}</span>
+          ) : null}
+          {claimError ? <span className="text-xs" style={{ color: "#ef4444" }}>{t("activation:benefits.error", { reason: claimError })}</span> : null}
+        </div>
+
+        {claimData ? (
+          <div className="rounded-md border p-4 space-y-3" style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-panel-alt)" }}>
+            <div>
+              <div className="text-sm font-medium" style={{ color: "var(--fg-primary)" }}>{t("activation:benefits.credential_title")}</div>
+              <div className="mt-1 text-xs leading-relaxed" style={{ color: "var(--fg-muted)" }}>{t("activation:benefits.credential_desc")}</div>
+            </div>
+            <div className="space-y-1 font-mono text-xs break-all user-select-text" style={{ color: "var(--fg-secondary)" }}>
+              <div>{t("activation:step1.label_machine_id")}: <span style={{ color: "var(--fg-primary)" }}>{claimData.machine_id_display}</span></div>
+              <div>{t("activation:benefits.credential_key_label")}: <span style={{ color: "var(--fg-primary)" }}>{claimData.license_key}</span></div>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button type="button" onClick={copyCredential} className="btn btn-secondary inline-flex items-center gap-2">
+                <Copy size={14} /> {t("activation:benefits.copy")}
+              </button>
+              <button type="button" onClick={() => window.open(claimData.redeem_url, "_blank", "noopener,noreferrer")} className="btn btn-primary inline-flex items-center gap-2">
+                <ExternalLink size={14} /> {t("activation:benefits.open")}
+              </button>
+            </div>
+          </div>
+        ) : null}
+      </section>
+
       <section className="panel p-6 space-y-5">
         <div className="flex items-center gap-2">
           <div className="flex h-8 w-8 items-center justify-center rounded-md border" style={{ borderColor: activated ? "var(--success)" : "var(--border-accent)", backgroundColor: activated ? "rgba(34,197,94,0.1)" : "var(--accent-weak)", color: activated ? "var(--success)" : "var(--accent)" }}>
@@ -259,9 +351,7 @@ export function ActivationPage(): React.ReactElement {
           </div>
           <div>
             <div className="font-mono text-[10px] uppercase tracking-[0.22em]" style={{ color: "var(--fg-muted)" }}>{t("activation:step3.en")}</div>
-            <div className="text-base font-medium" style={{ color: "var(--fg-primary)" }}>
-              {t("activation:step3.zh")}
-            </div>
+            <div className="text-base font-medium" style={{ color: "var(--fg-primary)" }}>{t("activation:step3.zh")}</div>
           </div>
         </div>
 
@@ -321,7 +411,7 @@ export function ActivationPage(): React.ReactElement {
             className={cn("btn btn-primary inline-flex items-center gap-2", (keyIncomplete || busy || activated) && "pointer-events-none opacity-60")}
           >
             {busy ? <Loader2 size={14} className="animate-spin" /> : activated ? <CheckCircle2 size={14} /> : <BadgeCheck size={14} />}
-            {activated ? t("common:btn.activated_back") : busy ? t("common:btn.activate_busy") : t("common:btn.activate")}
+            {activated ? t("common:btn.activated_back") : busy ? t("common:btn.activate_busy") : t("activation:step3.submit")}
           </button>
           <button type="button" onClick={() => { void refresh(); toast.info({ title: t("common:toast.success.license_refreshed") }); }} className="btn btn-ghost inline-flex items-center gap-2">
             <RefreshCw size={14} /> {t("common:btn.refresh_status")}

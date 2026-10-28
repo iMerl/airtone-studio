@@ -34,6 +34,12 @@ Module._initPaths();
 process.env.NODE_ENV = process.env.NODE_ENV || "production";
 process.env.BULLMQ_MODE = process.env.BULLMQ_MODE || "memory";
 if (!process.env.PORT) process.env.PORT = "4000";
+if (!process.env.AIRTONE_APP_VERSION) {
+  try {
+    const pkg = JSON.parse(fs.readFileSync(path.join(__root, "package.json"), "utf8"));
+    if (pkg.version) process.env.AIRTONE_APP_VERSION = String(pkg.version);
+  } catch {}
+}
 // Fallback dirs: match main.ts original convention of {WORKSPACE}/workspace/*
 const workspaceRoot = path.join(__root, "workspace");
 process.env.AIRTONE_DATA_DIR = process.env.AIRTONE_DATA_DIR || path.join(workspaceRoot, "data");

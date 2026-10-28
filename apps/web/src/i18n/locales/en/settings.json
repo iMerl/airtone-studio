@@ -76,6 +76,11 @@
       "zh": "About Workstation",
       "version": "Version: v{version}",
       "standalone_chip": "Standalone Zero-Login",
+      "update": {
+        "check": "Check for Updates",
+        "latest": "You are on the latest version v{version}",
+        "error": "Update check failed, please try again later"
+      },
       "desc_1": "A single-box audio workstation for creators: mastering, timbre enhancement, stem separation.",
       "desc_2": "Brand accent: Amber #f59e0b · Melosian Sony Industrial themed.",
       "desc_3": "Runs locally on Windows / macOS / Linux. No internet required.",
@@ -94,19 +99,20 @@
         "confirm_revoke": "After revoking EULA acceptance the workstation will restart and ask for confirmation again. Continue?"
       },
       "license": {
-        "title": "LICENSE · License Status (Machine-bound · Perpetual Free)",
+        "title": "LICENSE · Status (Free / Activated)",
         "machine_id_title": "MACHINE ID · Used to apply for activation keys",
         "machine_id_not_loaded_title": "MACHINE ID NOT LOADED",
         "machine_id_not_loaded_desc": "The real Machine ID has not yet loaded from the server (common causes: license 404 / API not running). Click 'Refresh Machine ID' top-right or restart. Do NOT apply for a key with the placeholder ID — binding will fail.",
-        "trial_hint": "Free trial {current}/{total} days left",
+        "free_hint": "Free Edition · All features available",
         "tail_hint": "Tail {tail}",
         "activated_hint": "Activated {date}",
-        "expired_hint": "Free trial expired. Click Activate Now below to enter the activation page and claim a free perpetual key from the official group using your Machine ID.",
-        "invalid_hint": "License invalid on this machine: {error}. Re-check your Machine ID and key, or contact the official group for a free re-issue.",
-        "btn_activate": "Activate Now / View Activation Page",
+        "credits_available": "Claim {amount} distribution credits",
+        "credits_claimed": "{amount} distribution credits claimed",
+        "invalid_hint": "The activation key is no longer valid on this machine ({error}). The Free Edition still works normally. Re-check the key or contact official WeChat Work for a re-issue.",
+        "btn_activate": "Upgrade / View Activation Page",
         "btn_revoke": "Unbind This Machine's License",
         "btn_refresh": "Refresh License Info",
-        "confirm_revoke": "Really unbind the license on this machine? You will return to free trial state immediately and can re-apply any time with your Machine ID.",
+        "confirm_revoke": "Really unbind the license on this machine? You will return to the Free Edition immediately and can re-apply any time with your Machine ID.",
         "usage_desc": "Distributed by Melosian Creation, © IMERL NETWORK LIMITED. Granted a personal & commercial, non-exclusive, non-transferable, single-machine local license. Redistribution, SaaS-ification, reverse engineering, or use in any online platform service is prohibited. See full terms via 'View EULA Again' above.",
         "factory_defaults": "Factory defaults:"
       }

@@ -8,7 +8,7 @@ import {
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLicense } from "@/contexts/LicenseContext";
-import { ACTIVATION_ROUTE, LICENSE_STATUS_LABEL_EN, LICENSE_STATUS_LABEL_ZH, WEB_LICENSE_TRIAL_DAYS } from "@/constants/license";
+import { ACTIVATION_ROUTE, LICENSE_STATUS_LABEL_EN, LICENSE_STATUS_LABEL_ZH } from "@/constants/license";
 import { useTranslation } from "react-i18next";
 
 interface NavChild {
@@ -118,13 +118,13 @@ export function AppLayout({ children }: { children: React.ReactNode }): React.Re
               borderColor: (() => {
                 if (licenseLoading || !info) return "var(--border-primary)";
                 if (info.status === "activated") return "rgba(34,197,94,0.55)";
-                if (info.status === "trial") return "var(--border-accent)";
+                if (info.status === "free") return "var(--border-accent)";
                 return "rgba(239,68,68,0.55)";
               })(),
               backgroundColor: (() => {
                 if (licenseLoading || !info) return "var(--bg-secondary)";
                 if (info.status === "activated") return "rgba(34,197,94,0.08)";
-                if (info.status === "trial") return "var(--accent-weak)";
+                if (info.status === "free") return "var(--accent-weak)";
                 return "rgba(239,68,68,0.08)";
               })(),
             }}
@@ -135,13 +135,13 @@ export function AppLayout({ children }: { children: React.ReactNode }): React.Re
                 borderColor: (() => {
                   if (licenseLoading || !info) return "var(--border-primary)";
                   if (info.status === "activated") return "rgba(34,197,94,0.6)";
-                  if (info.status === "trial") return "var(--border-accent)";
+                  if (info.status === "free") return "var(--border-accent)";
                   return "rgba(239,68,68,0.6)";
                 })(),
                 color: (() => {
                   if (licenseLoading || !info) return "var(--fg-muted)";
                   if (info.status === "activated") return "#16a34a";
-                  if (info.status === "trial") return "var(--accent)";
+                  if (info.status === "free") return "var(--accent)";
                   return "#ef4444";
                 })(),
               }}
@@ -152,18 +152,18 @@ export function AppLayout({ children }: { children: React.ReactNode }): React.Re
               <div className="flex items-center gap-2">
                 <span
                   className="font-mono text-[10px] uppercase tracking-[0.2em]"
-                  style={{ color: licenseLoading || !info ? "var(--fg-muted)" : (info.status === "activated" ? "#16a34a" : (info.status === "trial" ? "var(--accent)" : "#ef4444")) }}
+                  style={{ color: licenseLoading || !info ? "var(--fg-muted)" : (info.status === "activated" ? "#16a34a" : (info.status === "free" ? "var(--accent)" : "#ef4444")) }}
                 >
                   {licenseLoading || !info ? t("common:status_en.loading") : LICENSE_STATUS_LABEL_EN[info.status]}
                 </span>
-                {!licenseLoading && info?.status === "trial" ? (
-                  <span className="chip chip-accent">{t("common:chip.trial_days_left", { current: info.trial_days_left, total: WEB_LICENSE_TRIAL_DAYS })}</span>
-                ) : null}
                 {!licenseLoading && info?.status === "activated" ? (
-                  <span className="chip" style={{ borderColor: "rgba(34,197,94,0.6)", color: "#16a34a" }}>{t("common:chip.perpetual_free")}</span>
+                  <span className="chip" style={{ borderColor: "rgba(34,197,94,0.6)", color: "#16a34a" }}>{LICENSE_STATUS_LABEL_ZH.activated}</span>
                 ) : null}
-                {!licenseLoading && (info?.status === "expired" || info?.status === "invalid") ? (
-                  <span className="chip" style={{ borderColor: "rgba(239,68,68,0.6)", color: "#ef4444" }}>{info.status === "expired" ? t("common:status.expired") : t("common:status.invalid")}</span>
+                {!licenseLoading && info?.status === "free" ? (
+                  <span className="chip chip-accent">{LICENSE_STATUS_LABEL_ZH.free}</span>
+                ) : null}
+                {!licenseLoading && info?.status === "invalid" ? (
+                  <span className="chip" style={{ borderColor: "rgba(239,68,68,0.6)", color: "#ef4444" }}>{LICENSE_STATUS_LABEL_ZH.invalid}</span>
                 ) : null}
               </div>
               <div className="mt-0.5 truncate text-xs" style={{ color: "var(--fg-secondary)" }}>
@@ -186,57 +186,32 @@ export function AppLayout({ children }: { children: React.ReactNode }): React.Re
         <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center gap-4 border-b px-6 backdrop-blur" style={{ borderColor: "var(--border-primary)", backgroundColor: "rgba(11,11,13,0.72)" }}>
           <div className="flex min-w-0 flex-1 flex-col">
             <span className="font-mono text-[10px] uppercase tracking-[0.22em]" style={{ color: "var(--fg-muted)" }}>
-              {NAV.find(n => (n.to != null && loc.pathname.startsWith(n.to.replace(/\/[^/]*$/, ""))) || n.to === "/" + loc.pathname.split("/")[1]) ? t(`nav:${NAV.find(n => (n.to != null && loc.pathname.startsWith(n.to.replace(/\/[^/]*$/, ""))) || n.to === "/" + loc.pathname.split("/")[1])!.key}.label_en` as any) : t("nav:breadcrumb.workspace")}
+              {loc.pathname === ACTIVATION_ROUTE
+                ? "ACTIVATION"
+                : NAV.find(n => (n.to != null && loc.pathname.startsWith(n.to.replace(/\/[^/]*$/, ""))) || n.to === "/" + loc.pathname.split("/")[1]) ? t(`nav:${NAV.find(n => (n.to != null && loc.pathname.startsWith(n.to.replace(/\/[^/]*$/, ""))) || n.to === "/" + loc.pathname.split("/")[1])!.key}.label_en` as any) : t("nav:breadcrumb.workspace")}
             </span>
-            <span className="text-sm" style={{ color: "var(--fg-secondary)" }}>{NAV.find(n => n.to != null && loc.pathname.startsWith(n.to)) ? t(`nav:${NAV.find(n => n.to != null && loc.pathname.startsWith(n.to))!.key}.label_zh` as any) : "—"}</span>
+            <span className="text-sm" style={{ color: "var(--fg-secondary)" }}>
+              {loc.pathname === ACTIVATION_ROUTE
+                ? t("nav:breadcrumb.activation")
+                : NAV.find(n => n.to != null && loc.pathname.startsWith(n.to)) ? t(`nav:${NAV.find(n => n.to != null && loc.pathname.startsWith(n.to))!.key}.label_zh` as any) : "—"}
+            </span>
           </div>
           <div className="flex items-center gap-2">
             <div className="chip">{t("common:label_en.data")}</div>
             <div className="chip chip-accent">{t("common:chip.sony_industrial")}</div>
             {!licenseLoading && info ? (
               info.status === "activated" ? (
-                <span className="chip" style={{ borderColor: "rgba(34,197,94,0.55)", color: "#16a34a" }}>{t("common:chip.license_perpetual")}</span>
-              ) : info.status === "trial" ? (
-                <span className="chip chip-accent">{t("common:chip.trial_days_left", { current: info.trial_days_left, total: WEB_LICENSE_TRIAL_DAYS })}</span>
+                <span className="chip" style={{ borderColor: "rgba(34,197,94,0.55)", color: "#16a34a" }}>{LICENSE_STATUS_LABEL_ZH.activated}</span>
+              ) : info.status === "free" ? (
+                <span className="chip chip-accent">{LICENSE_STATUS_LABEL_ZH.free}</span>
               ) : (
-                <span className="chip" style={{ borderColor: "rgba(239,68,68,0.55)", color: "#ef4444" }}>{t("common:chip.license_need_activate")}</span>
+                <span className="chip" style={{ borderColor: "rgba(239,68,68,0.55)", color: "#ef4444" }}>{LICENSE_STATUS_LABEL_ZH.invalid}</span>
               )
             ) : null}
           </div>
         </header>
         <div className="flex-1 min-h-0 overflow-y-auto relative">
-          {(() => {
-            const expired = !licenseLoading && !!info && (info.status === "expired" || info.status === "invalid");
-            const licenseExempt = loc.pathname === ACTIVATION_ROUTE || loc.pathname === "/settings" || loc.pathname === "/distribution/release";
-            if (!expired || licenseExempt) return <>{children}</>;
-            return (
-              <div className="relative h-full w-full">
-                <div style={{ opacity: 0.28, filter: "blur(0)" }}>{children}</div>
-                <div className="absolute inset-0 z-40 flex items-center justify-center px-6" style={{ backgroundColor: "rgba(0,0,0,0.58)", backdropFilter: "blur(1.5px)" }}>
-                  <div className="panel p-8 max-w-lg w-full" style={{ borderColor: "rgba(239,68,68,0.55)" }}>
-                    <div className="flex items-center gap-3 mb-3">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-md border" style={{ borderColor: "rgba(239,68,68,0.6)", backgroundColor: "rgba(239,68,68,0.1)", color: "#ef4444" }}>
-                        <KeyRound size={18} />
-                      </div>
-                      <div>
-                        <div className="font-mono text-[10px] uppercase tracking-[0.2em]" style={{ color: "#ef4444" }}>{info?.status === "invalid" ? "LICENSE INVALID" : "LICENSE EXPIRED"}</div>
-                        <div className="text-base font-medium mt-0.5" style={{ color: "var(--fg-primary)" }}>{info?.status === "invalid" ? LICENSE_STATUS_LABEL_ZH.invalid : LICENSE_STATUS_LABEL_ZH.expired}</div>
-                      </div>
-                    </div>
-                    <div className="text-sm leading-relaxed" style={{ color: "var(--fg-secondary)" }}>
-                      {info?.status === "expired"
-                        ? `您的免费试用已到期。请加入 AirTone Studio 官方微信社群，凭【机器码】向运营同事申请永久免费激活码，即可继续使用全部 DSP 功能。`
-                        : `本机授权无效（${info?.error ?? "未知原因"}）。请重新检查机器码与激活码，或联系官方社群免费补发。`}
-                    </div>
-                    <div className="mt-5 flex flex-wrap gap-3">
-                      <button type="button" onClick={() => nav(ACTIVATION_ROUTE)} className="btn btn-primary" style={{ backgroundColor: "#ef4444", borderColor: "#ef4444", color: "#fff" }}>{t("common:btn.goto_activation")}</button>
-                      <button type="button" onClick={() => nav("/distribution/release")} className="btn btn-ghost">{t("common:btn.goto_distribution")}</button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            );
-          })()}
+          {children}
         </div>
       </main>
     </div>

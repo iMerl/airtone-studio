@@ -1,9 +1,13 @@
 {
   "page_title": {
     "en": "ACTIVATION · Activate Workstation",
-    "zh": "Activate AirTone Studio · Perpetual Free"
+    "zh": "Upgrade to AirTone Studio Activated Edition"
   },
-  "subtitle": "AirTone Studio standalone includes a 14-day free trial. Join the official WeChat group, provide your Machine ID, and the team will issue a perpetual activation key for lifelong use of all features.",
+  "subtitle": "The free edition is fully functional forever — no activation required. Activate to become the Activated Edition and claim 50 distribution credits on Melosian Workplace.",
+  "status": {
+    "free_chip": "Free Edition · All features available",
+    "activated_chip": "Activated Edition · Credits unlocked"
+  },
   "step1": {
     "en": "STEP 1 · MACHINE ID",
     "zh": "Copy Your Machine ID",
@@ -14,15 +18,15 @@
     "security_desc": "Your Machine ID is a one-way hash of hardware & OS info — it contains no personal data. It remains stable on the same hardware; a major hardware change or OS reinstall will require re-issuance."
   },
   "step2": {
-    "en": "STEP 2 · ADD CONTACT",
-    "zh": "Add the Ops Team on WeChat Work",
+    "en": "STEP 2 · CONTACT",
+    "zh": "Contact Ops on WeChat Work",
     "group_name": "AirTone Studio · Official Ops (WeChat Work)",
-    "group_desc": "Scan to add the Ops team on WeChat Work. Once added, send the message you copied, and they will invite you to the official creators group and issue a perpetual free activation key.",
+    "group_desc": "Scan to add the Ops team on WeChat Work for music distribution, Activated Edition and credit inquiries. Include your Machine ID in the message.",
     "message_label": "Send the message below",
-    "message_template": "Activate AirTone Studio, Machine ID: {machine}",
-    "message_copy": "Copy Activation Message",
-    "chip_perpetual": "Perpetual Free",
-    "chip_eula": "EULA Accepted",
+    "message_template": "AirTone Studio user, Machine ID: {machine}. I'd like to ask about music distribution and Activated Edition benefits.",
+    "message_copy": "Copy Message",
+    "chip_issue": "Distribution",
+    "chip_credit": "50 Credits",
     "chip_bound": "Machine Bound",
     "qr_placeholder": {
       "title": "WECHAT QR PLACEHOLDER",
@@ -32,16 +36,38 @@
     }
   },
   "step3": {
-    "en": "STEP 3 · ACTIVATE KEY",
-    "zh": "Paste your activation key (ATS prefix + 128 chars · supports full paste)",
-    "placeholder": "Paste the key issued by the team here (ATS... dashes are auto-stripped)\n\nExample:\nATSK-XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX...",
-    "activated_title": "This machine is activated. License: Perpetual Free. Key tail: ",
+    "en": "STEP 3 · ACTIVATION KEY",
+    "zh": "Enter your activation key (optional · ATS prefix + 128 chars)",
+    "placeholder": "Paste the key issued by the team here — dashes are auto-stripped.\n\nWithout a key, the free edition still works normally.",
+    "submit": "Upgrade to Activated Edition",
+    "activated_title": "This machine is Activated Edition. Key tail: ",
     "error_signature_invalid": "Signature verification failed. Ensure the key is complete and exactly as issued.",
-    "error_machine_mismatch": "Key does not match this Machine ID. Submit the new Machine ID to the group and re-apply.",
+    "error_machine_mismatch": "Key does not match this Machine ID. Send the Machine ID to the official WeChat Work contact and re-apply.",
     "error_format": "Key format incorrect. Verify it is fully pasted and no segments are missing.",
     "error_payload": "Key payload parse failed — version mismatch or content was tampered.",
     "error_request": "Invalid request parameters.",
-    "error_unknown": "Activation failed ({reason}). Check your input or contact the official group.",
-    "tip_footer": "Tip: Activation keys are bound to this Machine ID only. After hardware change / reinstall you need a new key. You can re-enter this page or unbind the license from Preferences → About → License Info."
+    "error_unknown": "Activation failed ({reason}). The free edition still works — check your input or contact official WeChat Work.",
+    "tip_footer": "Tip: Activation keys are bound to this Machine ID only. After a hardware change / reinstall you need a new key. An invalid key never blocks the free edition; re-activate or unbind any time in Preferences → About."
+  },
+  "benefits": {
+    "en": "ACTIVATED BENEFIT",
+    "zh": "Activated Edition Benefits",
+    "title": "{amount} Distribution Credits",
+    "unit": "CREDITS",
+    "desc": "After activation you can claim 50 distribution credits on Melosian Workplace for single and album releases. One redemption per machine; credits are granted after Workplace verification.",
+    "locked": "Activate to claim",
+    "claim": "Claim {amount} Credits",
+    "claimed": "Claimed",
+    "claimed_at": "Claimed at {date}",
+    "view_credential": "View Redemption Credential",
+    "credential_title": "Redemption Credential",
+    "credential_key_label": "Activation Key",
+    "credential_desc": "Open the Workplace redemption page and paste the information below. The platform verifies the key and de-duplicates by Machine ID before granting credits.",
+    "copy": "Copy Credential",
+    "open": "Open Workplace Redemption Page",
+    "claim_success": "Redemption credential ready",
+    "claim_success_desc": "Paste the credential on the Workplace redemption page to receive {amount} credits.",
+    "unlocked_desc": "Activated Edition unlocked — claim your 50 distribution credits.",
+    "error": "Claim failed ({reason})"
   }
 }

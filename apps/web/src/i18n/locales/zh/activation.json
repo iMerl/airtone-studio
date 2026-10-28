@@ -1,9 +1,13 @@
 {
   "page_title": {
     "en": "ACTIVATION · 激活工作站",
-    "zh": "激活 AirTone Studio · 永久免费版"
+    "zh": "升级 AirTone Studio 正式版"
   },
-  "subtitle": "AirTone Studio 单机版提供 14 天免费试用。加入官方微信社群，提供您的「机器码」后，由同事发放永久免费激活码，激活后即可长期使用全部功能。",
+  "subtitle": "免费版无需激活即可永久使用全部功能。输入激活码后成为正式版，并可领取 Melosian Workplace 音乐平台 50 个发行积分。",
+  "status": {
+    "free_chip": "免费版 · 全部功能可用",
+    "activated_chip": "正式版 · 已解锁发行积分"
+  },
   "step1": {
     "en": "STEP 1 · MACHINE ID",
     "zh": "复制您的机器码",
@@ -14,15 +18,15 @@
     "security_desc": "机器码由本机硬件与系统信息单向哈希后生成，不包含个人隐私数据。同一台机器稳定；更换主要硬件或系统重装后需要重新申请。"
   },
   "step2": {
-    "en": "STEP 2 · ADD CONTACT",
-    "zh": "添加运营企业微信",
+    "en": "STEP 2 · CONTACT",
+    "zh": "联系运营企业微信",
     "group_name": "AirTone Studio · 官方运营企业微信",
-    "group_desc": "扫码添加运营同学的企业微信，添加成功后发送前面复制的激活话术，运营同学将邀请您进入官方创作者社群，并发放永久免费激活码。",
+    "group_desc": "扫码添加运营同学的企业微信，可咨询音乐发行、开通正式版与积分领取。发消息时请附上机器码，便于快速核对。",
     "message_label": "发送以下话术",
-    "message_template": "激活 AirTone Studio，机器码：{machine}",
-    "message_copy": "复制激活话术",
-    "chip_perpetual": "永久免费",
-    "chip_eula": "EULA 已同意",
+    "message_template": "AirTone Studio 用户，机器码：{machine}，我想咨询音乐发行与正式版权益",
+    "message_copy": "复制话术",
+    "chip_issue": "发行咨询",
+    "chip_credit": "50 发行积分",
     "chip_bound": "机器码绑定",
     "qr_placeholder": {
       "title": "WECHAT QR PLACEHOLDER",
@@ -32,16 +36,38 @@
     }
   },
   "step3": {
-    "en": "STEP 3 · ACTIVATE KEY",
-    "zh": "输入激活码（ATS 前缀 + 128 字符 · 支持整体粘贴）",
-    "placeholder": "将同事发放的激活码粘贴到这里即可，ATS...  分段的连字符会自动忽略\n\n例如：\nATSK-XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX-XXXXXXX...",
-    "activated_title": "本机已激活，授权：永久免费版。激活码尾号：",
-    "error_signature_invalid": "激活码签名校验失败，请确认激活码完整且与同事发放的完全一致。",
-    "error_machine_mismatch": "激活码与本机机器码不匹配。请将机器码重新发至官方社群重新申请。",
+    "en": "STEP 3 · ACTIVATION KEY",
+    "zh": "输入激活码（可选 · ATS 前缀 + 128 字符）",
+    "placeholder": "将运营发放的激活码粘贴到这里即可，分段连字符会自动忽略。\n\n未激活不会影响免费版使用。",
+    "submit": "升级为正式版",
+    "activated_title": "本机已是正式版，激活码尾号：",
+    "error_signature_invalid": "激活码签名校验失败，请确认激活码完整且与运营发放的完全一致。",
+    "error_machine_mismatch": "激活码与本机机器码不匹配。请将机器码重新发至官方企业微信重新申请。",
     "error_format": "激活码格式不正确。请检查是否粘贴完整、或是否遗漏分段。",
     "error_payload": "激活码内容解析失败，版本不匹配或内容被篡改。",
     "error_request": "请求参数非法。",
-    "error_unknown": "激活失败（{reason}）。请检查输入或联系官方社群。",
-    "tip_footer": "提示：激活码仅与本机机器码绑定，换机/换硬件/重装系统需要重新申请。您可随时在【偏好设置 → 关于 → 授权信息】处重新进入本页或解绑本机授权。"
+    "error_unknown": "激活失败（{reason}）。免费版仍可正常使用，请检查输入或联系官方企业微信。",
+    "tip_footer": "提示：激活码仅与本机机器码绑定，换机/换硬件/重装系统后需要重新申请。激活码失效不会影响免费版功能，可随时在【偏好设置 → 关于】重新激活或解绑。"
+  },
+  "benefits": {
+    "en": "ACTIVATED BENEFIT",
+    "zh": "正式版专属权益",
+    "title": "{amount} 个发行积分",
+    "unit": "CREDITS",
+    "desc": "激活正式版后，可在 Melosian Workplace 音乐平台领取 50 个发行积分，用于单曲与专辑的上架发行。每台机器仅可兑换一次，积分到账以 Workplace 校验结果为准。",
+    "locked": "激活正式版后可领取",
+    "claim": "领取 {amount} 发行积分",
+    "claimed": "已领取",
+    "claimed_at": "领取于 {date}",
+    "view_credential": "查看兑换凭证",
+    "credential_title": "兑换凭证",
+    "credential_key_label": "激活码",
+    "credential_desc": "打开 Workplace 兑换页并粘贴以下信息，平台会校验激活码并按机器码去重后发放积分。",
+    "copy": "复制兑换信息",
+    "open": "打开 Workplace 兑换页",
+    "claim_success": "已生成兑换凭证",
+    "claim_success_desc": "请到 Workplace 兑换页粘贴凭证，完成 {amount} 积分入账。",
+    "unlocked_desc": "正式版已解锁，可领取 50 发行积分。",
+    "error": "领取失败（{reason}）"
   }
 }

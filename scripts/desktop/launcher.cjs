@@ -60,6 +60,20 @@ const getModelDir = (runtimeDir) => path.join(runtimeDir, 'models');
 const getBuiltinLyricsModelsDir = (runtimeDir) => path.join(runtimeDir, 'data', 'models', 'built-in');
 
 const ensureDir = (p) => fs.mkdirSync(p, { recursive: true });
+
+const readVersionInfo = (runtimeDir) => {
+  try {
+    const raw = fs.readFileSync(path.join(runtimeDir, 'version.json'), 'utf8');
+    const data = JSON.parse(raw);
+    return {
+      version: typeof data?.version === 'string' ? data.version : '',
+      buildDate: typeof data?.build_date === 'string' ? data.build_date : '',
+    };
+  } catch {
+    return { version: '', buildDate: '' };
+  }
+};
+
 const fileExists = (p) => {
   try {
     fs.accessSync(p, fs.constants.R_OK);
@@ -181,6 +195,7 @@ const startApiServer = (runtimeDir, apiPort, workspaceRoot, logFn) =>
     const modelPath = path.join(getModelDir(runtimeDir), 'htdemucs.onnx');
     const irDir = getIrDir(runtimeDir);
     const builtinLyricsDir = getBuiltinLyricsModelsDir(runtimeDir);
+    const versionInfo = readVersionInfo(runtimeDir);
 
     const env = {
       ...process.env,
@@ -191,6 +206,8 @@ const startApiServer = (runtimeDir, apiPort, workspaceRoot, logFn) =>
       BULLMQ_MODE: 'memory',
       NODE_ENV: 'production',
       AIRTONE_API_KEY: process.env.AIRTONE_API_KEY ?? '',
+      AIRTONE_APP_VERSION: versionInfo.version || process.env.AIRTONE_APP_VERSION || '',
+      AIRTONE_BUILD_DATE: versionInfo.buildDate || process.env.AIRTONE_BUILD_DATE || '',
       FFMPEG_PATH: ffmpegBin,
       FFPROBE_PATH: ffprobeBin,
     };

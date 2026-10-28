@@ -2,7 +2,7 @@ import React, { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import { AudioLines, Upload, FolderOpen, Sparkles, PlayCircle, CheckCircle2, Waves, CircuitBoard, Droplets, ThermometerSun, Grid3x3, AlertTriangle } from "lucide-react";
+import { AudioLines, Upload, FolderOpen, Sparkles, PlayCircle, CheckCircle2, Waves, CircuitBoard, Droplets, ThermometerSun, Grid3x3 } from "lucide-react";
 import { DropZone } from "@/components/common/DropZone";
 import { PresetCard, type PresetKind } from "@/components/common/PresetCard";
 import { CollapsibleSection } from "@/components/common/CollapsibleSection";
@@ -11,8 +11,6 @@ import { PlatformTargetSwitcher } from "@/components/common/PlatformTargetSwitch
 import { CtaBar } from "@/components/common/CtaBar";
 import { useApiKey } from "@/contexts/ApiKeyContext";
 import { useToast } from "@/components/ui/toast";
-import { useLicense } from "@/contexts/LicenseContext";
-import { ACTIVATION_ROUTE } from "@/constants/license";
 import {
   SMART_MASTERING_PAYLOAD_SCHEMA, AEROTONE_PAYLOAD_SCHEMA, MASTERING_PLATFORM_TARGETS,
   CREATE_MASTERING_BODY_SCHEMA, CREATE_AEROTONE_BODY_SCHEMA, buildAeroTonePayload,
@@ -25,20 +23,11 @@ export function MasteringCreatePage({ aerotone = false }: { aerotone?: boolean }
   const nav = useNavigate();
   const { fetchWithAuth } = useApiKey();
   const toast = useToast();
-  const license = useLicense();
 
   const [file, setFile] = useState<File | null>(null);
   const [uploadKey, setUploadKey] = useState<string | null>(null);
   const [presetKey, setPresetKey] = useState<string>(aerotone ? "default_clarity" : "default");
   const [platform, setPlatform] = useState<MasteringPlatformKey>("spotify");
-
-  const licenseStatus = license.info?.status ?? "trial";
-  const licenseActive = licenseStatus === "activated" || licenseStatus === "trial";
-  const licenseHintText = (() => {
-    if (licenseStatus === "activated") return null;
-    if (licenseStatus === "trial") return null;
-    return t("mastering:license_hint");
-  })();
 
   const MASTERING_PRESETS: PresetKind[] = useMemo(() => MASTERING_PRESET_META.map(m => ({
     key: m.key,
@@ -122,7 +111,7 @@ export function MasteringCreatePage({ aerotone = false }: { aerotone?: boolean }
     }
   };
 
-  const canSubmit = !!uploadKey && !!file && licenseActive;
+  const canSubmit = !!uploadKey && !!file;
 
   const submit = async () => {
     try {
@@ -224,17 +213,6 @@ export function MasteringCreatePage({ aerotone = false }: { aerotone?: boolean }
         primary={{ label_en: aerotone ? t("mastering:btn.start_aerotone_en") : t("mastering:btn.start_mastering_en"), label_zh: aerotone ? t("common:btn.start_aerotone") : t("common:btn.start_mastering"), disabled: !canSubmit, onClick: submit, icon: Sparkles }}
         secondary={{ label_en: t("mastering:btn.save_template_en"), label_zh: t("common:btn.save_template"), onClick: () => toast.info({ title: t("common:toast.info.template_save_hint") }), icon: Grid3x3, disabled: false }}
       />
-      {licenseHintText ? (
-        <div className="flex items-start gap-2 rounded-md border px-4 py-3 -mt-2" style={{ borderColor: "rgba(239,68,68,0.35)", backgroundColor: "rgba(239,68,68,0.06)" }}>
-          <AlertTriangle size={16} style={{ color: "#ef4444", marginTop: 2 }} />
-          <div className="flex flex-wrap items-center gap-2 text-sm" style={{ color: "#ef4444" }}>
-            <span>{licenseHintText}</span>
-            <button type="button" className="btn-primary !py-1 !px-2 text-xs inline-flex items-center gap-1" onClick={() => nav(ACTIVATION_ROUTE)}>
-              <Sparkles size={12} /> {t("common:btn.goto_activation")}
-            </button>
-          </div>
-        </div>
-      ) : null}
     </div>
   );
 }

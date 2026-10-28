@@ -10,7 +10,6 @@ import * as child_process from "node:child_process";
 import { TaskEntity } from "../../../database/entities/all-entities";
 import { BaseDspProcessor, type DspStep, type ProcessingContext } from "../../queue/base-dsp.processor";
 import { TaskProgressGateway } from "../../realtime/task-progress.gateway";
-import { LicenseService } from "../../license/license.service";
 import { ModelDownloadManager } from "../engines/model-download.manager";
 import { EnginesFactory, type AsrEngine, type VadEngine } from "../engines/asr-transformers.engine";
 import type { TranscribeOpts } from "../engines/asr-engine.interface";
@@ -60,11 +59,10 @@ export class LyricsProcessor extends BaseDspProcessor<LyricsJobPayload> {
   constructor(
     @InjectRepository(TaskEntity) tasksRepo: Repository<TaskEntity>,
     gateway: TaskProgressGateway,
-    licenseSvc: LicenseService,
     private readonly modelMgr: ModelDownloadManager,
     private readonly enginesFactory: EnginesFactory,
   ) {
-    super(tasksRepo, gateway, licenseSvc);
+    super(tasksRepo, gateway);
   }
 
   override async process(job: Job): Promise<any> {

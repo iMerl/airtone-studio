@@ -30,4 +30,18 @@ export class LicenseController {
     const info = await this.service.revoke();
     return { ok: true as const, info };
   }
+
+  @Get("/benefits")
+  async benefits() {
+    return this.service.getBenefits();
+  }
+
+  @Post("/benefits/claim")
+  async claimBenefits() {
+    const result = await this.service.claimBenefits();
+    if (!result.ok) {
+      throw new HttpException({ ok: false, error: result.error }, HttpStatus.FORBIDDEN);
+    }
+    return result.data;
+  }
 }

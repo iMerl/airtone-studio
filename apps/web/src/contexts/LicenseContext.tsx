@@ -1,28 +1,33 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import {
+  CLAIM_BENEFITS_RESPONSE_SCHEMA,
+  LICENSE_BENEFITS_DTO_SCHEMA,
   LICENSE_INFO_DTO_SCHEMA,
   type ActivateResponseDto,
+  type ClaimBenefitsResponseDto,
+  type LicenseBenefitsDto,
   type LicenseInfoDto,
 } from "@airtone/shared";
 import { useApiKey } from "./ApiKeyContext";
 
 interface CtxShape {
   info: LicenseInfoDto | null;
+  benefits: LicenseBenefitsDto | null;
   loading: boolean;
   refresh: () => Promise<LicenseInfoDto | null>;
+  refreshBenefits: () => Promise<LicenseBenefitsDto | null>;
   activate: (licenseKey: string) => Promise<{ ok: boolean; error?: string; info?: LicenseInfoDto }>;
   revoke: () => Promise<LicenseInfoDto | null>;
+  claimBenefits: () => Promise<{ ok: boolean; error?: string; data?: ClaimBenefitsResponseDto }>;
 }
 
 const Ctx = createContext<CtxShape | null>(null);
 
 function fallback(): LicenseInfoDto {
   return LICENSE_INFO_DTO_SCHEMA.parse({
-    status: "trial",
+    status: "free",
     machine_id: "000000000000000000000000",
     machine_id_display: "0000-0000-0000-0000-0000-0000",
-    trial_started_at: Math.floor(Date.now() / 1000),
-    trial_days_left: 14,
     activated_at: null,
     license_key_tail: null,
     error: null,
@@ -41,6 +46,7 @@ export function isPlaceholderMachineId(display: string | null | undefined): bool
 export function LicenseProvider({ children }: { children: React.ReactNode }): React.ReactElement {
   const { fetchWithAuth } = useApiKey();
   const [info, setInfo] = useState<LicenseInfoDto | null>(null);
+  const [benefits, setBenefits] = useState<LicenseBenefitsDto | null>(null);
   const [loading, setLoading] = useState(true);
   const infoRef = useRef<LicenseInfoDto | null>(null);
   infoRef.current = info;
@@ -63,6 +69,22 @@ export function LicenseProvider({ children }: { children: React.ReactNode }): Re
     }
   }, [fetchWithAuth]);
 
+  const refreshBenefits = useCallback(async (): Promise<LicenseBenefitsDto | null> => {
+    try {
+      const r = await fetchWithAuth("/api/license/benefits");
+      if (!r.ok) return null;
+      const data = await r.json().catch(() => null);
+      const parsed = LICENSE_BENEFITS_DTO_SCHEMA.safeParse(data);
+      if (parsed.success) {
+        setBenefits(parsed.data);
+        return parsed.data;
+      }
+      return null;
+    } catch {
+      return null;
+    }
+  }, [fetchWithAuth]);
+
   const activate = useCallback(
     async (licenseKey: string): Promise<{ ok: boolean; error?: string; info?: LicenseInfoDto }> => {
       try {
@@ -76,6 +98,7 @@ export function LicenseProvider({ children }: { children: React.ReactNode }): Re
           const parsed = LICENSE_INFO_DTO_SCHEMA.safeParse(json.info);
           const next = parsed.success ? parsed.data : json.info as LicenseInfoDto;
           setInfo(next);
+          void refreshBenefits();
           return { ok: true, info: next };
         }
         return { ok: false, error: (json as any)?.error ?? "ACTIVATE_FAILED" };
@@ -83,7 +106,7 @@ export function LicenseProvider({ children }: { children: React.ReactNode }): Re
         return { ok: false, error: e?.message ?? "ACTIVATE_NETWORK_ERROR" };
       }
     },
-    [fetchWithAuth],
+    [fetchWithAuth, refreshBenefits],
   );
 
   const revoke = useCallback(async (): Promise<LicenseInfoDto | null> => {
@@ -94,20 +117,37 @@ export function LicenseProvider({ children }: { children: React.ReactNode }): Re
         const parsed = LICENSE_INFO_DTO_SCHEMA.safeParse((data as any)?.info);
         if (parsed.success) {
           setInfo(parsed.data);
+          void refreshBenefits();
           return parsed.data;
         }
       }
     } catch {}
     return refresh();
-  }, [fetchWithAuth, refresh]);
+  }, [fetchWithAuth, refresh, refreshBenefits]);
+
+  const claimBenefits = useCallback(async (): Promise<{ ok: boolean; error?: string; data?: ClaimBenefitsResponseDto }> => {
+    try {
+      const r = await fetchWithAuth("/api/license/benefits/claim", { method: "POST" });
+      const json = await r.json().catch(() => null);
+      if (!r.ok) {
+        return { ok: false, error: (json as any)?.error ?? "CLAIM_FAILED" };
+      }
+      const parsed = CLAIM_BENEFITS_RESPONSE_SCHEMA.safeParse(json);
+      if (!parsed.success) return { ok: false, error: "CLAIM_BAD_RESPONSE" };
+      void refreshBenefits();
+      return { ok: true, data: parsed.data };
+    } catch (e: any) {
+      return { ok: false, error: e?.message ?? "CLAIM_NETWORK_ERROR" };
+    }
+  }, [fetchWithAuth, refreshBenefits]);
 
   useEffect(() => {
-    void refresh();
-  }, [refresh]);
+    void refresh().then(() => { void refreshBenefits(); });
+  }, [refresh, refreshBenefits]);
 
   const value = useMemo<CtxShape>(
-    () => ({ info, loading, refresh, activate, revoke }),
-    [info, loading, refresh, activate, revoke],
+    () => ({ info, benefits, loading, refresh, refreshBenefits, activate, revoke, claimBenefits }),
+    [info, benefits, loading, refresh, refreshBenefits, activate, revoke, claimBenefits],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

@@ -19,7 +19,7 @@
     "activate_busy": "正在校验激活码…",
     "activated_back": "已激活 · 返回总览",
     "goto_activation": "前往激活",
-    "goto_dashboard": "先不激活，继续试用 →",
+    "goto_dashboard": "继续使用免费版 →",
     "goto_distribution": "查看合作发行平台",
     "goto_distribution_dsp": "查看我们的合作发行 DSP →",
     "view_all": "查看全部",
@@ -34,10 +34,9 @@
     "create_new": "创建新任务"
   },
   "status": {
-    "trial": "试用中",
-    "expired": "试用已到期",
-    "activated": "永久免费版",
-    "invalid": "授权无效",
+    "free": "免费版",
+    "activated": "正式版",
+    "invalid": "激活码失效",
     "loading": "加载中...",
     "loading_license": "正在读取授权状态…",
     "completed": "已完成",
@@ -51,10 +50,9 @@
     "optional": "可选"
   },
   "status_en": {
-    "trial": "TRIAL",
-    "expired": "EXPIRED",
-    "activated": "PERPETUAL",
-    "invalid": "INVALID",
+    "free": "FREE",
+    "activated": "ACTIVATED",
+    "invalid": "KEY INVALID",
     "loading": "LOADING"
   },
   "label_en": {
@@ -72,13 +70,12 @@
   },
   "chip": {
     "recommended": "推荐",
-    "perpetual_free": "永久免费版",
-    "no_time_limit": "无时间限制",
+    "perpetual_free": "正式版",
+    "no_time_limit": "永久可用",
     "data_data": "Data",
     "sony_industrial": "Sony Industrial",
-    "license_perpetual": "授权：永久免费",
-    "trial_days_left": "试用 {current}/{total}",
-    "license_need_activate": "授权需要激活"
+    "license_perpetual": "授权：正式版",
+    "free_edition": "免费版"
   },
   "toast": {
     "success": {
@@ -86,7 +83,7 @@
       "enqueued": "已入队处理",
       "saved": "已保存",
       "copied": "机器码已复制",
-      "activated": "激活成功 · 永久免费版",
+      "activated": "激活成功 · 正式版",
       "settings_reset": "已重置为出厂设置",
       "api_key_saved": "已保存内网 API Key",
       "machine_id_refreshed": "机器码已刷新",
@@ -115,10 +112,10 @@
     }
   },
   "desc": {
-    "copied_desc": "可直接粘贴至官方微信社群领取免费激活码。",
-    "activated_desc": "感谢加入 AirTone Studio 官方社群，祝您创作愉快 🎧",
+    "copied_desc": "可直接粘贴至官方运营企业微信。",
+    "activated_desc": "正式版已生效，可前往【激活】页面领取 50 发行积分 🎧",
     "not_activated_desc": "无需解绑授权。",
-    "license_revoked_desc": "工作站已回到免费试用状态。",
+    "license_revoked_desc": "工作站已回到免费版。",
     "copyright_lines": {
       "line1": "本地处理 · 作品数据全程在本机",
       "line2": "单机零登录 · 可选内网 API Key 保护",
@@ -127,12 +124,9 @@
   },
   "format": {
     "uploaded": "已上传 ✓",
-    "days_left": "剩 {current}/{total} 天",
-    "trial_days": "免费试用 {current}/{total} 天",
-    "free_trial_days": "免费试用 {days}/{total} 天",
     "key_length": "已输入字符（去重/去符号）：{current} / 132（ATSK + 128）",
     "key_incomplete": "完整粘贴后即可激活",
-    "key_ready": "长度满足，可以点击【立即激活】",
+    "key_ready": "长度满足，可以点击【升级为正式版】",
     "license_tail": "尾号 {tail}",
     "activated_at": "激活于 {date}"
   }

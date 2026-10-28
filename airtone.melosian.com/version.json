@@ -1,0 +1,24 @@
+{
+  "latest": "0.1.0",
+  "released_at": "2026-10-28",
+  "download_page": "https://airtone.melosian.com/download.html",
+  "notes": {
+    "zh": "本次更新：免费版取消使用期限；正式版可领取 Melosian Workplace 50 发行积分；新增启动时自动检查更新。",
+    "en": "This release: the Free Edition has no time limit; Activated Edition can claim 50 Melosian Workplace distribution credits; automatic update check on startup.",
+    "ja": "今回の更新：無料版の利用期限を撤廃。正式版は Melosian Workplace の配信クレジット 50 を取得可能。起動時の自動アップデート確認を追加。"
+  },
+  "downloads": {
+    "win": {
+      "cn": "https://pan.baidu.com/s/1i1oD3GPdT5_FcRbzw3BqOQ?pwd=8888",
+      "intl": "https://drive.google.com/drive/u/0/folders/1Pf1zZVMpUzbfUGEZEVHIlBVZUg7ev3ln"
+    },
+    "macArm": {
+      "cn": "https://pan.baidu.com/s/1i1oD3GPdT5_FcRbzw3BqOQ?pwd=8888",
+      "intl": "https://drive.google.com/drive/u/0/folders/1Pf1zZVMpUzbfUGEZEVHIlBVZUg7ev3ln"
+    },
+    "macIntel": {
+      "cn": "https://pan.baidu.com/s/1i1oD3GPdT5_FcRbzw3BqOQ?pwd=8888",
+      "intl": "https://drive.google.com/drive/u/0/folders/1Pf1zZVMpUzbfUGEZEVHIlBVZUg7ev3ln"
+    }
+  }
+}

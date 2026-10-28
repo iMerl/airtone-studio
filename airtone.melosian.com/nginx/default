@@ -402,4 +402,9 @@ server {
         root /var/www/airtone.melosian.com/;
         index index.html;
 
+        location = /version.json {
+                add_header Cache-Control "no-store, no-cache, must-revalidate" always;
+                try_files $uri =404;
+        }
+
 }

@@ -1,25 +1,28 @@
-import { Injectable, Logger, OnModuleInit } from "@nestjs/common";
+import { Injectable, OnModuleInit } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { IsNull, Repository } from "typeorm";
 import {
   computeMachineId,
-  computeMachineIdPayloadHash,
   formatMachineDisplay,
   verifyLicenseKey,
-  TRIAL_DAYS,
   type VerifyResult,
 } from "../../shared/license";
 import { SettingKVEntity } from "../../database/entities/all-entities";
-import type { LicenseInfoDto, LicenseStatus } from "@airtone/shared";
+import type { ClaimBenefitsResponseDto, LicenseBenefitsDto, LicenseInfoDto, LicenseStatus } from "@airtone/shared";
 
 export const LICENSE_KEY_KV = "__license.key" as const;
 export const LICENSE_ACTIVATED_AT_KV = "__license.activated_at" as const;
-export const TRIAL_STARTED_AT_KV = "__license.trial_started_at" as const;
+export const LICENSE_CREDITS_CLAIMED_AT_KV = "__license.credits_claimed_at" as const;
+
+export const CREDITS_AMOUNT = 50;
+export const DEFAULT_WORKPLACE_REDEEM_URL = "https://workplace.melosian.com/airtone/redeem";
+
+function getRedeemUrl(): string {
+  return process.env.AIRTONE_WORKPLACE_REDEEM_URL?.trim() || DEFAULT_WORKPLACE_REDEEM_URL;
+}
 
 @Injectable()
 export class LicenseService implements OnModuleInit {
-  private readonly logger = new Logger(LicenseService.name);
-
   constructor(
     @InjectRepository(SettingKVEntity) private readonly kvRepo: Repository<SettingKVEntity>,
   ) {}
@@ -29,7 +32,7 @@ export class LicenseService implements OnModuleInit {
   }
 
   private async ensureRows(): Promise<void> {
-    const keys = [LICENSE_KEY_KV, LICENSE_ACTIVATED_AT_KV, TRIAL_STARTED_AT_KV];
+    const keys = [LICENSE_KEY_KV, LICENSE_ACTIVATED_AT_KV, LICENSE_CREDITS_CLAIMED_AT_KV];
     for (const k of keys) {
       const exist = await this.kvRepo.findOne({ where: { setting_key: k as any, user_id: IsNull() } });
       if (exist) continue;
@@ -61,28 +64,13 @@ export class LicenseService implements OnModuleInit {
     }
   }
 
-  private async seedTrialStartedAtIfMissing(): Promise<number> {
-    const v = await this.getKV(TRIAL_STARTED_AT_KV);
-    if (typeof v === "number" && Number.isFinite(v)) return v;
-    const now = Math.floor(Date.now() / 1000);
-    await this.setKV(TRIAL_STARTED_AT_KV, now);
-    return now;
-  }
-
   public async getInfo(): Promise<LicenseInfoDto> {
     await this.ensureRows();
     const machineId = computeMachineId();
     const licenseKey = await this.getKV(LICENSE_KEY_KV) as string | null;
     const activatedAt = await this.getKV(LICENSE_ACTIVATED_AT_KV) as number | null;
-    let trialStartedAt = await this.getKV(TRIAL_STARTED_AT_KV) as number | null;
-    if (trialStartedAt == null) trialStartedAt = await this.seedTrialStartedAtIfMissing();
 
-    const now = Math.floor(Date.now() / 1000);
-    const trialEndsAt = trialStartedAt + TRIAL_DAYS * 24 * 3600;
-    const daysLeftRaw = Math.max(0, Math.floor((trialEndsAt - now) / 24 / 3600));
-    const trialDaysLeft = Math.min(TRIAL_DAYS, daysLeftRaw);
-
-    let status: LicenseStatus;
+    let status: LicenseStatus = "free";
     let error: string | null = null;
 
     if (licenseKey) {
@@ -90,11 +78,10 @@ export class LicenseService implements OnModuleInit {
       if (r.ok) {
         status = "activated";
       } else {
-        status = trialEndsAt < now ? "invalid" : "trial";
-        error = `KEY_INVALID:${r.reason}`;
+        // 激活码失效不再影响使用，仅降级为免费版并给出提示
+        status = "invalid";
+        error = r.reason;
       }
-    } else {
-      status = trialEndsAt < now ? "expired" : "trial";
     }
 
     const keyTail = licenseKey ? licenseKey.replace(/[^A-Z2-7]/g, "").slice(-6).toUpperCase() : null;
@@ -103,8 +90,6 @@ export class LicenseService implements OnModuleInit {
       status,
       machine_id: machineId,
       machine_id_display: formatMachineDisplay(machineId),
-      trial_started_at: trialStartedAt,
-      trial_days_left: status === "activated" ? TRIAL_DAYS : trialDaysLeft,
       activated_at: activatedAt,
       license_key_tail: keyTail,
       error,
@@ -123,7 +108,6 @@ export class LicenseService implements OnModuleInit {
     }
     await this.setKV(LICENSE_KEY_KV, key);
     await this.setKV(LICENSE_ACTIVATED_AT_KV, Math.floor(Date.now() / 1000));
-    await this.seedTrialStartedAtIfMissing();
     const info = await this.getInfo();
     return { ok: true, info };
   }
@@ -131,13 +115,45 @@ export class LicenseService implements OnModuleInit {
   public async revoke(): Promise<LicenseInfoDto> {
     await this.setKV(LICENSE_KEY_KV, null);
     await this.setKV(LICENSE_ACTIVATED_AT_KV, null);
+    await this.setKV(LICENSE_CREDITS_CLAIMED_AT_KV, null);
     return this.getInfo();
   }
 
-  public async requireActivatedOrTrial(): Promise<{ allowed: boolean; status: LicenseStatus; reason?: string }> {
+  public async getBenefits(): Promise<LicenseBenefitsDto> {
     const info = await this.getInfo();
-    if (info.status === "activated") return { allowed: true, status: "activated" };
-    if (info.status === "trial") return { allowed: true, status: "trial" };
-    return { allowed: false, status: info.status, reason: info.error ?? "TRIAL_EXPIRED" };
+    const claimedAt = await this.getKV(LICENSE_CREDITS_CLAIMED_AT_KV) as number | null;
+    return {
+      credits_amount: CREDITS_AMOUNT,
+      eligible: info.status === "activated",
+      claimed: typeof claimedAt === "number",
+      claimed_at: typeof claimedAt === "number" ? claimedAt : null,
+      redeem_url: getRedeemUrl(),
+    };
+  }
+
+  public async claimBenefits(): Promise<{ ok: boolean; error?: string; data?: ClaimBenefitsResponseDto }> {
+    const info = await this.getInfo();
+    if (info.status !== "activated") {
+      return { ok: false, error: "NOT_ACTIVATED" };
+    }
+    const licenseKey = await this.getKV(LICENSE_KEY_KV) as string | null;
+    if (!licenseKey) {
+      return { ok: false, error: "NO_LICENSE_KEY" };
+    }
+    let claimedAt = await this.getKV(LICENSE_CREDITS_CLAIMED_AT_KV) as number | null;
+    if (typeof claimedAt !== "number") {
+      claimedAt = Math.floor(Date.now() / 1000);
+      await this.setKV(LICENSE_CREDITS_CLAIMED_AT_KV, claimedAt);
+    }
+    return {
+      ok: true,
+      data: {
+        ok: true,
+        claimed_at: claimedAt,
+        redeem_url: getRedeemUrl(),
+        machine_id_display: info.machine_id_display,
+        license_key: licenseKey,
+      },
+    };
   }
 }

@@ -21,6 +21,7 @@ import { TasksModule } from "./modules/tasks/tasks.module";
 import { TemplatesModule } from "./modules/templates/templates.module";
 import { UploadModule } from "./modules/upload/upload.module";
 import { LicenseModule } from "./modules/license/license.module";
+import { AppInfoModule } from "./modules/app-info/app-info.module";
 
 const bullmqMode = process.env.BULLMQ_MODE || "memory";
 
@@ -88,6 +89,7 @@ const bullRootConfig = bullmqMode === "redis"
     TemplatesModule,
     UploadModule,
     LicenseModule,
+    AppInfoModule,
   ],
   controllers: [],
   providers: [

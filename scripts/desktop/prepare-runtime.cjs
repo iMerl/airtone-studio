@@ -420,6 +420,19 @@ const detectArch = (argv) => {
   return process.arch === 'arm64' ? 'mac-arm64' : 'mac-x64';
 };
 
+const writeVersionManifest = (runtimeDir, arch) => {
+  let version = '0.0.0';
+  try {
+    version = String(JSON.parse(fs.readFileSync(path.join(PROJECT_ROOT, 'package.json'), 'utf8')).version || version);
+  } catch {}
+  const d = new Date();
+  const pad = (n) => String(n).padStart(2, '0');
+  const buildDate = `${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}`;
+  const payload = { version, build_date: buildDate, arch };
+  fs.writeFileSync(path.join(runtimeDir, 'version.json'), JSON.stringify(payload, null, 2), 'utf8');
+  process.stdout.write(`[prepare-runtime] version.json 写入：version=${version} build=${buildDate} arch=${arch}\n`);
+};
+
 const main = () => {
   const arch = detectArch(process.argv);
   process.stdout.write(`[prepare-runtime] target arch=${arch}\n`);
@@ -460,6 +473,7 @@ const main = () => {
   }
 
   copyModelWithFallback(path.join(RUNTIME_DIR, 'models'));
+  writeVersionManifest(RUNTIME_DIR, arch);
   const lyricsRes = copyLyricsBuiltinModels(RUNTIME_DIR);
   if (lyricsRes.missing.length > 0) {
     process.stderr.write(`[prepare-runtime] ⚠️  lyrics built-in 缺失: ${lyricsRes.missing.join(", ")}（首次安装后可由 Settings 页面引导下载，不影响启动）\n`);

@@ -19,7 +19,7 @@
     "activate_busy": "Verifying key…",
     "activated_back": "Activated · Back to Dashboard",
     "goto_activation": "Go to Activation",
-    "goto_dashboard": "Skip & Continue Trial →",
+    "goto_dashboard": "Continue with Free Edition →",
     "goto_distribution": "View Partner DSPs",
     "goto_distribution_dsp": "View Our DSP Partners →",
     "view_all": "View All",
@@ -34,10 +34,9 @@
     "create_new": "Create New"
   },
   "status": {
-    "trial": "In Trial",
-    "expired": "Trial Expired",
-    "activated": "Perpetual License",
-    "invalid": "Invalid License",
+    "free": "Free Edition",
+    "activated": "Activated Edition",
+    "invalid": "Key Invalid",
     "loading": "Loading...",
     "loading_license": "Reading license status…",
     "completed": "Completed",
@@ -51,10 +50,9 @@
     "optional": "Optional"
   },
   "status_en": {
-    "trial": "TRIAL",
-    "expired": "EXPIRED",
-    "activated": "PERPETUAL",
-    "invalid": "INVALID",
+    "free": "FREE",
+    "activated": "ACTIVATED",
+    "invalid": "KEY INVALID",
     "loading": "LOADING"
   },
   "label_en": {
@@ -72,13 +70,12 @@
   },
   "chip": {
     "recommended": "RECOMMENDED",
-    "perpetual_free": "Perpetual Free",
-    "no_time_limit": "No Time Limit",
+    "perpetual_free": "Activated Edition",
+    "no_time_limit": "Forever",
     "data_data": "Data",
     "sony_industrial": "Sony Industrial",
-    "license_perpetual": "License: Perpetual",
-    "trial_days_left": "Trial {current}/{total}",
-    "license_need_activate": "Activation Required"
+    "license_perpetual": "License: Activated",
+    "free_edition": "Free Edition"
   },
   "toast": {
     "success": {
@@ -86,7 +83,7 @@
       "enqueued": "Queued for processing",
       "saved": "Saved",
       "copied": "Machine ID copied",
-      "activated": "Activated · Perpetual License",
+      "activated": "Activated · Activated Edition",
       "settings_reset": "Reset to factory defaults",
       "api_key_saved": "LAN API Key saved",
       "machine_id_refreshed": "Machine ID refreshed",
@@ -115,10 +112,10 @@
     }
   },
   "desc": {
-    "copied_desc": "Paste it into the official WeChat group to claim your free activation key.",
-    "activated_desc": "Welcome to the AirTone Studio community. Enjoy creating! 🎧",
+    "copied_desc": "Paste it into the official WeChat Work contact.",
+    "activated_desc": "Activated Edition is active. Claim your 50 distribution credits on the Activation page 🎧",
     "not_activated_desc": "No license to unbind.",
-    "license_revoked_desc": "Workstation has been returned to free trial mode.",
+    "license_revoked_desc": "Workstation has returned to the Free Edition.",
     "copyright_lines": {
       "line1": "Local processing · all audio stays on this machine",
       "line2": "Standalone zero-login mode · optional LAN API Key protection",
@@ -127,12 +124,9 @@
   },
   "format": {
     "uploaded": "UPLOADED ✓",
-    "days_left": "{current}/{total} days left",
-    "trial_days": "Free Trial {current}/{total} days",
-    "free_trial_days": "Free trial {days}/{total} days",
     "key_length": "Characters entered (whitespace stripped): {current} / 132 (ATSK + 128)",
     "key_incomplete": "Paste the complete key to activate",
-    "key_ready": "Length OK, click Activate Now",
+    "key_ready": "Length OK, click Upgrade to Activated Edition",
     "license_tail": "Tail {tail}",
     "activated_at": "Activated {date}"
   }

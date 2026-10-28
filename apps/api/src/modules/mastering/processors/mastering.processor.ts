@@ -11,7 +11,6 @@ import { TaskEntity } from "../../../database/entities/all-entities";
 import { BaseDspProcessor, DspStep, ProcessingContext, sanitizeFilename } from "../../queue/base-dsp.processor";
 import { TaskProgressGateway } from "../../realtime/task-progress.gateway";
 import { SettingsService } from "../../settings/settings.service";
-import { LicenseService } from "../../license/license.service";
 import type { SmartMasteringPayload } from "@airtone/shared";
 import ffmpegMaker = require("fluent-ffmpeg");
 import type { FfmpegCommand } from "fluent-ffmpeg";
@@ -49,9 +48,8 @@ export class MasteringProcessor extends BaseDspProcessor<SmartMasteringPayload> 
     @InjectRepository(TaskEntity) tasksRepo: Repository<TaskEntity>,
     gateway: TaskProgressGateway,
     private readonly settings: SettingsService,
-    licenseService: LicenseService,
   ) {
-    super(tasksRepo, gateway, licenseService);
+    super(tasksRepo, gateway);
   }
 
   async process(job: Job) {

@@ -4,14 +4,16 @@ import { useSettings } from "@/contexts/SettingsContext";
 import { useTheme } from "@/contexts/ThemeContext";
 import { useApiKey } from "@/contexts/ApiKeyContext";
 import { useToast } from "@/components/ui/toast";
-import { FACTORY_SETTINGS, MASTERING_PRESET_LIST, LYRICS_MODEL, LYRICS_OUTPUT_FORMAT, type LyricsModel, type LyricsModelStatusRO } from "@airtone/shared";
+import { FACTORY_SETTINGS, MASTERING_PRESET_LIST, LYRICS_MODEL, LYRICS_OUTPUT_FORMAT, type LyricsModel, type LyricsModelStatusRO, type AppVersionDto, type UpdateCheckDto } from "@airtone/shared";
 import { SliderWithNumber } from "@/components/common/SliderWithNumber";
 import { useEula } from "@/hooks/useEula";
 import { EulaModal } from "@/components/common/EulaModal";
+import { UpdateDialog } from "@/components/common/UpdateChecker";
+import { fetchAppVersion, fetchUpdateCheck } from "@/lib/update";
 import { isPlaceholderMachineId, useLicense } from "@/contexts/LicenseContext";
 import { useNavigate } from "react-router-dom";
-import { ACTIVATION_ROUTE, WEB_LICENSE_TRIAL_DAYS, LICENSE_STATUS_LABEL_EN, LICENSE_STATUS_LABEL_ZH } from "@/constants/license";
-import { Copy, KeyRound, RefreshCw, Clock, Gauge, Mic2, Sparkles, FileText, CheckCircle2, Download, XCircle, Trash2 } from "lucide-react";
+import { ACTIVATION_ROUTE, LICENSE_STATUS_LABEL_EN, LICENSE_STATUS_LABEL_ZH } from "@/constants/license";
+import { Copy, KeyRound, RefreshCw, Clock, Gauge, Mic2, Sparkles, FileText, CheckCircle2, Download, XCircle, Trash2, Gift } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { cn, fmtBytes, fmtSpeed, fmtDuration } from "@/lib/utils";
 
@@ -35,9 +37,32 @@ export function SettingsPage(): React.ReactElement {
   const toast = useToast();
   const { version, acceptance, accepted, revoke, reset: resetEula } = useEula();
   const [showEula, setShowEula] = React.useState(false);
-  const { info: license, revoke: revokeLicense, refresh: refreshLicense } = useLicense();
+  const { info: license, benefits, revoke: revokeLicense, refresh: refreshLicense } = useLicense();
   const nav = useNavigate();
   const [showFactoryDefaults, setShowFactoryDefaults] = React.useState(false);
+  const [appInfo, setAppInfo] = React.useState<AppVersionDto | null>(null);
+  const [updateInfo, setUpdateInfo] = React.useState<UpdateCheckDto | null>(null);
+  const [updateBusy, setUpdateBusy] = React.useState(false);
+
+  React.useEffect(() => {
+    void fetchAppVersion(fetchWithAuth).then(setAppInfo);
+  }, [fetchWithAuth]);
+
+  const checkUpdate = async () => {
+    if (updateBusy) return;
+    setUpdateBusy(true);
+    const result = await fetchUpdateCheck(fetchWithAuth);
+    setUpdateBusy(false);
+    if (!result) {
+      toast.warn({ title: t("settings:group.about.update.error") });
+      return;
+    }
+    if (!result.has_update) {
+      toast.info({ title: t("settings:group.about.update.latest", { version: result.current }) });
+      return;
+    }
+    setUpdateInfo(result);
+  };
 
   const [models, setModels] = React.useState<LyricsModelStatusRO[]>([]);
   const [downloadMirror, setDownloadMirror] = React.useState<Record<LyricsModel, boolean>>({
@@ -125,7 +150,7 @@ export function SettingsPage(): React.ReactElement {
 
   if (loading || !settings) return <div className="mx-auto max-w-5xl px-6 py-10 text-sm" style={{ color: "var(--fg-muted)" }}>{t("common:status.loading")}</div>;
 
-  const appVersion = settings.app_version || "0.1.0";
+  const appVersion = appInfo?.version || settings.app_version || "0.1.0";
   const versionPrefix = t("settings:group.about.version", { version: appVersion }).split(`v${appVersion}`)[0];
   const desc2 = t("settings:group.about.desc_2");
   const desc2Sep = desc2.indexOf(" · ");
@@ -372,7 +397,13 @@ export function SettingsPage(): React.ReactElement {
             <Group title_en={t("settings:group.about.en")} title_zh={t("settings:group.about.zh")}>
               <div className="panel p-5" style={{ backgroundColor: "var(--bg-primary)" }}>
                 <div className="text-sm leading-relaxed space-y-3" style={{ color: "var(--fg-secondary)" }}>
-                  <p>{versionPrefix}<b style={{color: "var(--fg-primary)"}}>v{appVersion}</b>（<span className="chip chip-accent">{t("settings:group.about.standalone_chip")}</span>）</p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span>{versionPrefix}<b style={{color: "var(--fg-primary)"}}>v{appVersion}</b>（<span className="chip chip-accent">{t("settings:group.about.standalone_chip")}</span>）</span>
+                    {appInfo?.build_date ? <span className="chip">BUILD {appInfo.build_date}</span> : null}
+                    <button type="button" className="btn-ghost inline-flex items-center gap-1 !py-1 !px-2 text-[11px]" onClick={checkUpdate} disabled={updateBusy}>
+                      <RefreshCw size={12} className={updateBusy ? "animate-spin" : ""} /> {t("settings:group.about.update.check")}
+                    </button>
+                  </div>
                   <p>{t("settings:group.about.desc_1")}</p>
                   <p>{desc2Prefix}<span className="chip chip-accent">{desc2Chip}</span></p>
                   <p>{t("settings:group.about.desc_3")}</p>
@@ -429,13 +460,13 @@ export function SettingsPage(): React.ReactElement {
                         borderColor: (() => {
                           if (!license) return "var(--border-primary)";
                           if (license.status === "activated") return "rgba(34,197,94,0.55)";
-                          if (license.status === "trial") return "var(--border-accent)";
+                          if (license.status === "free") return "var(--border-accent)";
                           return "rgba(239,68,68,0.55)";
                         })(),
                         backgroundColor: (() => {
                           if (!license) return "var(--bg-secondary)";
                           if (license.status === "activated") return "rgba(34,197,94,0.08)";
-                          if (license.status === "trial") return "var(--accent-weak)";
+                          if (license.status === "free") return "var(--accent-weak)";
                           return "rgba(239,68,68,0.08)";
                         })(),
                       }}
@@ -448,14 +479,14 @@ export function SettingsPage(): React.ReactElement {
                               ? "var(--border-primary)"
                               : license.status === "activated"
                                 ? "rgba(34,197,94,0.6)"
-                                : license.status === "trial"
+                                : license.status === "free"
                                   ? "var(--border-accent)"
                                   : "rgba(239,68,68,0.6)",
                             color: !license
                               ? "var(--fg-muted)"
                               : license.status === "activated"
                                 ? "#16a34a"
-                                : license.status === "trial"
+                                : license.status === "free"
                                   ? "var(--accent)"
                                   : "#ef4444",
                           }}
@@ -473,14 +504,14 @@ export function SettingsPage(): React.ReactElement {
                                     ? "var(--border-primary)"
                                     : license.status === "activated"
                                       ? "rgba(34,197,94,0.55)"
-                                      : license.status === "trial"
+                                      : license.status === "free"
                                         ? "var(--border-accent)"
                                         : "rgba(239,68,68,0.55)",
                                   color: !license
                                     ? "var(--fg-muted)"
                                     : license.status === "activated"
                                       ? "#16a34a"
-                                      : license.status === "trial"
+                                      : license.status === "free"
                                         ? "var(--accent)"
                                         : "#ef4444",
                                 }}
@@ -490,21 +521,32 @@ export function SettingsPage(): React.ReactElement {
                               <span className="text-sm font-medium" style={{ color: "var(--fg-primary)" }}>
                                 {!license ? t("common:status.loading_license") : LICENSE_STATUS_LABEL_ZH[license.status]}
                               </span>
-                              {license?.status === "trial" ? (
-                                <span className="chip chip-accent">{t("settings:group.about.license.trial_hint", { current: license.trial_days_left, total: WEB_LICENSE_TRIAL_DAYS })}</span>
+                              {license?.status === "free" ? (
+                                <span className="chip chip-accent">{t("settings:group.about.license.free_hint")}</span>
                               ) : null}
                               {license?.status === "activated" && license.license_key_tail ? (
                                 <span className="chip" style={{ borderColor: "rgba(34,197,94,0.55)", color: "#16a34a" }}>{t("settings:group.about.license.tail_hint", { tail: license.license_key_tail })}</span>
+                              ) : null}
+                              {license?.status === "activated" && benefits ? (
+                                <button
+                                  type="button"
+                                  className="chip inline-flex items-center gap-1"
+                                  style={!benefits.claimed ? { borderColor: "var(--border-accent)", color: "var(--accent)" } : undefined}
+                                  onClick={() => nav(ACTIVATION_ROUTE)}
+                                >
+                                  <Gift size={12} />
+                                  {benefits.claimed
+                                    ? t("settings:group.about.license.credits_claimed", { amount: benefits.credits_amount })
+                                    : t("settings:group.about.license.credits_available", { amount: benefits.credits_amount })}
+                                </button>
                               ) : null}
                               {license?.activated_at ? (
                                 <span className="chip">{t("settings:group.about.license.activated_hint", { date: new Date(license.activated_at * 1000).toLocaleString() })}</span>
                               ) : null}
                             </div>
-                            {(license?.status === "expired" || license?.status === "invalid") ? (
+                            {license?.status === "invalid" ? (
                               <div className="mt-2 text-sm" style={{ color: "#ef4444" }}>
-                                {license.status === "expired"
-                                  ? t("settings:group.about.license.expired_hint")
-                                  : t("settings:group.about.license.invalid_hint", { error: license.error ?? "UNKNOWN" })}
+                                {t("settings:group.about.license.invalid_hint", { error: license.error ?? "UNKNOWN" })}
                               </div>
                             ) : null}
                           </div>
@@ -617,6 +659,7 @@ export function SettingsPage(): React.ReactElement {
                 onDismiss={() => setShowEula(false)}
                 onCloseAfterAccept={() => setShowEula(false)}
               />
+              {updateInfo ? <UpdateDialog info={updateInfo} onClose={() => setUpdateInfo(null)} /> : null}
             </Group>
           )}
         </section>
