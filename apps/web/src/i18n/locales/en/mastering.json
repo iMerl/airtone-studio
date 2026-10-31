@@ -21,7 +21,7 @@
       "drop_title": "Drop files here",
       "drop_subtitle": "MP3 / WAV / FLAC / AAC / OGG supported · ≤ 500MB per file",
       "tip_source": "Upload 44.1kHz 16bit WAV source for best output quality",
-      "tip_platform": "Target platform drives final LUFS — match it to your release",
+      "tip_platform": "One universal master serves all major platforms: -14 LUFS / -2.0 dBTP / 44.1kHz 16-bit",
       "tip_chain": "6 DSP stages: Filter → Distortion → Chorus/Flanger → IR Convolve → Noise → Peak Limiter"
     },
     "preset": {

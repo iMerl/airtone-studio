@@ -31,6 +31,10 @@ type ReportRecord = Record<string, unknown>;
 
 interface LoudnessPlatform {
   platform: string;
+  platform_name?: string;
+  normalization_lufs?: number | null;
+  gain_applied_db?: number | null;
+  codec?: string;
   integrated_lufs: number | null;
   lra: number | null;
   true_peak_db: number | null;
@@ -129,7 +133,8 @@ export function TaskDetailPage({ module: _module }: { module: string | null }): 
   }
 
   function PlatformRow({ p }: { p: LoudnessPlatform }) {
-    const name = PLATFORM_NAMES[p.platform] ?? p.platform;
+    const name = p.platform_name ?? PLATFORM_NAMES[p.platform] ?? p.platform;
+    const gain = typeof p.gain_applied_db === "number" ? p.gain_applied_db : null;
     return (
       <div className="flex items-center justify-between rounded-md border px-3 py-2"
         style={{ borderColor: p.passed ? "rgba(16,185,129,.25)" : "var(--border-primary)", backgroundColor: "var(--bg-secondary)" }}>
@@ -141,6 +146,9 @@ export function TaskDetailPage({ module: _module }: { module: string | null }): 
         </div>
         <div className="flex items-center gap-3 font-mono text-[11px]">
           <span style={{ color: "var(--fg-secondary)" }}>{fmtDb(p.integrated_lufs)} LUFS</span>
+          {gain !== null && (
+            <span style={{ color: "var(--fg-muted)" }}>{gain === 0 ? "±0.0" : gain.toFixed(1)} dB</span>
+          )}
           <span style={{ color: p.passed ? "var(--success)" : "var(--error)" }}>{p.passed ? "PASS" : "FAIL"}</span>
         </div>
       </div>

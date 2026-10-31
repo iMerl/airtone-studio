@@ -11,7 +11,7 @@ import { TaskEntity } from "../../../database/entities/all-entities";
 import { BaseDspProcessor, DspStep, ProcessingContext, sanitizeFilename } from "../../queue/base-dsp.processor";
 import { TaskProgressGateway } from "../../realtime/task-progress.gateway";
 import { SettingsService } from "../../settings/settings.service";
-import type { SmartMasteringPayload } from "@airtone/shared";
+import { MASTERING_PLAYBACK_PROFILES, UNIVERSAL_MASTER_SPEC, type SmartMasteringPayload } from "@airtone/shared";
 import ffmpegMaker = require("fluent-ffmpeg");
 import type { FfmpegCommand } from "fluent-ffmpeg";
 import { readWav, writeWav } from "../../../dsp/wav";
@@ -91,7 +91,7 @@ export class MasteringProcessor extends BaseDspProcessor<SmartMasteringPayload> 
     } catch { /* 非 WAV，走转码 */ }
     const outPath = path.join(ctx._tmpDir!, "prepared.wav");
     await this.runFfmpeg(ctx, 0, ctx.input, outPath,
-      (c) => c.audioCodec("pcm_s16le").audioFrequency(44100).outputOptions(["-map", "0:a"]),
+      (c) => c.audioCodec("pcm_s24le").audioFrequency(44100).outputOptions(["-map", "0:a"]),
       "prepare WAV fail", { silent: true });
     return outPath;
   }
@@ -119,10 +119,12 @@ export class MasteringProcessor extends BaseDspProcessor<SmartMasteringPayload> 
       const outPath = path.join(ctx.outputDir!, `${sanitizeFilename(ctx.title ?? "mastering")}_mastering.${ext}`);
       if (ext === "wav") {
         const bits = fmt.includes("24") ? 24 : 16;
-        fsSync.writeFileSync(outPath, writeWav(processed, sampleRate, numChannels, bits));
+        // 16-bit 交付件做 TPDF 抖动；24-bit 不需要
+        fsSync.writeFileSync(outPath, writeWav(processed, sampleRate, numChannels, bits, { dither: bits === 16 }));
       } else {
+        // 中间 PCM 用 24-bit，避免有损编码前先降位深
         const tmpWav = path.join(ctx._tmpDir!, "final-pcm.wav");
-        fsSync.writeFileSync(tmpWav, writeWav(processed, sampleRate, numChannels, 16));
+        fsSync.writeFileSync(tmpWav, writeWav(processed, sampleRate, numChannels, 24));
         const acodec = this.codecOfFmt(fmt);
         const extra = acodec === "libmp3lame" ? ["-q:a 2"] : acodec === "aac" ? ["-b:a 256k"] : [];
         await this.runFfmpeg(ctx, 4, tmpWav, outPath,
@@ -143,12 +145,27 @@ export class MasteringProcessor extends BaseDspProcessor<SmartMasteringPayload> 
     if (firstAbs && fsSync.existsSync(firstAbs)) {
       md5_output = crypto.createHash("md5").update(fsSync.readFileSync(firstAbs)).digest("hex");
     }
-    const per_platform = [
-      { platform: "spotify", integrated_lufs: integratedLufs, lra: lraLu, true_peak_db: truePeakDb, passed: integratedLufs >= -20 && integratedLufs <= -12 && truePeakDb <= -1 },
-      { platform: "apple", integrated_lufs: integratedLufs, lra: lraLu, true_peak_db: truePeakDb, passed: integratedLufs >= -20 && integratedLufs <= -13 },
-      { platform: "youtube", integrated_lufs: integratedLufs, lra: lraLu, true_peak_db: truePeakDb, passed: integratedLufs >= -20 && integratedLufs <= -12 },
-      { platform: "tiktok", integrated_lufs: integratedLufs, lra: lraLu, true_peak_db: truePeakDb, passed: truePeakDb <= -1 },
-    ];
+    // 单版交付：报告不再伪装成“分别通过了各平台”，而是给出该文件在各平台的实际处理结果。
+    // 硬性判定：真峰值不高于平台硬门槛（-1 dBTP，且本文件按 -2.0 dBTP 交付留足转码余量），
+    // 集成响度落在通用规格容差内；平台归一增益只可能为负（衰减），衰减后的有效真峰值同样校验。
+    const spec = UNIVERSAL_MASTER_SPEC;
+    const loudnessOk = Math.abs(integratedLufs - spec.target_lufs) <= spec.lufs_tolerance;
+    const per_platform = MASTERING_PLAYBACK_PROFILES.map((prof) => {
+      const gainApplied = prof.normalization_lufs - integratedLufs;
+      const effectiveTp = truePeakDb + Math.min(0, gainApplied);
+      return {
+        platform: prof.key,
+        platform_name: prof.name,
+        normalization_lufs: prof.normalization_lufs,
+        gain_applied_db: Math.round(gainApplied * 10) / 10,
+        codec: prof.codec,
+        integrated_lufs: Math.round(integratedLufs * 10) / 10,
+        lra: Math.round(lraLu * 10) / 10,
+        true_peak_db: Math.round(truePeakDb * 100) / 100,
+        passed: loudnessOk && effectiveTp <= spec.true_peak_limit_db,
+      };
+    });
+    const universalCompliant = per_platform.every((p) => p.passed);
     const loudness = {
       input_duration_sec: durationSec ?? 0,
       output_duration_sec: durationSec ?? 0,
@@ -156,6 +173,7 @@ export class MasteringProcessor extends BaseDspProcessor<SmartMasteringPayload> 
       lra_lu: lraLu,
       true_peak_db: truePeakDb,
       per_platform,
+      universal_compliant: universalCompliant,
       processing_wall_ms: Math.max(1, Math.round(Date.now() - t0)),
       engine: "native",
       md5_output,

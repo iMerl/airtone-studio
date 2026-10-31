@@ -11,6 +11,28 @@ export type MasteringPreset = typeof MASTERING_PRESET_LIST[number];
 const PLATFORM_KEYS = ["spotify", "apple", "youtube", "tiktok", "broadcast", "podcast", "custom"] as const;
 export type MasteringPlatformKey = typeof PLATFORM_KEYS[number];
 
+// ===== 通用单版交付规格（一次导出服务所有主流平台）=====
+// 取各平台归一目标中最响的一档（-14 LUFS），平台只会衰减、不会提升；
+// 真峰值取 -2.0 dBTP，为 AAC/Opus/Vorbis 有损转码的 intersample 过冲留余量。
+export const UNIVERSAL_MASTER_SPEC = {
+  target_lufs: -14,
+  ceiling_db: -2.0,
+  sample_rate: 44100,
+  bit_depth: 16,
+  max_lra_lu: 8,
+  lufs_tolerance: 0.5,
+  true_peak_limit_db: -1.0,
+} as const;
+
+// 各平台播放端的响度归一目标与转码格式（用于交付报告中的处理矩阵）
+export const MASTERING_PLAYBACK_PROFILES = [
+  { key: "spotify", name: "Spotify", normalization_lufs: -14, codec: "Vorbis/AAC" },
+  { key: "apple", name: "Apple Music", normalization_lufs: -16, codec: "AAC" },
+  { key: "youtube", name: "YouTube", normalization_lufs: -14, codec: "Opus/AAC" },
+  { key: "tiktok", name: "抖音 / TikTok / 视频号", normalization_lufs: -14, codec: "AAC" },
+] as const;
+export type MasteringPlaybackProfile = typeof MASTERING_PLAYBACK_PROFILES[number];
+
 // ===== JSON 数据源校验 =====
 export const EQ_BAND_SCHEMA = z.object({
   type: z.enum(["peaking", "lowpass", "highpass", "lowshelf", "highshelf"]),
@@ -58,8 +80,8 @@ export const SMART_MASTERING_PAYLOAD_SCHEMA = z.object({
   air_db: z.number().min(0).max(5).default(1.5),
   dynamic_amount: z.number().min(0).max(100).default(50),
   makeup_gain_db: z.number().min(0).max(6).default(1.5),
-  target_lufs: z.number().min(-24).max(-5).default(-14),
-  ceiling_db: z.number().min(-2).max(-0.1).default(-1.0),
+  target_lufs: z.number().min(-24).max(-5).default(UNIVERSAL_MASTER_SPEC.target_lufs),
+  ceiling_db: z.number().min(-2).max(-0.1).default(UNIVERSAL_MASTER_SPEC.ceiling_db),
   eq_low_shelf_db: z.number().min(-6).max(6).default(0.0),
   eq_mid_peak_db: z.number().min(-6).max(6).default(0.0),
   eq_high_shelf_db: z.number().min(-6).max(6).default(0.5),
@@ -135,6 +157,11 @@ export type CreateMasteringBody = z.infer<typeof CREATE_MASTERING_BODY_SCHEMA>;
 
 export const LOUDNESS_REPORT_PER_PLATFORM_SCHEMA = z.object({
   platform: z.string(),
+  platform_name: z.string().optional(),
+  // 该平台播放端的响度归一目标，以及本文件会被调整的增益（负数=衰减）
+  normalization_lufs: z.number().nullable().optional(),
+  gain_applied_db: z.number().nullable().optional(),
+  codec: z.string().optional(),
   integrated_lufs: z.number().nullable(),
   lra: z.number().nullable(),
   true_peak_db: z.number().nullable(),
@@ -148,6 +175,7 @@ export const LOUDNESS_REPORT_SCHEMA = z.object({
   lra_lu: z.number(),
   true_peak_db: z.number(),
   per_platform: z.array(LOUDNESS_REPORT_PER_PLATFORM_SCHEMA),
+  universal_compliant: z.boolean().optional(),
   sheet_music_pdf_path: z.string().optional(),
   sheet_music_mid_path: z.string().optional(),
   processing_wall_ms: z.number(),

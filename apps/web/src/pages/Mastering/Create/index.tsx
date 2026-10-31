@@ -7,15 +7,15 @@ import { DropZone } from "@/components/common/DropZone";
 import { PresetCard, type PresetKind } from "@/components/common/PresetCard";
 import { CollapsibleSection } from "@/components/common/CollapsibleSection";
 import { SliderWithNumber } from "@/components/common/SliderWithNumber";
-import { PlatformTargetSwitcher } from "@/components/common/PlatformTargetSwitcher";
+import { UniversalDeliveryPanel } from "@/components/common/UniversalDeliveryPanel";
 import { CtaBar } from "@/components/common/CtaBar";
 import { useApiKey } from "@/contexts/ApiKeyContext";
 import { useToast } from "@/components/ui/toast";
 import {
-  SMART_MASTERING_PAYLOAD_SCHEMA, AEROTONE_PAYLOAD_SCHEMA, MASTERING_PLATFORM_TARGETS,
+  SMART_MASTERING_PAYLOAD_SCHEMA, AEROTONE_PAYLOAD_SCHEMA, UNIVERSAL_MASTER_SPEC,
   CREATE_MASTERING_BODY_SCHEMA, CREATE_AEROTONE_BODY_SCHEMA, buildAeroTonePayload,
   buildMasteringPayload, MASTERING_PRESET_LIST, MASTERING_PRESET_META, AEROTONE_PRESET_LIST,
-  type SmartMasteringPayload, type AeroTonePayload, type AeroTonePreset, type MasteringPreset, type MasteringPlatformKey,
+  type SmartMasteringPayload, type AeroTonePayload, type AeroTonePreset, type MasteringPreset,
 } from "@airtone/shared";
 
 export function MasteringCreatePage({ aerotone = false }: { aerotone?: boolean }): React.ReactElement {
@@ -27,7 +27,6 @@ export function MasteringCreatePage({ aerotone = false }: { aerotone?: boolean }
   const [file, setFile] = useState<File | null>(null);
   const [uploadKey, setUploadKey] = useState<string | null>(null);
   const [presetKey, setPresetKey] = useState<string>(aerotone ? "default_clarity" : "default");
-  const [platform, setPlatform] = useState<MasteringPlatformKey>("spotify");
 
   const MASTERING_PRESETS: PresetKind[] = useMemo(() => MASTERING_PRESET_META.map(m => ({
     key: m.key,
@@ -51,14 +50,14 @@ export function MasteringCreatePage({ aerotone = false }: { aerotone?: boolean }
   const title_zh = aerotone ? t("mastering:title.aerotone_zh") : t("mastering:title.mastering_zh");
   const subtitle = aerotone ? t("mastering:subtitle.aerotone") : t("mastering:subtitle.mastering");
 
-  const platformTarget = useMemo(() =>
-    MASTERING_PLATFORM_TARGETS.find(t => t.key === platform) ?? MASTERING_PLATFORM_TARGETS[0]!, [platform]);
-
   const [mPayload, setMPayload] = useState<SmartMasteringPayload>(() => {
     const preset: MasteringPreset = (MASTERING_PRESET_LIST as readonly string[]).includes(presetKey)
       ? (presetKey as MasteringPreset)
       : "default";
-    return buildMasteringPayload(preset, { target_lufs: platformTarget.target_lufs, ceiling_db: platformTarget.ceiling });
+    return buildMasteringPayload(preset, {
+      target_lufs: UNIVERSAL_MASTER_SPEC.target_lufs,
+      ceiling_db: UNIVERSAL_MASTER_SPEC.ceiling_db,
+    });
   });
   const aeroDefaults = useMemo<AeroTonePayload>(() => {
     const presetKeySanitized: AeroTonePreset = (AEROTONE_PRESET_LIST as readonly string[]).includes(presetKey)
@@ -74,11 +73,13 @@ export function MasteringCreatePage({ aerotone = false }: { aerotone?: boolean }
 
   React.useEffect(() => {
     setPresetKey(aerotone ? "default_clarity" : "default");
-    setPlatform("spotify");
     setFile(null);
     setUploadKey(null);
     if (aerotone) setAPayload(buildAeroTonePayload("default_clarity"));
-    else setMPayload(buildMasteringPayload("default", { target_lufs: -14, ceiling_db: -1 }));
+    else setMPayload(buildMasteringPayload("default", {
+      target_lufs: UNIVERSAL_MASTER_SPEC.target_lufs,
+      ceiling_db: UNIVERSAL_MASTER_SPEC.ceiling_db,
+    }));
   }, [aerotone]);
 
   React.useEffect(() => {
@@ -90,11 +91,11 @@ export function MasteringCreatePage({ aerotone = false }: { aerotone?: boolean }
       ? (presetKey as MasteringPreset)
       : "default";
     setMPayload(prev => buildMasteringPayload(preset, {
-      target_lufs: platformTarget.target_lufs,
-      ceiling_db: platformTarget.ceiling,
+      target_lufs: UNIVERSAL_MASTER_SPEC.target_lufs,
+      ceiling_db: UNIVERSAL_MASTER_SPEC.ceiling_db,
       enable_sheet_music: prev.enable_sheet_music ?? false,
     }));
-  }, [presetKey, platformTarget, aerotone, aeroDefaults]);
+  }, [presetKey, aerotone, aeroDefaults]);
 
   const onAccepted = async (files: File[]) => {
     const f = files[0]; if (!f) return;
@@ -130,7 +131,7 @@ export function MasteringCreatePage({ aerotone = false }: { aerotone?: boolean }
       } else {
         const b = CREATE_MASTERING_BODY_SCHEMA.safeParse({
           title: file.name.replace(/\.[^.]+$/, ""), input_object_key: uploadKey,
-          output_formats: ["mp3_320", "wav_16_44k"], payload: mPayload,
+          output_formats: ["wav_16_44k"], payload: mPayload,
         });
         if (!b.success) throw new Error(b.error.errors[0]?.message ?? "invalid payload");
         const r = await fetchWithAuth("/api/smart-mastering/create", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b.data) });
@@ -206,7 +207,7 @@ export function MasteringCreatePage({ aerotone = false }: { aerotone?: boolean }
       {aerotone ? (
         <AeroToneParamsBlock payload={aPayload} setPayload={setAPayload} t={t} />
       ) : (
-        <MasteringParamsBlock platform={platform} setPlatform={setPlatform} payload={mPayload} setPayload={setMPayload} t={t} />
+        <MasteringParamsBlock payload={mPayload} setPayload={setMPayload} t={t} />
       )}
 
       <CtaBar
@@ -217,9 +218,7 @@ export function MasteringCreatePage({ aerotone = false }: { aerotone?: boolean }
   );
 }
 
-function MasteringParamsBlock({ platform, setPlatform, payload, setPayload, t }: {
-  platform: MasteringPlatformKey;
-  setPlatform: (p: MasteringPlatformKey) => void;
+function MasteringParamsBlock({ payload, setPayload, t }: {
   payload: SmartMasteringPayload;
   setPayload: (p: SmartMasteringPayload) => void;
   t: any;
@@ -231,12 +230,10 @@ function MasteringParamsBlock({ platform, setPlatform, payload, setPayload, t }:
   return (
     <CollapsibleSection title_en={t("mastering:section.mastering_params.title_en")} title_zh={t("mastering:section.mastering_params.title_zh")} step={3} defaultOpen={false}>
       <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-        <PlatformTargetSwitcher platform={platform} onChange={setPlatform} className="md:col-span-2" />
+        <UniversalDeliveryPanel className="md:col-span-2" />
         <SliderWithNumber label_en={t("mastering:label.air_db.en")} label_zh={t("mastering:label.air_db.zh")} value={payload.air_db} min={0} max={5} step={0.1} onCommit={v => patch({ air_db: v })} unit="dB" />
         <SliderWithNumber label_en={t("mastering:label.dynamic_amount.en")} label_zh={t("mastering:label.dynamic_amount.zh")} value={payload.dynamic_amount} min={0} max={100} step={1} onCommit={v => patch({ dynamic_amount: v })} unit="%" />
         <SliderWithNumber label_en={t("mastering:label.makeup_gain_db.en")} label_zh={t("mastering:label.makeup_gain_db.zh")} value={payload.makeup_gain_db} min={0} max={6} step={0.1} onCommit={v => patch({ makeup_gain_db: v })} unit="dB" />
-        <SliderWithNumber label_en={t("mastering:label.target_lufs.en")} label_zh={t("mastering:label.target_lufs.zh")} value={payload.target_lufs} min={-24} max={-5} step={0.1} onCommit={v => patch({ target_lufs: v })} unit="LUFS" />
-        <SliderWithNumber label_en={t("mastering:label.ceiling_db.en")} label_zh={t("mastering:label.ceiling_db.zh")} value={payload.ceiling_db} min={-2} max={-0.1} step={0.1} onCommit={v => patch({ ceiling_db: v })} unit="dB" />
         <SliderWithNumber label_en={t("mastering:label.eq_high_shelf_db.en")} label_zh={t("mastering:label.eq_high_shelf_db.zh")} value={payload.eq_high_shelf_db} min={-6} max={6} step={0.5} onCommit={v => patch({ eq_high_shelf_db: v })} unit="dB" />
         <SliderWithNumber label_en={t("mastering:label.eq_mid_peak_db.en")} label_zh={t("mastering:label.eq_mid_peak_db.zh")} value={payload.eq_mid_peak_db} min={-6} max={6} step={0.5} onCommit={v => patch({ eq_mid_peak_db: v })} unit="dB" />
         <SliderWithNumber label_en={t("mastering:label.eq_low_shelf_db.en")} label_zh={t("mastering:label.eq_low_shelf_db.zh")} value={payload.eq_low_shelf_db} min={-6} max={6} step={0.5} onCommit={v => patch({ eq_low_shelf_db: v })} unit="dB" />

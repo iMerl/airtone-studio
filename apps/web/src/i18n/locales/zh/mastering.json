@@ -17,7 +17,7 @@
       "drop_title": "拖拽文件到这里",
       "drop_subtitle": "支持 MP3 / WAV / FLAC / AAC / OGG · 单文件 ≤ 500MB",
       "tip_source": "建议上传 44.1kHz 16bit WAV 源，输出品质最佳",
-      "tip_platform": "目标平台决定最终 LUFS，发行时请对号入座",
+      "tip_platform": "一次导出的通用单版母带同时满足主流平台：-14 LUFS / -2.0 dBTP / 44.1kHz 16-bit",
       "tip_chain": "6 级 DSP 链处理：滤波 → 失真 → 合唱/镶边 → IR 卷积 → 噪声 → 峰值限制"
     },
     "preset": {

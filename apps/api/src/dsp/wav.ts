@@ -70,8 +70,16 @@ export function readWav(buf: Buffer): WavData {
   };
 }
 
-export function writeWav(samples: Float32Array, sampleRate: number, numChannels: number, bitsPerSample: number = 16): Buffer {
+export function writeWav(
+  samples: Float32Array,
+  sampleRate: number,
+  numChannels: number,
+  bitsPerSample: number = 16,
+  opts: { dither?: boolean } = {},
+): Buffer {
   const bytesPerSample = bitsPerSample >> 3;
+  // 16-bit 定点化需要 TPDF 抖动，避免低电平段量化失真；24-bit/float 不需要
+  const ditherLsb = opts.dither && bitsPerSample === 16 ? 1 / 32767 : 0;
   const dataSize = samples.length * bytesPerSample;
   const buf = Buffer.alloc(44 + dataSize);
   buf.write("RIFF", 0, "ascii");
@@ -91,7 +99,8 @@ export function writeWav(samples: Float32Array, sampleRate: number, numChannels:
   for (let i = 0; i < samples.length; i++) {
     const v = Math.max(-1, Math.min(1, samples[i]!));
     if (bitsPerSample === 16) {
-      buf.writeInt16LE(Math.round(v * 32767), 44 + i * 2);
+      const d = ditherLsb ? (Math.random() - Math.random()) * ditherLsb : 0;
+      buf.writeInt16LE(Math.round(Math.max(-1, Math.min(1, v + d)) * 32767), 44 + i * 2);
     } else if (bitsPerSample === 32) {
       buf.writeFloatLE(v, 44 + i * 4);
     } else if (bitsPerSample === 24) {

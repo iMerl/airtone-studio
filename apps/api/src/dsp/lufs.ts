@@ -4,12 +4,11 @@
  * 用于替换 ffmpeg loudnorm 的响度分析部分，得到真实 integrated LUFS / LRA / true peak。
  */
 import { Biquad, applyBiquad } from "./biquad";
+import { measureTruePeakDb } from "./true-peak";
 
 const ABS_GATE_LUFS = -70;
 const REL_GATE_LU = -10;
 const LRA_REL_GATE_LU = -20;
-const TRUE_PEAK_OVERSAMPLE = 4;
-const TRUE_PEAK_HALF_TAPS = 12;
 
 export interface LoudnessMeasurement {
   integratedLufs: number;
@@ -39,17 +38,22 @@ function kWeightChannels(channels: Float32Array[], sampleRate: number): Float32A
   return channels.map(ch => applyBiquad(ch, kWeightFilters(sampleRate)));
 }
 
-function blockMeanSquares(kChannels: Float32Array[], start: number, len: number): number {
-  let sum = 0;
-  for (const ch of kChannels) {
-    let acc = 0;
-    for (let i = start; i < start + len; i++) {
-      const v = ch[i]!;
-      acc += v * v;
-    }
-    sum += acc / len;
+// 平方前缀和：把块能量从 O(块长) 降为 O(1)，使多次测量（闭环收敛）保持可用耗时
+function prefixSquares(ch: Float32Array): Float64Array {
+  const p = new Float64Array(ch.length + 1);
+  let acc = 0;
+  for (let i = 0; i < ch.length; i++) {
+    const v = ch[i]!;
+    acc += v * v;
+    p[i + 1] = acc;
   }
-  return sum / kChannels.length;
+  return p;
+}
+
+function blockMeanSquares(prefixes: Float64Array[], start: number, len: number): number {
+  let sum = 0;
+  for (const p of prefixes) sum += (p[start + len]! - p[start]!) / len;
+  return sum / prefixes.length;
 }
 
 function mean(xs: number[]): number {
@@ -67,8 +71,9 @@ function integratedFromK(kChannels: Float32Array[], sampleRate: number): number 
   const step = Math.round(0.1 * sampleRate);
   const n = kChannels[0]!.length;
   const threshold = absGatePower();
+  const prefixes = kChannels.map(prefixSquares);
   const blocks: number[] = [];
-  for (let start = 0; start + blockSize <= n; start += step) blocks.push(blockMeanSquares(kChannels, start, blockSize));
+  for (let start = 0; start + blockSize <= n; start += step) blocks.push(blockMeanSquares(prefixes, start, blockSize));
 
   const gatedAbs = blocks.filter(z => z > threshold);
   if (!gatedAbs.length) return ABS_GATE_LUFS;
@@ -84,9 +89,10 @@ function lraFromK(kChannels: Float32Array[], sampleRate: number): number {
   const step = Math.round(0.1 * sampleRate);
   const n = kChannels[0]!.length;
   const threshold = absGatePower();
+  const prefixes = kChannels.map(prefixSquares);
   const st: number[] = [];
   for (let start = 0; start + blockSize <= n; start += step) {
-    const z = blockMeanSquares(kChannels, start, blockSize);
+    const z = blockMeanSquares(prefixes, start, blockSize);
     if (z > threshold) st.push(-0.691 + 10 * Math.log10(z));
   }
   if (st.length < 2) return 0;
@@ -107,51 +113,13 @@ function percentile(sorted: number[], p: number): number {
   return sorted[lo]! * (1 - w) + sorted[hi]! * w;
 }
 
-function truePeakDb(channels: Float32Array[]): number {
-  const L = TRUE_PEAK_OVERSAMPLE;
-  const half = TRUE_PEAK_HALF_TAPS;
-  const taps = half * 2 + 1;
-  // 预计算 4x polyphase sinc 系数（Blackman 窗）
-  const phases: number[][] = [];
-  for (let p = 0; p < L; p++) {
-    const c: number[] = new Array(taps);
-    for (let k = -half; k <= half; k++) {
-      const t = k + p / L;
-      let v: number;
-      if (t === 0) v = 1;
-      else v = Math.sin(Math.PI * t) / (Math.PI * t);
-      const win = 0.42 + 0.5 * Math.cos((Math.PI * t) / half) + 0.08 * Math.cos((2 * Math.PI * t) / half);
-      c[k + half] = v * win;
-    }
-    phases.push(c);
-  }
-
-  let peak = 0;
-  for (const ch of channels) {
-    const n = ch.length;
-    for (let i = 0; i < n; i++) {
-      for (let p = 0; p < L; p++) {
-        const c = phases[p]!;
-        let acc = 0;
-        for (let k = -half; k <= half; k++) {
-          const idx = i + k;
-          if (idx >= 0 && idx < n) acc += ch[idx]! * c[k + half]!;
-        }
-        const a = Math.abs(acc);
-        if (a > peak) peak = a;
-      }
-    }
-  }
-  return 20 * Math.log10(peak + 1e-9);
-}
-
 export function measureLoudness(samples: Float32Array, numChannels: number, sampleRate: number): LoudnessMeasurement {
   const channels = splitChannels(samples, numChannels);
   const kChannels = kWeightChannels(channels, sampleRate);
   return {
     integratedLufs: integratedFromK(kChannels, sampleRate),
     lraLu: lraFromK(kChannels, sampleRate),
-    truePeakDb: truePeakDb(channels),
+    truePeakDb: measureTruePeakDb(channels),
   };
 }
 

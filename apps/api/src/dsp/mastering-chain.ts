@@ -7,9 +7,9 @@ import { Biquad } from "./biquad";
 import { applyBiquad } from "./biquad";
 import { applyCompressor } from "./compressor";
 import { applyDeesser } from "./deesser";
-import { applyLimiter } from "./limiter";
-import { measureLoudness, measureIntegratedLufs } from "./lufs";
-import { MASTERING_PRESET_EQ, type SmartMasteringPayload } from "@airtone/shared";
+import { applyLimiterLinked } from "./limiter";
+import { measureLoudness, measureIntegratedLufs, type LoudnessMeasurement } from "./lufs";
+import { MASTERING_PRESET_EQ, UNIVERSAL_MASTER_SPEC, type SmartMasteringPayload } from "@airtone/shared";
 
 export interface MasteringChainInput {
   samples: Float32Array;
@@ -84,24 +84,46 @@ export function applyMasteringChain(input: MasteringChainInput): MasteringChainO
   };
   s = perChannel(s, input.numChannels, (ch) => applyCompressor(ch, input.sampleRate, compressorParams));
 
-  // 3. loudnorm：真实 integrated LUFS 归一化到 target_lufs
-  const targetLufs = p.target_lufs ?? -14;
-  const integratedBefore = measureIntegratedLufs(s, input.numChannels, input.sampleRate);
-  const gain = Math.pow(10, (targetLufs - integratedBefore) / 20);
-  s = scale(s, gain);
+  // 3-4. 归一化 + 联动限幅闭环：目标 LUFS 与真峰值同时收敛
+  // 单版交付固定使用通用规格：平台只会对更响的文件做衰减，不会提升；
+  // 真峰值必须按实测 dBTP 收敛（采样峰值限幅后仍会因 intersample 过冲超标）。
+  const targetLufs = p.target_lufs ?? UNIVERSAL_MASTER_SPEC.target_lufs;
+  const ceilingDb = Math.min(p.ceiling_db ?? UNIVERSAL_MASTER_SPEC.ceiling_db, UNIVERSAL_MASTER_SPEC.ceiling_db);
+  const base = s;
+  const baseLufs = measureIntegratedLufs(base, input.numChannels, input.sampleRate);
+  let normTarget = targetLufs;
+  let limiterCeiling = ceilingDb;
+  let m: LoudnessMeasurement = { integratedLufs: baseLufs, lraLu: 0, truePeakDb: -180 };
 
-  // 4. limiter（ceiling）
-  s = perChannel(s, input.numChannels, (ch) => applyLimiter(ch, input.sampleRate, {
-    ceilingDb: p.ceiling_db ?? -1,
-    attackMs: 5,
-    releaseMs: 250,
-    lookaheadMs: 5,
-  }));
+  for (let iter = 0; iter < 4; iter++) {
+    s = applyLimiterLinked(scale(base, dbToLinear(normTarget - baseLufs)), input.numChannels, input.sampleRate, {
+      ceilingDb: limiterCeiling,
+      attackMs: 5,
+      releaseMs: 250,
+      lookaheadMs: 5,
+    });
+    m = measureLoudness(s, input.numChannels, input.sampleRate);
+    const lufsErr = targetLufs - m.integratedLufs;
+    const peakOver = m.truePeakDb - ceilingDb;
+    if (Math.abs(lufsErr) <= 0.2 && peakOver <= 0) break;
+    // 真峰值仍超标：收紧限幅上限；响度不足：提高归一目标（限幅会吃掉部分增益）
+    if (peakOver > 0) limiterCeiling -= Math.min(1.5, peakOver + 0.1);
+    normTarget += Math.max(-6, Math.min(6, lufsErr));
+  }
 
-  // 5. 真实响度测量（integrated LUFS + LRA + true peak）
-  const m = measureLoudness(s, input.numChannels, input.sampleRate);
+  // 兜底：闭环后真峰值仍越限时整体衰减（恒定增益，对 LUFS 与 dBTP 均为精确平移）
+  const finalPeakOver = m.truePeakDb - ceilingDb;
+  if (finalPeakOver > 0) {
+    const trimDb = -(finalPeakOver + 0.05);
+    s = scale(s, dbToLinear(trimDb));
+    m = { ...m, integratedLufs: m.integratedLufs + trimDb, truePeakDb: m.truePeakDb + trimDb };
+  }
 
   return { samples: s, integratedLufs: m.integratedLufs, lraLu: m.lraLu, truePeakDb: m.truePeakDb };
+}
+
+function dbToLinear(db: number): number {
+  return Math.pow(10, db / 20);
 }
 
 function scale(samples: Float32Array, gain: number): Float32Array {
