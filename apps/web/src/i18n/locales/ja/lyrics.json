@@ -109,10 +109,13 @@
           "pl": "ポーランド語 (pl)",
           "ru": "ロシア語 (ru)",
           "uk": "ウクライナ語 (uk)",
-          "sv": "スウェーデン語 (sv)"
+          "sv": "スウェーデン語 (sv)",
+          "es-419": "スペイン語（ラテンアメリカ）(es-419)",
+          "pt-BR": "ポルトガル語（ブラジル）(pt-BR)"
         },
         "groups": {
-          "east_asia": "東アジア",
+          "featured": "よく使う言語",
+          "latin_america": "ラテンアメリカ",
           "southeast_asia": "東南アジア",
           "south_asia": "南アジア",
           "middle_east": "中東",

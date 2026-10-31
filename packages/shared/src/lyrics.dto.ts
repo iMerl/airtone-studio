@@ -36,6 +36,8 @@ export const LYRICS_LANGUAGE = [
   "hi",
   "ar", "tr",
   "en", "es", "fr", "de", "it", "pt", "nl", "pl", "ru", "uk", "sv",
+  // 地区变体：Whisper 不区分地区，仅作界面标注，后端会归一化为 es / pt
+  "es-419", "pt-BR",
 ] as const;
 export type LyricsLanguage = typeof LYRICS_LANGUAGE[number];
 

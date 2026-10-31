@@ -109,10 +109,13 @@
           "pl": "Polski (pl)",
           "ru": "Русский (ru)",
           "uk": "Українська (uk)",
-          "sv": "Svenska (sv)"
+          "sv": "Svenska (sv)",
+          "es-419": "Español (Latinoamérica) (es-419)",
+          "pt-BR": "Português (Brasil) (pt-BR)"
         },
         "groups": {
-          "east_asia": "东亚",
+          "featured": "常用",
+          "latin_america": "拉丁美洲",
           "southeast_asia": "东南亚",
           "south_asia": "南亚",
           "middle_east": "中东",

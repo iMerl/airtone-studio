@@ -26,6 +26,12 @@ import {
 
 interface LyricsJobPayload extends LyricsPayload {}
 
+/** Whisper 不区分地区变体：界面上的地区选项归一化为基础语言码 */
+const LANGUAGE_ALIASES: Record<string, string> = {
+  "es-419": "es",
+  "pt-BR": "pt",
+};
+
 interface LyricsJobData {
   taskId: string;
   module: string;
@@ -110,7 +116,10 @@ export class LyricsProcessor extends BaseDspProcessor<LyricsJobPayload> {
     const allSegments: LyricsSegment[] = [];
     const allWords: LyricsWord[] = [];
     const allFull: string[] = [];
-    let detectedLang: string = payload.language ?? "zh";
+    const requestedLanguage = payload.language && payload.language !== "auto"
+      ? (LANGUAGE_ALIASES[payload.language] ?? payload.language)
+      : null;
+    let detectedLang: string = requestedLanguage ?? "zh";
     let langProb = 1;
     for (let i = 0; i < chunks.length; i++) {
       const stepPct = Math.round(((i + 0.5) / chunks.length) * 100);
@@ -124,7 +133,7 @@ export class LyricsProcessor extends BaseDspProcessor<LyricsJobPayload> {
         wavAbsPath: wavAbs,
         startSec: c.startSec,
         endSec: c.endSec,
-        language: payload.language === "auto" ? null : (payload.language ?? null) as any,
+        language: requestedLanguage as any,
         granularity: payload.timestamp_granularity,
         enablePunctuation: payload.punctuation,
         enableWordTimestamp: payload.timestamp_granularity === "word",

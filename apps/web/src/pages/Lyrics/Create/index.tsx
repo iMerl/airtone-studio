@@ -48,14 +48,15 @@ const MODEL_META: Record<LyricsModel, { speedStars: 1 | 2 | 3 | 4 | 5; qualitySt
 };
 
 const LANG_GROUPS: readonly {
-  key: "east_asia" | "southeast_asia" | "south_asia" | "middle_east" | "europe";
+  key: "featured" | "latin_america" | "southeast_asia" | "south_asia" | "middle_east" | "europe";
   options: readonly LyricsLanguage[];
 }[] = [
-  { key: "east_asia", options: ["zh", "ja", "ko"] },
-  { key: "southeast_asia", options: ["id", "vi", "th"] },
+  { key: "featured", options: ["en", "zh", "pt", "ja", "vi", "ko"] },
+  { key: "latin_america", options: ["es-419", "pt-BR"] },
+  { key: "southeast_asia", options: ["id", "th"] },
   { key: "south_asia", options: ["hi"] },
   { key: "middle_east", options: ["ar", "tr"] },
-  { key: "europe", options: ["en", "es", "fr", "de", "it", "pt", "nl", "pl", "ru", "uk", "sv"] },
+  { key: "europe", options: ["es", "fr", "de", "it", "nl", "pl", "ru", "uk", "sv"] },
 ];
 
 const ALL_LANGS: readonly LyricsLanguage[] = LANG_GROUPS.flatMap(g => g.options);

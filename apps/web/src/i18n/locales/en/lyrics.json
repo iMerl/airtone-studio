@@ -109,10 +109,13 @@
           "pl": "Polish (pl)",
           "ru": "Russian (ru)",
           "uk": "Ukrainian (uk)",
-          "sv": "Swedish (sv)"
+          "sv": "Swedish (sv)",
+          "es-419": "Spanish (Latin America) (es-419)",
+          "pt-BR": "Portuguese (Brazil) (pt-BR)"
         },
         "groups": {
-          "east_asia": "East Asia",
+          "featured": "Popular",
+          "latin_america": "Latin America",
           "southeast_asia": "Southeast Asia",
           "south_asia": "South Asia",
           "middle_east": "Middle East",
