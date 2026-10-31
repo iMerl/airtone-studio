@@ -89,10 +89,34 @@
         "title_zh": "Language",
         "placeholder": "Select language",
         "options": {
+          "auto": "Auto detect",
           "zh": "Chinese (zh)",
-          "en": "English (en)",
           "ja": "Japanese (ja)",
-          "ko": "Korean (ko)"
+          "ko": "Korean (ko)",
+          "id": "Indonesian (id)",
+          "vi": "Vietnamese (vi)",
+          "th": "Thai (th)",
+          "hi": "Hindi (hi)",
+          "ar": "Arabic (ar)",
+          "tr": "Turkish (tr)",
+          "en": "English (en)",
+          "es": "Spanish (es)",
+          "fr": "French (fr)",
+          "de": "German (de)",
+          "it": "Italian (it)",
+          "pt": "Portuguese (pt)",
+          "nl": "Dutch (nl)",
+          "pl": "Polish (pl)",
+          "ru": "Russian (ru)",
+          "uk": "Ukrainian (uk)",
+          "sv": "Swedish (sv)"
+        },
+        "groups": {
+          "east_asia": "East Asia",
+          "southeast_asia": "Southeast Asia",
+          "south_asia": "South Asia",
+          "middle_east": "Middle East",
+          "europe": "Europe"
         }
       },
       "punctuation": {

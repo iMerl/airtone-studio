@@ -89,10 +89,34 @@
         "title_zh": "転写言語",
         "placeholder": "言語を選択",
         "options": {
+          "auto": "自動検出",
           "zh": "中国語 (zh)",
-          "en": "English (en)",
           "ja": "日本語 (ja)",
-          "ko": "한국어 (ko)"
+          "ko": "韓国語 (ko)",
+          "id": "インドネシア語 (id)",
+          "vi": "ベトナム語 (vi)",
+          "th": "タイ語 (th)",
+          "hi": "ヒンディー語 (hi)",
+          "ar": "アラビア語 (ar)",
+          "tr": "トルコ語 (tr)",
+          "en": "英語 (en)",
+          "es": "スペイン語 (es)",
+          "fr": "フランス語 (fr)",
+          "de": "ドイツ語 (de)",
+          "it": "イタリア語 (it)",
+          "pt": "ポルトガル語 (pt)",
+          "nl": "オランダ語 (nl)",
+          "pl": "ポーランド語 (pl)",
+          "ru": "ロシア語 (ru)",
+          "uk": "ウクライナ語 (uk)",
+          "sv": "スウェーデン語 (sv)"
+        },
+        "groups": {
+          "east_asia": "東アジア",
+          "southeast_asia": "東南アジア",
+          "south_asia": "南アジア",
+          "middle_east": "中東",
+          "europe": "ヨーロッパ"
         }
       },
       "punctuation": {

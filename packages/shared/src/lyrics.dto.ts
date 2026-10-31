@@ -26,6 +26,22 @@ export const LYRICS_VAD_MODE = [
 ] as const;
 export type LyricsVadMode = typeof LYRICS_VAD_MODE[number];
 
+/**
+ * 转录语言（Whisper 语言码）。当前开放 A 档：全球主流语言。
+ * 新增语言时同步更新 apps/web 的 LANG_GROUPS 与三语 lyrics.json 标签。
+ */
+export const LYRICS_LANGUAGE = [
+  "zh", "ja", "ko",
+  "id", "vi", "th",
+  "hi",
+  "ar", "tr",
+  "en", "es", "fr", "de", "it", "pt", "nl", "pl", "ru", "uk", "sv",
+] as const;
+export type LyricsLanguage = typeof LYRICS_LANGUAGE[number];
+
+export const LYRICS_LANGUAGE_OPTION = ["auto", ...LYRICS_LANGUAGE] as const;
+export type LyricsLanguageOption = typeof LYRICS_LANGUAGE_OPTION[number];
+
 export const LYRICS_OUTPUT_FORMAT = [
   "lrc",
   "srt",
@@ -100,7 +116,7 @@ export type LyricsResult = z.infer<typeof LYRICS_RESULT_SCHEMA>;
 
 export const LYRICS_PAYLOAD_SCHEMA = z.object({
   model: z.enum(LYRICS_MODEL).default("base"),
-  language: z.enum(["auto", "zh", "en", "ja", "ko"]).nullable().default("auto"),
+  language: z.enum(LYRICS_LANGUAGE_OPTION).nullable().default("auto"),
   timestamp_granularity: z.enum(LYRICS_GRANULARITY).default("segment"),
   punctuation: z.boolean().default(true),
   vad_mode: z.enum(LYRICS_VAD_MODE).default("silero"),

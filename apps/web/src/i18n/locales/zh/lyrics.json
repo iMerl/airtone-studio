@@ -89,10 +89,34 @@
         "title_zh": "转录语言",
         "placeholder": "请选择语言",
         "options": {
+          "auto": "自动检测",
           "zh": "中文 (zh)",
-          "en": "English (en)",
           "ja": "日本語 (ja)",
-          "ko": "한국어 (ko)"
+          "ko": "한국어 (ko)",
+          "id": "Bahasa Indonesia (id)",
+          "vi": "Tiếng Việt (vi)",
+          "th": "ไทย (th)",
+          "hi": "हिन्दी (hi)",
+          "ar": "العربية (ar)",
+          "tr": "Türkçe (tr)",
+          "en": "English (en)",
+          "es": "Español (es)",
+          "fr": "Français (fr)",
+          "de": "Deutsch (de)",
+          "it": "Italiano (it)",
+          "pt": "Português (pt)",
+          "nl": "Nederlands (nl)",
+          "pl": "Polski (pl)",
+          "ru": "Русский (ru)",
+          "uk": "Українська (uk)",
+          "sv": "Svenska (sv)"
+        },
+        "groups": {
+          "east_asia": "东亚",
+          "southeast_asia": "东南亚",
+          "south_asia": "南亚",
+          "middle_east": "中东",
+          "europe": "欧洲"
         }
       },
       "punctuation": {

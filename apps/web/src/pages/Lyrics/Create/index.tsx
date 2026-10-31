@@ -25,6 +25,7 @@ import {
   type LyricsVadMode,
   type LyricsModelStatusRO,
   type LyricsPayload,
+  type LyricsLanguage,
 } from "@airtone/shared";
 
 interface RecentInput {
@@ -46,12 +47,18 @@ const MODEL_META: Record<LyricsModel, { speedStars: 1 | 2 | 3 | 4 | 5; qualitySt
   "large-v3": { speedStars: 1, qualityStars: 5, icon: Sparkles },
 };
 
-const LANG_OPTIONS: readonly { key: "zh" | "en" | "ja" | "ko"; label_i18n_key: string }[] = [
-  { key: "zh", label_i18n_key: "zh" },
-  { key: "en", label_i18n_key: "en" },
-  { key: "ja", label_i18n_key: "ja" },
-  { key: "ko", label_i18n_key: "ko" },
+const LANG_GROUPS: readonly {
+  key: "east_asia" | "southeast_asia" | "south_asia" | "middle_east" | "europe";
+  options: readonly LyricsLanguage[];
+}[] = [
+  { key: "east_asia", options: ["zh", "ja", "ko"] },
+  { key: "southeast_asia", options: ["id", "vi", "th"] },
+  { key: "south_asia", options: ["hi"] },
+  { key: "middle_east", options: ["ar", "tr"] },
+  { key: "europe", options: ["en", "es", "fr", "de", "it", "pt", "nl", "pl", "ru", "uk", "sv"] },
 ];
+
+const ALL_LANGS: readonly LyricsLanguage[] = LANG_GROUPS.flatMap(g => g.options);
 
 export function LyricsCreatePage(): React.ReactElement {
   const { t } = useTranslation(["lyrics", "common", "nav"]);
@@ -169,8 +176,9 @@ export function LyricsCreatePage(): React.ReactElement {
   };
 
   const selectedLanguageLabel = (() => {
-    const m = LANG_OPTIONS.find(o => o.key === language);
-    return m ? (t((`lyrics:section.params.language.options.${m.label_i18n_key}`) as any) as string) : "";
+    if (language === "auto") return t("lyrics:section.params.language.options.auto");
+    const m = ALL_LANGS.find(o => o === language);
+    return m ? (t((`lyrics:section.params.language.options.${m}`) as any) as string) : "";
   })();
 
   const triggerDownload = async (model: LyricsModel) => {
@@ -498,8 +506,13 @@ export function LyricsCreatePage(): React.ReactElement {
               style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-secondary)", color: "var(--fg-primary)" }}
             >
               <option value="" disabled>{t("lyrics:section.params.language.placeholder")}</option>
-              {LANG_OPTIONS.map(o => (
-                <option key={o.key} value={o.key}>{t((`lyrics:section.params.language.options.${o.label_i18n_key}`) as any)}</option>
+              <option value="auto">{t("lyrics:section.params.language.options.auto")}</option>
+              {LANG_GROUPS.map(g => (
+                <optgroup key={g.key} label={t((`lyrics:section.params.language.groups.${g.key}`) as any)}>
+                  {g.options.map(o => (
+                    <option key={o} value={o}>{t((`lyrics:section.params.language.options.${o}`) as any)}</option>
+                  ))}
+                </optgroup>
               ))}
             </select>
           </div>
