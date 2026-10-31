@@ -34,6 +34,11 @@
       "label_zh": "Lyrics Transcription",
       "badge": "OFFLINE ASR"
     },
+    "forensics": {
+      "label_en": "FORENSICS",
+      "label_zh": "AI Detection",
+      "badge": "SCAN"
+    },
     "tasks": {
       "label_en": "TASKS",
       "label_zh": "Task List"

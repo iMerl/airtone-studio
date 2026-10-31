@@ -8,6 +8,8 @@ export const TASK_MODULE = [
   "music_remaster",
   "stem_studio",
   "lyrics",
+  "forensics",
+  "cleanup",
 ] as const;
 export type TaskModule = typeof TASK_MODULE[number];
 

@@ -11,6 +11,10 @@ import { DashboardPage } from "./pages/Dashboard/index.js";
 import { MasteringCreatePage } from "./pages/Mastering/Create/index.js";
 import { StemCreatePage } from "./pages/Stem/Create/index.js";
 import { LyricsCreatePage } from "./pages/Lyrics/Create/index.js";
+import { ForensicsCreatePage } from "./pages/Forensics/Create/index.js";
+import { ForensicsCleanupPage } from "./pages/Forensics/Cleanup/index.js";
+import { ForensicsListPage } from "./pages/Forensics/List/index.js";
+import { ForensicsDetailPage } from "./pages/Forensics/Detail/index.js";
 import { MasteringListPage } from "./pages/Mastering/List/index.js";
 import { TaskDetailPage } from "./pages/Tasks/Detail/index.js";
 import { SettingsPage } from "./pages/Settings/index.js";
@@ -77,6 +81,10 @@ function WorkspaceRoot(): React.ReactElement {
                   <Route path="/aerotone/create" element={<MasteringCreatePage aerotone />} />
                   <Route path="/stem/create" element={<StemCreatePage />} />
                   <Route path="/lyrics/create" element={<LyricsCreatePage />} />
+                  <Route path="/forensics/create" element={<ForensicsCreatePage />} />
+                  <Route path="/forensics/cleanup" element={<ForensicsCleanupPage />} />
+                  <Route path="/forensics/tasks" element={<ForensicsListPage />} />
+                  <Route path="/forensics/tasks/:taskId" element={<ForensicsDetailPage />} />
                   <Route path="/tasks/:taskId" element={<TaskDetailPage module={null as any} />} />
                   <Route path="/distribution/isrc" element={<IsrcPage />} />
                   <Route path="/distribution/release" element={<ReleasePage />} />

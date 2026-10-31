@@ -16,6 +16,7 @@ import zh_distribution from "./locales/zh/distribution.json";
 import zh_eula from "./locales/zh/eula.json";
 import zh_presets from "./locales/zh/presets.json";
 import zh_update from "./locales/zh/update.json";
+import zh_forensics from "./locales/zh/forensics.json";
 
 import en_common from "./locales/en/common.json";
 import en_nav from "./locales/en/nav.json";
@@ -31,6 +32,7 @@ import en_distribution from "./locales/en/distribution.json";
 import en_eula from "./locales/en/eula.json";
 import en_presets from "./locales/en/presets.json";
 import en_update from "./locales/en/update.json";
+import en_forensics from "./locales/en/forensics.json";
 
 import ja_common from "./locales/ja/common.json";
 import ja_nav from "./locales/ja/nav.json";
@@ -46,6 +48,7 @@ import ja_distribution from "./locales/ja/distribution.json";
 import ja_eula from "./locales/ja/eula.json";
 import ja_presets from "./locales/ja/presets.json";
 import ja_update from "./locales/ja/update.json";
+import ja_forensics from "./locales/ja/forensics.json";
 
 export type UiLanguage = "zh" | "en" | "ja";
 export const UI_LANGUAGES: readonly UiLanguage[] = ["zh", "en", "ja"] as const;
@@ -66,6 +69,7 @@ export interface ZhResourcesShape {
   eula: typeof zh_eula;
   presets: typeof zh_presets;
   update: typeof zh_update;
+  forensics: typeof zh_forensics;
 }
 
 export type I18nNamespace = keyof ZhResourcesShape;
@@ -99,6 +103,7 @@ const resources: LnBundle = {
     eula: zh_eula as any,
     presets: zh_presets as any,
     update: zh_update as any,
+    forensics: zh_forensics as any,
   },
   en: {
     common: en_common as any,
@@ -115,6 +120,7 @@ const resources: LnBundle = {
     eula: en_eula as any,
     presets: en_presets as any,
     update: en_update as any,
+    forensics: en_forensics as any,
   },
   ja: {
     common: ja_common as any,
@@ -131,12 +137,13 @@ const resources: LnBundle = {
     eula: ja_eula as any,
     presets: ja_presets as any,
     update: ja_update as any,
+    forensics: ja_forensics as any,
   },
 };
 
 const NAMESPACES: readonly I18nNamespace[] = [
   "common", "nav", "dashboard", "mastering", "aerotone", "stem", "lyrics",
-  "activation", "settings", "tasks", "distribution", "eula", "presets", "update",
+  "activation", "settings", "tasks", "distribution", "eula", "presets", "update", "forensics",
 ] as const;
 
 export function loadBundleLanguage(_lang: UiLanguage): Promise<void> {

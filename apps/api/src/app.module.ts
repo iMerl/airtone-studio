@@ -22,6 +22,7 @@ import { TemplatesModule } from "./modules/templates/templates.module";
 import { UploadModule } from "./modules/upload/upload.module";
 import { LicenseModule } from "./modules/license/license.module";
 import { AppInfoModule } from "./modules/app-info/app-info.module";
+import { ForensicsModule } from "./modules/forensics/forensics.module";
 
 const bullmqMode = process.env.BULLMQ_MODE || "memory";
 
@@ -76,6 +77,8 @@ const bullRootConfig = bullmqMode === "redis"
       { name: "stem" },
       { name: "vocal_enhance" },
       { name: "lyrics" },
+      { name: "forensics" },
+      { name: "cleanup" },
     ),
     QueueModule,
     SettingsModule,
@@ -90,6 +93,7 @@ const bullRootConfig = bullmqMode === "redis"
     UploadModule,
     LicenseModule,
     AppInfoModule,
+    ForensicsModule,
   ],
   controllers: [],
   providers: [

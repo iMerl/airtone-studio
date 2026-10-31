@@ -34,6 +34,11 @@
       "label_zh": "歌詞転写",
       "badge": "オフライン ASR"
     },
+    "forensics": {
+      "label_en": "FORENSICS",
+      "label_zh": "AI検出",
+      "badge": "検査"
+    },
     "tasks": {
       "label_en": "TASKS",
       "label_zh": "任务列表"
