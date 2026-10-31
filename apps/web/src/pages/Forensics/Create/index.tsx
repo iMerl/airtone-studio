@@ -2,7 +2,7 @@ import React, { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { motion } from "framer-motion";
-import { Upload, FolderOpen, CheckCircle2, AudioLines, ScanSearch, ShieldAlert } from "lucide-react";
+import { Upload, FolderOpen, CheckCircle2, AudioLines, ScanSearch, ShieldAlert, Sparkles } from "lucide-react";
 import { DropZone } from "@/components/common/DropZone";
 import { CtaBar } from "@/components/common/CtaBar";
 import { useApiKey } from "@/contexts/ApiKeyContext";
@@ -158,6 +158,12 @@ export function ForensicsCreatePage(): React.ReactElement {
           disabled: !canSubmit,
           onClick: submit,
           icon: ScanSearch,
+        }}
+        secondary={{
+          label_en: "WATERMARK CLEANUP",
+          label_zh: t("forensics:cleanup.title_zh"),
+          onClick: () => nav("/forensics/cleanup"),
+          icon: Sparkles,
         }}
       />
     </div>

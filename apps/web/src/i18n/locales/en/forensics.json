@@ -77,6 +77,10 @@
     "regions_found": "Repaired regions",
     "download_wav": "Download cleaned audio",
     "notes": "Processing notes",
+    "no_watermark_title": "No audible watermark found",
+    "no_watermark_desc": "Auto mode only detects stable narrow-band beeps. Nothing matched, so no new file was generated. If you know where the watermark is, use manual regions.",
+    "go_manual": "Use manual regions",
+    "no_watermark_short": "No watermark found",
     "no_report": "Report is not ready yet",
     "no_signals": "No features were enabled",
     "processing": "Analysis in progress..."

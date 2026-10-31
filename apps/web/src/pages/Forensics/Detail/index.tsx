@@ -234,6 +234,19 @@ function CleanupView({ report, outputs }: { report: CleanupReport; outputs: Reco
   const { t } = useTranslation(["forensics", "common"]);
   return (
     <>
+      {(report.no_watermark_detected || report.regions.length === 0) && (
+        <section className="panel p-5" style={{ borderColor: "var(--accent)", backgroundColor: "var(--accent-weak)" }}>
+          <div className="flex items-start gap-3">
+            <ShieldAlert size={18} className="mt-0.5 shrink-0" style={{ color: "var(--accent)" }} />
+            <div className="min-w-0 flex-1">
+              <div className="text-sm font-medium" style={{ color: "var(--fg-primary)" }}>{t("forensics:report.no_watermark_title")}</div>
+              <p className="mt-1 text-xs leading-relaxed" style={{ color: "var(--fg-secondary)" }}>{t("forensics:report.no_watermark_desc")}</p>
+            </div>
+            <Link to="/forensics/cleanup" className="btn-ghost shrink-0">{t("forensics:report.go_manual")}</Link>
+          </div>
+        </section>
+      )}
+
       <section className="grid gap-4 md:grid-cols-3">
         <div className="panel p-5">
           <div className="label-mono">{t("forensics:report.regions_found")}</div>
@@ -250,25 +263,24 @@ function CleanupView({ report, outputs }: { report: CleanupReport; outputs: Reco
         </div>
       </section>
 
-      <section className="panel">
-        <div className="grid grid-cols-12 gap-3 border-b px-5 py-3 font-mono text-[10px] uppercase tracking-[0.2em]" style={{ borderColor: "var(--border-primary)", color: "var(--fg-muted)" }}>
-          <div className="col-span-6">TIME RANGE</div>
-          <div className="col-span-4">BAND</div>
-          <div className="col-span-2 text-right">ATTENUATION</div>
-        </div>
-        <div className="divide-y" style={{ borderColor: "var(--border-primary)" }}>
-          {report.regions.length === 0 && (
-            <div className="px-5 py-6 text-sm" style={{ color: "var(--fg-muted)" }}>{t("forensics:cleanup.empty_regions")}</div>
-          )}
-          {report.regions.map((r, i) => (
-            <div key={i} className="grid grid-cols-12 gap-3 px-5 py-3 items-center">
-              <div className="col-span-6 font-mono text-xs" style={{ color: "var(--fg-primary)" }}>{r.start_sec.toFixed(2)}s → {r.end_sec.toFixed(2)}s</div>
-              <div className="col-span-4 font-mono text-xs" style={{ color: "var(--fg-secondary)" }}>{r.low_hz}–{r.high_hz} Hz</div>
-              <div className="col-span-2 text-right font-mono text-xs" style={{ color: r.attenuation_db >= 6 ? "var(--success)" : "var(--accent)" }}>{r.attenuation_db} dB</div>
-            </div>
-          ))}
-        </div>
-      </section>
+      {report.regions.length > 0 && (
+        <section className="panel">
+          <div className="grid grid-cols-12 gap-3 border-b px-5 py-3 font-mono text-[10px] uppercase tracking-[0.2em]" style={{ borderColor: "var(--border-primary)", color: "var(--fg-muted)" }}>
+            <div className="col-span-6">TIME RANGE</div>
+            <div className="col-span-4">BAND</div>
+            <div className="col-span-2 text-right">ATTENUATION</div>
+          </div>
+          <div className="divide-y" style={{ borderColor: "var(--border-primary)" }}>
+            {report.regions.map((r, i) => (
+              <div key={i} className="grid grid-cols-12 gap-3 px-5 py-3 items-center">
+                <div className="col-span-6 font-mono text-xs" style={{ color: "var(--fg-primary)" }}>{r.start_sec.toFixed(2)}s → {r.end_sec.toFixed(2)}s</div>
+                <div className="col-span-4 font-mono text-xs" style={{ color: "var(--fg-secondary)" }}>{r.low_hz}–{r.high_hz} Hz</div>
+                <div className="col-span-2 text-right font-mono text-xs" style={{ color: r.attenuation_db >= 6 ? "var(--success)" : "var(--accent)" }}>{r.attenuation_db} dB</div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       {report.notes.length > 0 && (
         <section className="panel p-5">
@@ -285,7 +297,7 @@ function CleanupView({ report, outputs }: { report: CleanupReport; outputs: Reco
         {outputs.report_json && (
           <a className="btn-ghost" href={outputs.report_json} download><FileJson size={14} /> {t("forensics:report.download_report")}</a>
         )}
-        {outputs.cleaned_wav && (
+        {outputs.cleaned_wav && report.regions.length > 0 && (
           <a className="btn-primary" href={outputs.cleaned_wav} download><Download size={14} /> {t("forensics:report.download_wav")}</a>
         )}
       </div>

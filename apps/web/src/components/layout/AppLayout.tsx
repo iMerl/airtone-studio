@@ -3,7 +3,7 @@ import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard, AudioLines, SlidersVertical, AudioWaveform, Music3,
   Settings as SettingsIcon, Zap, Activity, ChevronDown, UserCircle2,
-  Globe2, BadgeCheck, Globe, KeyRound, FileText, FileSearch,
+  Globe2, BadgeCheck, Globe, KeyRound, FileText, FileSearch, ScanSearch, Sparkles,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -32,7 +32,11 @@ const NAV: NavItem[] = [
   { to: "/mastering/create",     icon: AudioLines,      key: "items.mastering",     groupKey: "audio",   badge: "items.mastering.badge" },
   { to: "/stem/create",          icon: Music3,          key: "items.stem",          groupKey: "audio",   badge: "items.stem.badge" },
   { to: "/lyrics/create",        icon: FileText,        key: "items.lyrics",        groupKey: "audio",   badge: "items.lyrics.badge" },
-  { to: "/forensics/create",     icon: FileSearch,      key: "items.forensics",     groupKey: "audio",   badge: "items.forensics.badge" },
+  { icon: FileSearch, key: "items.forensics", groupKey: "audio", children: [
+    { to: "/forensics/create",  icon: ScanSearch, key: "items.forensics.detect" },
+    { to: "/forensics/cleanup", icon: Sparkles,   key: "items.forensics.cleanup" },
+    { to: "/forensics/tasks",   icon: Activity,   key: "items.forensics.tasks" },
+  ] },
   { to: "/mastering/tasks",      icon: Activity,        key: "items.tasks",         groupKey: "audio" },
   { icon: Globe2, key: "items.distribution", groupKey: "distribution", children: [
     { to: "/distribution/isrc",    icon: BadgeCheck, key: "items.distribution.isrc" },

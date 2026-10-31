@@ -77,6 +77,10 @@
     "regions_found": "修补区间",
     "download_wav": "下载净化音频",
     "notes": "处理说明",
+    "no_watermark_title": "未检测到可听水印",
+    "no_watermark_desc": "自动模式只识别稳定的窄带提示音。本次没有找到目标，因此未生成新文件。若已知水印位置，请改用手动区间。",
+    "go_manual": "改用手动区间",
+    "no_watermark_short": "未检测到水印",
     "no_report": "报告尚未生成",
     "no_signals": "本次分析未启用任何特征",
     "processing": "分析进行中，请稍候…"

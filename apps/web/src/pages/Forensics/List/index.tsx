@@ -85,6 +85,9 @@ export function ForensicsListPage(): React.ReactElement {
           {items.map(task => {
             const s = STATUS_STYLES[task.status] ?? STATUS_STYLES.pending!;
             const Icon = s.icon;
+            const cleanupReport = task.module === "cleanup"
+              ? (task.reports?.cleanup as { no_watermark_detected?: boolean } | undefined)
+              : undefined;
             return (
               <button key={task.id} onClick={() => nav(`/forensics/tasks/${task.id}`)} className="grid w-full grid-cols-12 gap-4 items-center px-5 py-3 text-left hover:bg-[var(--bg-hover)] transition-colors">
                 <div className="col-span-12 md:col-span-5 flex items-center gap-3 min-w-0">
@@ -95,6 +98,11 @@ export function ForensicsListPage(): React.ReactElement {
                     <div className="truncate text-sm font-medium" style={{ color: "var(--fg-primary)" }}>{task.title}</div>
                     <div className="mt-0.5 flex items-center gap-2">
                       <span className="chip">{task.module}</span>
+                      {cleanupReport?.no_watermark_detected && (
+                        <span className="chip" style={{ color: "var(--accent)", borderColor: "var(--accent)", backgroundColor: "transparent" }}>
+                          {t("forensics:report.no_watermark_short")}
+                        </span>
+                      )}
                     </div>
                   </div>
                 </div>

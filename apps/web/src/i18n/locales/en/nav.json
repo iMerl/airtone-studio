@@ -37,7 +37,18 @@
     "forensics": {
       "label_en": "FORENSICS",
       "label_zh": "AI Detection",
-      "badge": "SCAN"
+      "detect": {
+        "label_en": "AI DETECTION",
+        "label_zh": "AI Detection"
+      },
+      "cleanup": {
+        "label_en": "WATERMARK CLEANUP",
+        "label_zh": "Watermark Cleanup"
+      },
+      "tasks": {
+        "label_en": "TASK HISTORY",
+        "label_zh": "Task History"
+      }
     },
     "tasks": {
       "label_en": "TASKS",

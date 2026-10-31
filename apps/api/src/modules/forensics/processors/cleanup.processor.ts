@@ -58,7 +58,7 @@ export class CleanupProcessor extends BaseDspProcessor<CleanupPayload> {
         const scan = detectToneRegions(mono, wav.sampleRate);
         regions = scan.regions;
         notes.push(`自动检测到 ${scan.candidates.length} 个候选窄带峰，聚合成 ${regions.length} 个修补区间。`);
-        if (!regions.length) notes.push("未检测到稳定窄带水印，输出为原始音频副本。");
+        if (!regions.length) notes.push("未检测到稳定窄带水印，未生成新文件。如需处理已知位置，请改用手动区间。");
       } else {
         const nyquist = wav.sampleRate / 2;
         regions = ctx.payload.regions.map(r => ({
@@ -89,9 +89,13 @@ export class CleanupProcessor extends BaseDspProcessor<CleanupPayload> {
       this.pushProgress(ctx.taskId, 2, 100, STEPS[2]);
 
       this.pushProgress(ctx.taskId, 3, 30, STEPS[3]);
-      const bits = ctx.payload.output_format === "wav_16" ? 16 : 24;
-      const wavPath = path.join(ctx.outputDir!, `${sanitizeFilename(ctx.title ?? "cleanup")}_cleaned.wav`);
-      fsSync.writeFileSync(wavPath, writeWav(interleaved, wav.sampleRate, wav.numChannels, bits, { dither: bits === 16 }));
+      const hasRegions = regions.length > 0;
+      let wavPath: string | null = null;
+      if (hasRegions) {
+        const bits = ctx.payload.output_format === "wav_16" ? 16 : 24;
+        wavPath = path.join(ctx.outputDir!, `${sanitizeFilename(ctx.title ?? "cleanup")}_cleaned.wav`);
+        fsSync.writeFileSync(wavPath, writeWav(interleaved, wav.sampleRate, wav.numChannels, bits, { dither: bits === 16 }));
+      }
       this.pushProgress(ctx.taskId, 3, 100, STEPS[3]);
 
       this.pushProgress(ctx.taskId, 4, 40, STEPS[4]);
@@ -116,6 +120,7 @@ export class CleanupProcessor extends BaseDspProcessor<CleanupPayload> {
         num_channels: wav.numChannels,
         method: ctx.payload.method,
         regions: regionResults,
+        no_watermark_detected: !hasRegions,
         residual_db: residual,
         notes,
         processed_at: new Date().toISOString(),
@@ -124,10 +129,10 @@ export class CleanupProcessor extends BaseDspProcessor<CleanupPayload> {
       const jsonPath = path.join(ctx.outputDir!, `${sanitizeFilename(ctx.title ?? "cleanup")}_cleanup.json`);
       await fs.writeFile(jsonPath, JSON.stringify(report, null, 2), "utf8");
       const exportRoot = exportRootAbs(eff.default_export_dir);
-      const outputs = {
-        cleaned_wav: toStaticUrl(exportRoot, wavPath),
+      const outputs: Record<string, string> = {
         report_json: toStaticUrl(exportRoot, jsonPath),
       };
+      if (wavPath) outputs.cleaned_wav = toStaticUrl(exportRoot, wavPath);
 
       this.pushProgress(ctx.taskId, 4, 100, STEPS[4]);
       return { outputs, reports: { cleanup: report }, durationSec: wav.durationSec };

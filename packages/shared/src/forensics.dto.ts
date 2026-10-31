@@ -115,6 +115,8 @@ export interface CleanupReport {
   num_channels: number;
   method: CleanupMethod;
   regions: CleanupRegionResult[];
+  /** 自动模式未找到任何可听水印时为 true，此时不会生成新的音频文件 */
+  no_watermark_detected: boolean;
   residual_db: number | null;
   notes: string[];
   processed_at: string;
