@@ -3,12 +3,11 @@ import type { AppVersionDto, UpdateCheckDto, UpdateNotesDto } from "@airtone/sha
 
 const OFFICIAL_MANIFEST_URLS = [
   process.env.AIRTONE_UPDATE_MANIFEST_URL?.trim(),
-  "https://airstone.melosian.com/version.json",
   "https://airtone.melosian.com/version.json",
 ].filter((u): u is string => !!u);
 
 const GITHUB_REPO = process.env.AIRTONE_UPDATE_GITHUB_REPO?.trim() || "";
-const DEFAULT_DOWNLOAD_PAGE = "https://airstone.melosian.com/download.html";
+const DEFAULT_DOWNLOAD_PAGE = "https://airtone.melosian.com/download.html";
 const CACHE_TTL_MS = 6 * 60 * 60 * 1000;
 const FETCH_TIMEOUT_MS = 3000;
 
