@@ -1,11 +1,11 @@
 {
-  "latest": "0.1.0",
-  "released_at": "2026-10-28",
+  "latest": "0.2.0",
+  "released_at": "2026-11-01",
   "download_page": "https://airtone.melosian.com/download.html",
   "notes": {
-    "zh": "本次更新：免费版取消使用期限；正式版可领取 Melosian Workplace 50 发行积分；新增启动时自动检查更新。",
-    "en": "This release: the Free Edition has no time limit; Activated Edition can claim 50 Melosian Workplace distribution credits; automatic update check on startup.",
-    "ja": "今回の更新：無料版の利用期限を撤廃。正式版は Melosian Workplace の配信クレジット 50 を取得可能。起動時の自動アップデート確認を追加。"
+    "zh": "本次更新：新增 AI 音乐检测（7 类声学特征，输出疑似度与证据明细）与音频净化（可听提示音定位与谱修补）；歌词转录扩展至 20 种语言，新增拉美西语与巴西葡语选项；修复更新检查清单域名。",
+    "en": "This release: added AI music detection (7 acoustic feature groups with suspicion score and evidence) and audible watermark cleanup; lyrics transcription now supports 20 languages including Latin American Spanish and Brazilian Portuguese; fixed the update manifest domain.",
+    "ja": "今回の更新：AI 音楽検出（7 種類の音響特徴と根拠の内訳）と音声クリーニング（可聴ビープ音の検出・補修）を追加。歌詞転写は 20 言語に拡張し、ラテンアメリカスペイン語・ブラジルポルトガル語を追加。アップデート確認のドメインを修正。"
   },
   "downloads": {
     "win": {
