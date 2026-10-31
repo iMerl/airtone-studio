@@ -24,7 +24,7 @@ export const SELFTEST_ANCHORS: Readonly<{
   lyrics: { duration_sec_min: number; segments_min: number; chars_min: number; wall_max_ms: number };
   description: string;
 }> = {
-  mastering_md5: "387d0cb33c0632a65e140e95566e4bd2",
+  mastering_md5: "5e07b57138fd7c42b0377d61bd1308e0",
   aerotone_md5:  "cfbd415ed97300d6a72e0b82a49128da",
   lyrics: { duration_sec_min: 1, segments_min: 0, chars_min: 0, wall_max_ms: 600_000 },
   description:   "1s 白噪声 @44.1kHz s16 stereo · 固定 seed 12345 · Mastering(EBU R128 loudnorm) + AeroTone 均纯 TS native · Lyrics 3s fixture 用已就绪的最小模型",

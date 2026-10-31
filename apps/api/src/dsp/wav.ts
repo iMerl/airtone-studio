@@ -1,7 +1,8 @@
 /**
  * 纯 TS WAV 编解码（PCM s16le / float32，任意声道）。
  * 用于纯 TS DSP 替换：读 WAV → Float32Array(交错) → 处理 → 写 WAV。
- * 仅支持 PCM (audioFormat=1) 与 IEEE float (audioFormat=3)；不支持压缩格式。
+ * 支持 PCM (audioFormat=1)、IEEE float (audioFormat=3) 与 WAVE_FORMAT_EXTENSIBLE (0xFFFE)。
+ * 注意：ffmpeg 输出 pcm_s24le 时使用 EXTENSIBLE，DAW 导出的 24-bit WAV 也普遍如此。
  */
 export interface WavData {
   sampleRate: number;
@@ -23,10 +24,15 @@ export function readWav(buf: Buffer): WavData {
     const chunkSize = buf.readUInt32LE(offset + 4);
     const bodyStart = offset + 8;
     if (chunkId === "fmt ") {
-      const audioFormat = buf.readUInt16LE(bodyStart);
+      let audioFormat = buf.readUInt16LE(bodyStart);
       const numChannels = buf.readUInt16LE(bodyStart + 2);
       const sampleRate = buf.readUInt32LE(bodyStart + 4);
       const bitsPerSample = buf.readUInt16LE(bodyStart + 14);
+      if (audioFormat === 0xfffe) {
+        // WAVE_FORMAT_EXTENSIBLE：真正格式由 SubFormat GUID 的前 2 字节给出
+        if (chunkSize < 40) throw new Error("WAV extensible fmt chunk too short");
+        audioFormat = buf.readUInt16LE(bodyStart + 24);
+      }
       fmt = { audioFormat, numChannels, sampleRate, bitsPerSample };
     } else if (chunkId === "data") {
       data = buf.subarray(bodyStart, bodyStart + chunkSize);
@@ -55,6 +61,8 @@ export function readWav(buf: Buffer): WavData {
       if (v & 0x800000) v |= ~0xffffff;
       out[i] = v / 8388608;
     }
+  } else if (fmt.bitsPerSample === 32) {
+    for (let i = 0; i < out.length; i++) out[i] = data.readInt32LE(i * 4) / 2147483648;
   } else if (fmt.bitsPerSample === 8) {
     for (let i = 0; i < out.length; i++) out[i] = (data.readUInt8(i) - 128) / 128;
   } else {
@@ -78,8 +86,16 @@ export function writeWav(
   opts: { dither?: boolean } = {},
 ): Buffer {
   const bytesPerSample = bitsPerSample >> 3;
-  // 16-bit 定点化需要 TPDF 抖动，避免低电平段量化失真；24-bit/float 不需要
+  // 16-bit 定点化需要 TPDF 抖动，避免低电平段量化失真；24-bit/float 不需要。
+  // 用固定种子的 xorshift32，保证同一输入每次导出字节一致（md5 可复现）。
   const ditherLsb = opts.dither && bitsPerSample === 16 ? 1 / 32767 : 0;
+  let rngState = 0x9e3779b9;
+  const rand = () => {
+    rngState ^= rngState << 13; rngState >>>= 0;
+    rngState ^= rngState >>> 17;
+    rngState ^= rngState << 5; rngState >>>= 0;
+    return rngState / 0xffffffff;
+  };
   const dataSize = samples.length * bytesPerSample;
   const buf = Buffer.alloc(44 + dataSize);
   buf.write("RIFF", 0, "ascii");
@@ -99,7 +115,7 @@ export function writeWav(
   for (let i = 0; i < samples.length; i++) {
     const v = Math.max(-1, Math.min(1, samples[i]!));
     if (bitsPerSample === 16) {
-      const d = ditherLsb ? (Math.random() - Math.random()) * ditherLsb : 0;
+      const d = ditherLsb ? (rand() - rand()) * ditherLsb : 0;
       buf.writeInt16LE(Math.round(Math.max(-1, Math.min(1, v + d)) * 32767), 44 + i * 2);
     } else if (bitsPerSample === 32) {
       buf.writeFloatLE(v, 44 + i * 4);

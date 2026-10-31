@@ -131,7 +131,7 @@ export function MasteringCreatePage({ aerotone = false }: { aerotone?: boolean }
       } else {
         const b = CREATE_MASTERING_BODY_SCHEMA.safeParse({
           title: file.name.replace(/\.[^.]+$/, ""), input_object_key: uploadKey,
-          output_formats: ["wav_16_44k"], payload: mPayload,
+          output_formats: ["wav_16_44k", "mp3_320"], payload: mPayload,
         });
         if (!b.success) throw new Error(b.error.errors[0]?.message ?? "invalid payload");
         const r = await fetchWithAuth("/api/smart-mastering/create", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b.data) });

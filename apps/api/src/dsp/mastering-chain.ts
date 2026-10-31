@@ -95,20 +95,21 @@ export function applyMasteringChain(input: MasteringChainInput): MasteringChainO
   let limiterCeiling = ceilingDb;
   let m: LoudnessMeasurement = { integratedLufs: baseLufs, lraLu: 0, truePeakDb: -180 };
 
-  for (let iter = 0; iter < 4; iter++) {
+  for (let iter = 0; iter < 6; iter++) {
     s = applyLimiterLinked(scale(base, dbToLinear(normTarget - baseLufs)), input.numChannels, input.sampleRate, {
       ceilingDb: limiterCeiling,
       attackMs: 5,
-      releaseMs: 250,
+      // 释放 60ms：250ms 会长时间压住增益，导致高波峰因子素材达不到 -14 LUFS
+      releaseMs: 60,
       lookaheadMs: 5,
     });
     m = measureLoudness(s, input.numChannels, input.sampleRate);
     const lufsErr = targetLufs - m.integratedLufs;
     const peakOver = m.truePeakDb - ceilingDb;
-    if (Math.abs(lufsErr) <= 0.2 && peakOver <= 0) break;
-    // 真峰值仍超标：收紧限幅上限；响度不足：提高归一目标（限幅会吃掉部分增益）
-    if (peakOver > 0) limiterCeiling -= Math.min(1.5, peakOver + 0.1);
-    normTarget += Math.max(-6, Math.min(6, lufsErr));
+    if (Math.abs(lufsErr) <= 0.2 && peakOver <= 0.02) break;
+    // 真峰值优先：超标时只收紧限幅上限；否则只调归一目标，避免两个回路互相拉扯
+    if (peakOver > 0.02) limiterCeiling -= Math.min(1.0, peakOver + 0.05);
+    else normTarget += Math.max(-6, Math.min(6, lufsErr));
   }
 
   // 兜底：闭环后真峰值仍越限时整体衰减（恒定增益，对 LUFS 与 dBTP 均为精确平移）

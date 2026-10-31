@@ -126,7 +126,9 @@ export class MasteringProcessor extends BaseDspProcessor<SmartMasteringPayload> 
         const tmpWav = path.join(ctx._tmpDir!, "final-pcm.wav");
         fsSync.writeFileSync(tmpWav, writeWav(processed, sampleRate, numChannels, 24));
         const acodec = this.codecOfFmt(fmt);
-        const extra = acodec === "libmp3lame" ? ["-q:a 2"] : acodec === "aac" ? ["-b:a 256k"] : [];
+        const extra = acodec === "libmp3lame"
+          ? (fmt === "mp3_V0" ? ["-q:a", "0"] : ["-b:a", "320k"])
+          : acodec === "aac" ? ["-b:a", "256k"] : [];
         await this.runFfmpeg(ctx, 4, tmpWav, outPath,
           (cmd) => cmd.audioCodec(acodec).audioFrequency(44100).audioChannels(2).outputOptions(["-map 0:a", "-map_metadata -1", ...extra]),
           `export ${fmt} fail`, { silent: true });
@@ -152,7 +154,8 @@ export class MasteringProcessor extends BaseDspProcessor<SmartMasteringPayload> 
     const loudnessOk = Math.abs(integratedLufs - spec.target_lufs) <= spec.lufs_tolerance;
     const per_platform = MASTERING_PLAYBACK_PROFILES.map((prof) => {
       const gainApplied = prof.normalization_lufs - integratedLufs;
-      const effectiveTp = truePeakDb + Math.min(0, gainApplied);
+      // 平台可能衰减也可能提升；提升后的有效真峰值同样要守住 -1 dBTP
+      const effectiveTp = truePeakDb + gainApplied;
       return {
         platform: prof.key,
         platform_name: prof.name,
