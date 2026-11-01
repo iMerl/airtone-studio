@@ -44,7 +44,7 @@ export const FACTORY_SETTINGS_SCHEMA = z.object({
   data_retention_days: z.number().int().min(-1).max(3650).default(30),
   backup_dir: z.string().default("{WORKSPACE}/workspace/backups"),
   db_path: z.string().default("{WORKSPACE}/workspace/data/airtone.db"),
-  app_version: z.string().default("0.1.0"),
+  app_version: z.string().default(""),
   ffmpeg_path: z.string().default(""),
   ffprobe_path: z.string().default(""),
   build_timestamp: z.string().default(""),

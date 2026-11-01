@@ -150,8 +150,8 @@ export function SettingsPage(): React.ReactElement {
 
   if (loading || !settings) return <div className="mx-auto max-w-5xl px-6 py-10 text-sm" style={{ color: "var(--fg-muted)" }}>{t("common:status.loading")}</div>;
 
-  const appVersion = appInfo?.version || settings.app_version || "0.1.0";
-  const versionPrefix = t("settings:group.about.version", { version: appVersion }).split(`v${appVersion}`)[0];
+  const appVersion = appInfo?.version || settings.app_version || "";
+  const versionPrefix = appVersion ? t("settings:group.about.version", { version: appVersion }).split(`v${appVersion}`)[0] : "";
   const desc2 = t("settings:group.about.desc_2");
   const desc2Sep = desc2.indexOf(" · ");
   const desc2Prefix = desc2Sep >= 0 ? desc2.slice(0, desc2Sep + 3) : desc2;
@@ -377,7 +377,7 @@ export function SettingsPage(): React.ReactElement {
                 <div className="label-mono">{t("common:label_en.readonly")}</div>
                 <div className="mt-3 space-y-2 text-xs font-mono" style={{ color: "var(--fg-secondary)" }}>
                   <Row k="DB PATH" v={settings.db_path} />
-                  <Row k="APP VERSION" v={settings.app_version} />
+                  <Row k="APP VERSION" v={settings.app_version || "—"} />
                   <Row k="FFMPEG PATH" v={settings.ffmpeg_path || "(依赖 ffmpeg-static)"} />
                   <Row k="FFPROBE PATH" v={settings.ffprobe_path || "(依赖 ffprobe-static)"} />
                   <Row k="BUILD TIME" v={settings.build_timestamp || "(构建时注入)"} />
@@ -398,7 +398,9 @@ export function SettingsPage(): React.ReactElement {
               <div className="panel p-5" style={{ backgroundColor: "var(--bg-primary)" }}>
                 <div className="text-sm leading-relaxed space-y-3" style={{ color: "var(--fg-secondary)" }}>
                   <div className="flex flex-wrap items-center gap-2">
-                    <span>{versionPrefix}<b style={{color: "var(--fg-primary)"}}>v{appVersion}</b>（<span className="chip chip-accent">{t("settings:group.about.standalone_chip")}</span>）</span>
+                    {appVersion ? (
+                      <span>{versionPrefix}<b style={{color: "var(--fg-primary)"}}>v{appVersion}</b>（<span className="chip chip-accent">{t("settings:group.about.standalone_chip")}</span>）</span>
+                    ) : null}
                     {appInfo?.build_date ? <span className="chip">BUILD {appInfo.build_date}</span> : null}
                     <button type="button" className="btn-ghost inline-flex items-center gap-1 !py-1 !px-2 text-[11px]" onClick={checkUpdate} disabled={updateBusy}>
                       <RefreshCw size={12} className={updateBusy ? "animate-spin" : ""} /> {t("settings:group.about.update.check")}

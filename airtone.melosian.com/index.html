@@ -15,13 +15,21 @@
     <link rel="icon" type="image/x-icon" href="assets/favicon.ico" />
     <title>AirTone Studio · 流媒体母带工作站</title>
 
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
-      rel="stylesheet"
-    />
     <link rel="stylesheet" href="styles.css" />
+
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "SoftwareApplication",
+        "name": "AirTone Studio",
+        "applicationCategory": "MultimediaApplication",
+        "operatingSystem": "Windows 10+, macOS 12+",
+        "softwareVersion": "0.2.0",
+        "url": "https://airtone.melosian.com/",
+        "description": "Local-first audio workstation with smart mastering, timbre enhancement, stem separation, offline lyrics transcription, AI music forensics and music distribution.",
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+      }
+    </script>
   </head>
 
   <body>
@@ -40,6 +48,7 @@
 
         <nav class="nav-links" id="nav-links">
           <a href="#features" data-i18n="nav.features">核心能力</a>
+          <a href="#forensics" data-i18n="nav.forensics">AI 检测</a>
           <a href="#why" data-i18n="nav.why">为什么选 AirTone</a>
           <a href="#compliance" data-i18n="nav.compliance">响度合规</a>
           <a href="#workflow" data-i18n="nav.workflow">工作流</a>
@@ -75,7 +84,7 @@
               <span data-i18n="hero.title">让每首作品，达到发行级标准</span>
             </h1>
             <p class="hero-desc" data-i18n="hero.desc">
-              AirTone Studio 提供智能母带与物理音色增强两大工作流，所有处理均在本地完成。
+              AirTone Studio 覆盖智能母带、物理音色、AI 分轨、离线歌词转录、AI 音乐检测与全球发行，所有处理均在本机完成。
             </p>
 
             <div class="hero-cta">
@@ -174,11 +183,99 @@
 
             <div class="feature-card reveal">
               <div class="icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/><path d="M7 11h1.5l1-2.5 1.5 5 1-2.5H14"/></svg>
+              </div>
+              <h3 data-i18n="features.forensics.title">AI 音乐检测</h3>
+              <span class="badge" data-i18n="features.forensics.badge">7 项声学特征</span>
+              <p data-i18n="features.forensics.desc">离线分析频谱、立体声场、瞬态、结构等 7 类特征，输出疑似度与逐条证据，不下定性结论。</p>
+            </div>
+
+            <div class="feature-card reveal">
+              <div class="icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h3l2-5 3 10 3-8 2 3h5"/><path d="M19 4l2 2"/><path d="M21 8l-2 2"/></svg>
+              </div>
+              <h3 data-i18n="features.cleanup.title">音频净化</h3>
+              <span class="badge" data-i18n="features.cleanup.badge">可听提示音</span>
+              <p data-i18n="features.cleanup.desc">定位并修补提示音、试听标记等可听水印；不处理 SynthID / C2PA 等来源凭证。</p>
+            </div>
+
+            <div class="feature-card reveal">
+              <div class="icon">
                 <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a15 15 0 0 1 0 18"/><path d="M12 3a15 15 0 0 0 0 18"/></svg>
               </div>
               <h3 data-i18n="features.distribution.title">音乐发行</h3>
               <span class="badge" data-i18n="features.distribution.badge">ISRC · 全球发行</span>
               <p data-i18n="features.distribution.desc">申请 ISRC 编码，对接全球流媒体发行渠道。</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           AI Forensics
+           ================================================================ -->
+      <section class="section" id="forensics">
+        <div class="container">
+          <div class="section-head reveal">
+            <span class="eyebrow" data-i18n="forensics.eyebrow">AI Forensics</span>
+            <h2 data-i18n="forensics.title">先看清来源，再决定怎么用</h2>
+            <p data-i18n="forensics.subtitle">检测在本地完成，结果由疑似度和可追溯的声学证据组成，方便复核与留档。</p>
+          </div>
+
+          <div class="forensics-grid">
+            <div class="forensics-points">
+              <div class="forensics-point reveal">
+                <span class="idx">01</span>
+                <div>
+                  <h3 data-i18n="forensics.point1.title">7 类声学特征</h3>
+                  <p data-i18n="forensics.point1.desc">有效带宽、立体声场、瞬态微时序、结构重复、响度动态、首尾处理、容器与来源凭证。</p>
+                </div>
+              </div>
+              <div class="forensics-point reveal">
+                <span class="idx">02</span>
+                <div>
+                  <h3 data-i18n="forensics.point2.title">每条结论可解释</h3>
+                  <p data-i18n="forensics.point2.desc">不输出黑盒分数，每条证据都带具体数值与权重，可展开查看。</p>
+                </div>
+              </div>
+              <div class="forensics-point reveal">
+                <span class="idx">03</span>
+                <div>
+                  <h3 data-i18n="forensics.point3.title">本地离线</h3>
+                  <p data-i18n="forensics.point3.desc">音频不上传云端，桌面端单机完成分析。</p>
+                </div>
+              </div>
+            </div>
+
+            <div class="demo-card reveal">
+              <div class="demo-head">
+                <span data-i18n="forensics.demo.title">检测报告 · 示意</span>
+                <span class="chip">DSP</span>
+              </div>
+              <div class="demo-score">
+                <span class="label" data-i18n="forensics.demo.score_label">疑似度</span>
+                <span class="value">62<span>%</span></span>
+                <span class="chip chip-accent" data-i18n="forensics.demo.lean">无法判断</span>
+              </div>
+              <div class="demo-meter"><i style="width:62%"></i></div>
+              <div class="demo-rows">
+                <div class="demo-row">
+                  <span data-i18n="forensics.demo.row1">有效带宽 / 高频截止</span>
+                  <div class="bar"><i style="width:55%"></i></div>
+                  <b>55</b>
+                </div>
+                <div class="demo-row">
+                  <span data-i18n="forensics.demo.row2">立体声场一致性</span>
+                  <div class="bar"><i style="width:80%"></i></div>
+                  <b>80</b>
+                </div>
+                <div class="demo-row">
+                  <span data-i18n="forensics.demo.row3">瞬态微时序</span>
+                  <div class="bar"><i style="width:75%"></i></div>
+                  <b>75</b>
+                </div>
+              </div>
+              <p class="demo-note" data-i18n="forensics.demo.note">结果仅供复核参考，不构成创作归属认定。</p>
             </div>
           </div>
         </div>
@@ -385,6 +482,7 @@
 
         <div class="footer-bottom">
           <div data-i18n="footer.rights">© 2026 AirTone Studio · 保留所有权利</div>
+          <div class="footer-version" id="footer-version" data-version>v0.2.0</div>
           <div class="publisher">IMERL NETWORK LIMITED</div>
         </div>
       </div>

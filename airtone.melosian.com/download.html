@@ -15,12 +15,6 @@
     <link rel="icon" type="image/x-icon" href="assets/favicon.ico" />
     <title>下载 AirTone Studio</title>
 
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap"
-      rel="stylesheet"
-    />
     <link rel="stylesheet" href="styles.css" />
   </head>
 
@@ -59,6 +53,16 @@
             <span class="eyebrow" data-i18n="download.eyebrow">Get Started</span>
             <h2 data-i18n="download.title">下载 AirTone Studio</h2>
             <p data-i18n="download.subtitle">支持 Windows 与 macOS（Apple Silicon / Intel）。</p>
+          </div>
+
+          <div class="release-banner reveal" id="release-banner" hidden>
+            <div class="release-head">
+              <span class="chip chip-accent" data-i18n="download.version_label">最新版本</span>
+              <span class="release-version" id="release-version">—</span>
+              <span class="release-date" id="release-date"></span>
+            </div>
+            <div class="release-notes-title" data-i18n="download.notes_title">本版本更新</div>
+            <p class="release-notes" id="release-notes"></p>
           </div>
 
           <div class="channel-note reveal">
@@ -152,6 +156,7 @@
 
         <div class="footer-bottom">
           <div data-i18n="footer.rights">© 2026 AirTone Studio · 保留所有权利</div>
+          <div class="footer-version" id="footer-version" data-version>v0.2.0</div>
           <div class="publisher">IMERL NETWORK LIMITED</div>
         </div>
       </div>

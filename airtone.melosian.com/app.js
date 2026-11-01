@@ -6,8 +6,12 @@
 (function () {
   "use strict";
 
+  var currentLang = "zh";
+  var releaseInfo = null;
+
   function setLanguage(lang) {
     if (!window.AIRTONE_SITE) return;
+    currentLang = lang;
     window.AIRTONE_SITE.apply(lang);
     try {
       localStorage.setItem(window.AIRTONE_SITE.CONFIG.storageKey, lang);
@@ -75,8 +79,50 @@
     for (var j = 0; j < els.length; j++) observer.observe(els[j]);
   }
 
+  // Render the release banner / footer version from version.json
+  function renderRelease() {
+    var footerNodes = document.querySelectorAll("[data-version]");
+
+    if (!releaseInfo) return;
+
+    var tag = "v" + releaseInfo.latest;
+    for (var i = 0; i < footerNodes.length; i++) footerNodes[i].textContent = tag;
+
+    var banner = document.getElementById("release-banner");
+    if (!banner) return;
+
+    var notes = releaseInfo.notes || {};
+    var text = notes[currentLang] || notes.zh || "";
+
+    var versionEl = document.getElementById("release-version");
+    var dateEl = document.getElementById("release-date");
+    var notesEl = document.getElementById("release-notes");
+
+    if (versionEl) versionEl.textContent = tag;
+    if (dateEl) dateEl.textContent = releaseInfo.released_at || "";
+    if (notesEl) notesEl.textContent = text;
+
+    banner.hidden = false;
+  }
+
+  function initRelease() {
+    // Re-render text when the user switches language
+    document.addEventListener("airtone:language", renderRelease);
+    renderRelease();
+
+    fetch("version.json", { cache: "no-store" })
+      .then(function (res) { return res.ok ? res.json() : null; })
+      .then(function (data) {
+        if (!data || !data.latest) return;
+        releaseInfo = data;
+        renderRelease();
+      })
+      .catch(function () { /* offline or file:// — keep static fallback */ });
+  }
+
   document.addEventListener("DOMContentLoaded", function () {
     initLanguage();
+    initRelease();
     initMobileNav();
     initReveal();
   });

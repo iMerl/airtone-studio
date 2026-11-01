@@ -8,6 +8,7 @@ import {
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLicense } from "@/contexts/LicenseContext";
+import { useSettings } from "@/contexts/SettingsContext";
 import { ACTIVATION_ROUTE, LICENSE_STATUS_LABEL_EN, LICENSE_STATUS_LABEL_ZH } from "@/constants/license";
 import { useTranslation } from "react-i18next";
 
@@ -52,6 +53,7 @@ export function AppLayout({ children }: { children: React.ReactNode }): React.Re
   const loc = useLocation();
   const nav = useNavigate();
   const { info, loading: licenseLoading } = useLicense();
+  const { settings } = useSettings();
   const { t } = useTranslation(["nav", "common"]);
 
   const grouped = useMemo(() => {
@@ -70,7 +72,9 @@ export function AppLayout({ children }: { children: React.ReactNode }): React.Re
           </div>
           <div className="min-w-0 flex-1">
             <div className="text-base font-semibold tracking-tight" style={{ color: "var(--fg-primary)" }}>{t("common:app_name")}</div>
-            <div className="font-mono text-[10px] uppercase tracking-[0.25em]" style={{ color: "var(--fg-muted)" }}>v0.1 · {t("common:app_version_label")}</div>
+            <div className="font-mono text-[10px] uppercase tracking-[0.25em]" style={{ color: "var(--fg-muted)" }}>
+              {settings.app_version ? `v${settings.app_version} · ` : ""}{t("common:app_version_label")}
+            </div>
           </div>
         </div>
 

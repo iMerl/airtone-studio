@@ -1,5 +1,6 @@
 import { Injectable, Logger } from "@nestjs/common";
 import type { AppVersionDto, UpdateCheckDto, UpdateNotesDto } from "@airtone/shared";
+import { resolveAppVersion } from "../../common/app-version";
 
 const OFFICIAL_MANIFEST_URLS = [
   process.env.AIRTONE_UPDATE_MANIFEST_URL?.trim(),
@@ -100,7 +101,7 @@ export class AppInfoService {
 
   public getVersion(): AppVersionDto {
     return {
-      version: process.env.AIRTONE_APP_VERSION?.trim() || "0.1.0-dev",
+      version: resolveAppVersion(),
       build_date: process.env.AIRTONE_BUILD_DATE?.trim() || null,
       platform: process.platform,
       arch: process.arch,

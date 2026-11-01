@@ -51,9 +51,10 @@
   var STRINGS = {
     zh: {
       "meta.title": "AirTone Studio · 流媒体母带工作站",
-      "meta.description": "AirTone Studio 是一款本地运行、零登录的智能音频处理工作站，提供智能母带、物理音色增强、AI 分轨与音乐发行能力，让每首作品达到发行级标准。",
+      "meta.description": "AirTone Studio 是一款本地运行、零登录的音频工作站，提供智能母带、物理音色增强、AI 分轨、离线歌词转录、AI 音乐检测与音乐发行能力。",
 
       "nav.features": "核心能力",
+      "nav.forensics": "AI 检测",
       "nav.why": "为什么选 AirTone",
       "nav.compliance": "响度合规",
       "nav.workflow": "工作流",
@@ -61,7 +62,7 @@
 
       "hero.tagline": "Streaming Mastering Workstation",
       "hero.title": "让每首作品，达到发行级标准",
-      "hero.desc": "AirTone Studio 提供智能母带（多平台响度适配）与物理音色增强（磁带 / 胆管 / 箱体 IR 六段 DSP 链）两大工作流。所有处理均在本地完成——音频不出本机、无需联网，即点即用。",
+      "hero.desc": "AirTone Studio 覆盖智能母带、物理音色、AI 分轨、离线歌词转录、AI 音乐检测与全球发行，所有处理均在本机完成——音频不出本机、无需联网，即点即用。",
       "hero.cta_primary": "立即下载",
       "hero.cta_secondary": "了解更多",
       "hero.chip_local": "本地运行",
@@ -70,7 +71,7 @@
 
       "features.eyebrow": "Core Capabilities",
       "features.title": "一套工作站，覆盖创作到发行",
-      "features.subtitle": "从智能母带到物理音色、AI 分轨与全球发行，全流程在本机闭环。",
+      "features.subtitle": "从母带、音色、分轨、转录到 AI 检测与全球发行，全流程在本机闭环。",
       "features.mastering.title": "智能母带",
       "features.mastering.badge": "AI",
       "features.mastering.desc": "一键母带，适配 Spotify / Apple Music / YouTube / EBU 等多平台响度标准，输出发行级音质。",
@@ -82,10 +83,33 @@
       "features.stem.desc": "将完整混音分离为人声、鼓组、贝斯等独立音轨，二次创作更自由。",
       "features.lyrics.title": "本地歌词转录",
       "features.lyrics.badge": "离线转录",
-      "features.lyrics.desc": "Whisper 本地引擎离线转写，输出带时间戳的 LRC / SRT / VTT / JSON 歌词。",
+      "features.lyrics.desc": "Whisper 本地引擎离线转写，支持 20 种语言（含拉美西语与巴西葡语），输出带时间戳的 LRC / SRT / VTT / JSON。",
+      "features.forensics.title": "AI 音乐检测",
+      "features.forensics.badge": "7 项声学特征",
+      "features.forensics.desc": "离线分析频谱、立体声场、瞬态、结构等 7 类特征，输出疑似度与逐条证据，不下定性结论。",
+      "features.cleanup.title": "音频净化",
+      "features.cleanup.badge": "可听提示音",
+      "features.cleanup.desc": "定位并修补提示音、试听标记等可听水印；不处理 SynthID / C2PA 等来源凭证。",
       "features.distribution.title": "音乐发行",
       "features.distribution.badge": "ISRC · 全球发行",
       "features.distribution.desc": "申请 ISRC 编码，一键对接全球流媒体发行渠道。",
+
+      "forensics.eyebrow": "AI Forensics",
+      "forensics.title": "先看清来源，再决定怎么用",
+      "forensics.subtitle": "检测在本地完成，结果由疑似度和可追溯的声学证据组成，方便复核与留档。",
+      "forensics.point1.title": "7 类声学特征",
+      "forensics.point1.desc": "有效带宽、立体声场、瞬态微时序、结构重复、响度动态、首尾处理、容器与来源凭证。",
+      "forensics.point2.title": "每条结论可解释",
+      "forensics.point2.desc": "不输出黑盒分数，每条证据都带具体数值与权重，可展开查看。",
+      "forensics.point3.title": "本地离线",
+      "forensics.point3.desc": "音频不上传云端，桌面端单机完成分析。",
+      "forensics.demo.title": "检测报告 · 示意",
+      "forensics.demo.score_label": "疑似度",
+      "forensics.demo.lean": "无法判断",
+      "forensics.demo.row1": "有效带宽 / 高频截止",
+      "forensics.demo.row2": "立体声场一致性",
+      "forensics.demo.row3": "瞬态微时序",
+      "forensics.demo.note": "结果仅供复核参考，不构成创作归属认定。",
 
       "why.eyebrow": "Why AirTone",
       "why.title": "专为创作者打造的本地工作流",
@@ -117,6 +141,8 @@
       "download.eyebrow": "Get Started",
       "download.title": "下载 AirTone Studio",
       "download.subtitle": "支持 Windows 与 macOS（Apple Silicon / Intel）。",
+      "download.version_label": "最新版本",
+      "download.notes_title": "本版本更新",
       "download.btn": "下载",
       "download.cn": "国内镜像",
       "download.intl": "国际镜像",
@@ -141,9 +167,10 @@
 
     en: {
       "meta.title": "AirTone Studio · Streaming Mastering Workstation",
-      "meta.description": "AirTone Studio is a local-first, zero-login audio workstation with smart mastering, timbre enhancement, AI stem separation and music distribution — bringing every track to release-ready standard.",
+      "meta.description": "AirTone Studio is a local-first, zero-login audio workstation with smart mastering, timbre enhancement, AI stem separation, offline lyrics transcription, AI music detection and music distribution.",
 
       "nav.features": "Features",
+      "nav.forensics": "AI Detection",
       "nav.why": "Why AirTone",
       "nav.compliance": "Loudness",
       "nav.workflow": "Workflow",
@@ -151,7 +178,7 @@
 
       "hero.tagline": "Streaming Mastering Workstation",
       "hero.title": "Make every track release-ready",
-      "hero.desc": "AirTone Studio gives you two workflows: Smart Mastering (multi-platform loudness) and Timbre Enhance (Tape / Tube / Cab IR 6-DSP chain). Everything runs locally — no uploads, no network required.",
+      "hero.desc": "AirTone Studio covers smart mastering, timbre, AI stem separation, offline lyrics transcription, AI music detection and global distribution. Everything runs locally — your audio never leaves the machine and no network is required.",
       "hero.cta_primary": "Download",
       "hero.cta_secondary": "Learn more",
       "hero.chip_local": "Runs locally",
@@ -160,7 +187,7 @@
 
       "features.eyebrow": "Core Capabilities",
       "features.title": "One workstation, from creation to release",
-      "features.subtitle": "From smart mastering to timbre, stem separation and global distribution — the whole pipeline stays on your machine.",
+      "features.subtitle": "From mastering, timbre, stems and transcription to AI detection and global distribution — the whole pipeline stays on your machine.",
       "features.mastering.title": "Smart Mastering",
       "features.mastering.badge": "AI",
       "features.mastering.desc": "One-click mastering tuned for Spotify / Apple Music / YouTube / EBU loudness standards.",
@@ -172,10 +199,33 @@
       "features.stem.desc": "Separate a full mix into vocals, drums, bass and more for flexible re-editing.",
       "features.lyrics.title": "Lyrics Transcription",
       "features.lyrics.badge": "Offline ASR",
-      "features.lyrics.desc": "Local Whisper engine transcribes audio offline into timestamped LRC / SRT / VTT / JSON lyrics.",
+      "features.lyrics.desc": "Local Whisper engine transcribes audio offline in 20 languages (including Latin American Spanish and Brazilian Portuguese) into timestamped LRC / SRT / VTT / JSON.",
+      "features.forensics.title": "AI Music Detection",
+      "features.forensics.badge": "7 feature groups",
+      "features.forensics.desc": "Offline analysis of spectrum, stereo field, transients, structure and 4 more feature groups; outputs a suspicion score with itemised evidence and no verdict.",
+      "features.cleanup.title": "Audio Cleanup",
+      "features.cleanup.badge": "Audible cues",
+      "features.cleanup.desc": "Locates and repairs audible watermarks such as beeps and preview tags; does not handle SynthID / C2PA provenance.",
       "features.distribution.title": "Music Distribution",
       "features.distribution.badge": "ISRC · Global",
       "features.distribution.desc": "Apply for ISRC codes and connect to global streaming release channels.",
+
+      "forensics.eyebrow": "AI Forensics",
+      "forensics.title": "Know the source before you decide",
+      "forensics.subtitle": "Detection runs locally; the result is a suspicion score plus traceable acoustic evidence, ready for review and archiving.",
+      "forensics.point1.title": "7 feature groups",
+      "forensics.point1.desc": "Effective bandwidth, stereo field, transient micro-timing, structural repetition, loudness dynamics, edge treatment, container and provenance.",
+      "forensics.point2.title": "Every finding explained",
+      "forensics.point2.desc": "No black-box score — each piece of evidence carries a concrete value and weight you can expand.",
+      "forensics.point3.title": "Local and offline",
+      "forensics.point3.desc": "Audio is never uploaded; analysis completes on the desktop app alone.",
+      "forensics.demo.title": "Detection report · Sample",
+      "forensics.demo.score_label": "Suspicion",
+      "forensics.demo.lean": "Inconclusive",
+      "forensics.demo.row1": "Effective bandwidth / HF cutoff",
+      "forensics.demo.row2": "Stereo field coherence",
+      "forensics.demo.row3": "Transient micro-timing",
+      "forensics.demo.note": "For review reference only; not a determination of authorship.",
 
       "why.eyebrow": "Why AirTone",
       "why.title": "A local-first workflow built for creators",
@@ -207,6 +257,8 @@
       "download.eyebrow": "Get Started",
       "download.title": "Download AirTone Studio",
       "download.subtitle": "Available for Windows and macOS (Apple Silicon / Intel).",
+      "download.version_label": "Latest version",
+      "download.notes_title": "What's new in this version",
       "download.btn": "Download",
       "download.cn": "China Mirror",
       "download.intl": "Global Mirror",
@@ -231,9 +283,10 @@
 
     ja: {
       "meta.title": "AirTone Studio · ストリーミングマスタリングワークステーション",
-      "meta.description": "AirTone Studio は、ローカル動作・ログイン不要のインテリジェント音声処理ワークステーション。スマートマスタリング、音色エンハンス、AI ステム分離、音楽配信を備え、すべての楽曲をリリース品質へ。",
+      "meta.description": "AirTone Studio は、ローカル動作・ログイン不要の音声ワークステーション。スマートマスタリング、音色エンハンス、AI ステム分離、オフライン歌詞書き起こし、AI 音楽検出、音楽配信を備え、すべての楽曲をリリース品質へ。",
 
       "nav.features": "機能",
+      "nav.forensics": "AI 検出",
       "nav.why": "選ばれる理由",
       "nav.compliance": "ラウドネス",
       "nav.workflow": "ワークフロー",
@@ -241,7 +294,7 @@
 
       "hero.tagline": "Streaming Mastering Workstation",
       "hero.title": "すべての楽曲をリリース品質へ",
-      "hero.desc": "AirTone Studio は「スマートマスタリング（複数プラットフォーム対応）」と「音色エンハンス（テープ / 真空管 / キャビネット IR の 6 段 DSP チェーン）」の 2 つのワークフローを提供。処理はすべてローカルで完結——アップロード不要、ネット接続不要です。",
+      "hero.desc": "AirTone Studio は、スマートマスタリング、音色エンハンス、AI ステム分離、オフライン歌詞書き起こし、AI 音楽検出、グローバル配信をカバー。処理はすべてローカルで完結し、音声は端末から出ません。ネット接続も不要です。",
       "hero.cta_primary": "ダウンロード",
       "hero.cta_secondary": "詳細を見る",
       "hero.chip_local": "ローカル動作",
@@ -250,7 +303,7 @@
 
       "features.eyebrow": "Core Capabilities",
       "features.title": "制作から配信まで、ひとつのワークステーションで",
-      "features.subtitle": "スマートマスタリングから音色、ステム分離、グローバル配信まで、すべて手元で完結します。",
+      "features.subtitle": "マスタリング、音色、ステム分離、書き起こしから AI 検出、グローバル配信まで、すべて手元で完結します。",
       "features.mastering.title": "スマートマスタリング",
       "features.mastering.badge": "AI",
       "features.mastering.desc": "Spotify / Apple Music / YouTube / EBU などのラウドネス規格に合わせたワンクリックマスタリング。",
@@ -262,10 +315,33 @@
       "features.stem.desc": "ミックスをボーカル、ドラム、ベースなどに分離し、自由に再編集。",
       "features.lyrics.title": "歌詞の書き起こし",
       "features.lyrics.badge": "オフライン",
-      "features.lyrics.desc": "ローカル Whisper エンジンが音声をオフラインで書き起こし、タイムスタンプ付き LRC / SRT / VTT / JSON を出力。",
+      "features.lyrics.desc": "ローカル Whisper エンジンがオフラインで書き起こし。20 言語（ラテンアメリカスペイン語・ブラジルポルトガル語を含む）に対応し、タイムスタンプ付き LRC / SRT / VTT / JSON を出力。",
+      "features.forensics.title": "AI 音楽検出",
+      "features.forensics.badge": "7 種類の音響特徴",
+      "features.forensics.desc": "スペクトル、ステレオ感、トランジェント、構造など 7 種類の特徴をオフライン解析し、疑わしさスコアと根拠を提示。断定はしません。",
+      "features.cleanup.title": "音声クリーニング",
+      "features.cleanup.badge": "可聴ビープ音",
+      "features.cleanup.desc": "ビープ音や試聴タグなど可聴のウォーターマークを検出・補修。SynthID / C2PA などの来歴情報は対象外です。",
       "features.distribution.title": "音楽配信",
       "features.distribution.badge": "ISRC · グローバル",
       "features.distribution.desc": "ISRC コードを申請し、グローバルなストリーミング配信へ。",
+
+      "forensics.eyebrow": "AI Forensics",
+      "forensics.title": "出所を確かめてから、使い方を決める",
+      "forensics.subtitle": "検出はローカルで完結。結果は疑わしさスコアと追跡可能な音響根拠で構成され、確認と記録に適しています。",
+      "forensics.point1.title": "7 種類の音響特徴",
+      "forensics.point1.desc": "有効帯域、ステレオ感、トランジェント微細タイミング、構造の反復、ラウドネスダイナミクス、前後の処理、コンテナと来歴。",
+      "forensics.point2.title": "すべての結論が説明可能",
+      "forensics.point2.desc": "ブラックボックスのスコアではなく、各根拠に具体的な数値と重みが付き、展開して確認できます。",
+      "forensics.point3.title": "ローカル・オフライン",
+      "forensics.point3.desc": "音声はアップロードされず、デスクトップ単体で解析が完結します。",
+      "forensics.demo.title": "検出レポート・サンプル",
+      "forensics.demo.score_label": "疑わしさ",
+      "forensics.demo.lean": "判断不能",
+      "forensics.demo.row1": "有効帯域 / 高域カットオフ",
+      "forensics.demo.row2": "ステレオ感の一貫性",
+      "forensics.demo.row3": "トランジェント微細タイミング",
+      "forensics.demo.note": "結果は確認用の参考情報であり、制作の帰属を認定するものではありません。",
 
       "why.eyebrow": "Why AirTone",
       "why.title": "クリエイターのためのローカルワークフロー",
@@ -297,6 +373,8 @@
       "download.eyebrow": "Get Started",
       "download.title": "AirTone Studio をダウンロード",
       "download.subtitle": "Windows と macOS（Apple Silicon / Intel）に対応。",
+      "download.version_label": "最新バージョン",
+      "download.notes_title": "このバージョンの更新内容",
       "download.btn": "ダウンロード",
       "download.cn": "中国国内ミラー",
       "download.intl": "海外ミラー",
@@ -379,6 +457,11 @@
     }
 
     document.body.setAttribute("data-lang", lang);
+
+    // Let other scripts (app.js) re-render language-dependent dynamic content
+    try {
+      document.dispatchEvent(new CustomEvent("airtone:language", { detail: { lang: lang } }));
+    } catch (e) { /* ignore */ }
   }
 
   window.AIRTONE_SITE = {

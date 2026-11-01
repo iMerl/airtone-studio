@@ -5,6 +5,7 @@ import * as fs from "fs";
 import * as path from "path";
 import { FACTORY_SETTINGS, FACTORY_SETTINGS_SCHEMA, SETTINGS_PATCH_DTO_SCHEMA, SETTINGS_READONLY_KEYS, type FactorySettings, type SettingsPatchDTO } from "@airtone/shared";
 import { SettingKVEntity } from "../../database/entities/all-entities";
+import { resolveAppVersion } from "../../common/app-version";
 
 function findBin(name: string): string {
   const envKey = name.toUpperCase().replace(/-/g, "_") + "_PATH";
@@ -65,7 +66,7 @@ export class SettingsService implements OnModuleInit {
   }
 
   private readonlyKeys(): ReadonlyOverrides {
-    const pkg = { version: process.env.npm_package_version ?? "0.1.0" } as { version?: string };
+    const appVersion = resolveAppVersion();
     const ffmpegPath = findBin("ffmpeg");
     const ffprobePath = findBin("ffprobe");
     const dbPath = process.env.AIRTONE_DATA_DIR
@@ -74,7 +75,7 @@ export class SettingsService implements OnModuleInit {
     return {
       workspace_root: this.workspaceRoot(),
       db_path: dbPath,
-      app_version: pkg.version ?? "0.1.0",
+      app_version: appVersion,
       ffmpeg_path: ffmpegPath,
       ffprobe_path: ffprobePath,
       build_timestamp: String(Math.floor(Date.now() / 1000)),
