@@ -1,50 +1,70 @@
 {
   "isrc": {
     "title_en": "APPLY ISRC",
-    "title_zh": "Apply for ISRC Codes",
-    "subtitle": "ISRC is a 12-character global unique identifier for each recording. It is used for streaming royalty accounting and YouTube Content ID claims. Melosian as a registrant can issue ISRCs in batch for you.",
-    "step1_title": "1. Track Information",
-    "step2_title": "2. Submit Registration",
-    "step3_title": "3. Issued Within 24 Hours",
-    "field_title": "Track Title",
-    "field_artist": "Artist / Performer",
-    "field_album": "Album (optional)",
-    "field_iswc": "ISWC (Composition Code, optional)",
-    "field_language": "Lyric Language",
-    "field_version": "Version Type",
-    "version_original": "Original",
-    "version_instrumental": "Instrumental",
-    "version_acoustic": "Acoustic",
-    "version_remix": "Remix",
-    "version_live": "Live",
-    "btn_submit": "Submit ISRC Application",
-    "success_hint": "Submitted! Ops will issue ISRC codes via email within 24 hours."
+    "title_zh": "Apply for ISRC Recording Codes",
+    "subtitle": "ISRC is a globally unique 12-character identifier for each recording, used for streaming royalty accounting and YouTube asset claims. As a registrant, Melosian can apply in batch on your behalf.",
+    "format": {
+      "label": "CODE FORMAT",
+      "desc": "12 alphanumeric characters with a fixed structure (iMerl Network exclusive prefix GXKSP):",
+      "parts": {
+        "country": {
+          "code": "GX",
+          "mono": "COUNTRY",
+          "title": "Country",
+          "desc": "Two uppercase letters for the registrant's country or region."
+        },
+        "registrant": {
+          "code": "KSP",
+          "mono": "REGISTRANT",
+          "title": "Registrant",
+          "desc": "Three alphanumeric characters exclusive to the registrant."
+        },
+        "year": {
+          "code": "YY",
+          "mono": "YEAR",
+          "title": "Year",
+          "desc": "Two digits identifying the year of recording or release."
+        },
+        "designation": {
+          "code": "NNNNN",
+          "mono": "DESIGNATION",
+          "title": "Designation",
+          "desc": "Five digits assigned by the registrant as a running number."
+        }
+      }
+    },
+    "workflow": {
+      "label": "WORKFLOW"
+    },
+    "steps": {
+      "step1": {
+        "mono": "TRACK METADATA",
+        "title": "Track Information",
+        "desc": "Title, artist, writers, duration, and ownership of both composition and recording rights."
+      },
+      "step2": {
+        "mono": "SUBMIT REGISTRATION",
+        "title": "Submit Registration",
+        "desc": "Metadata is entered through our distribution partner, which assigns a unique ISRC to each recording."
+      },
+      "step3": {
+        "mono": "ISSUE & SYNC",
+        "title": "Issued Within 24 Hours",
+        "desc": "Once issued, codes are written back to the release system and registered across DSPs as part of global delivery."
+      }
+    },
+    "notice": {
+      "label": "APPLICATION PATH",
+      "desc": "This page outlines the ISRC application flow. Actual applications are processed through the Melosian Workplace distribution network (IMERL NETWORK LIMITED) or your local music rights society."
+    }
   },
   "release": {
     "title_en": "GLOBAL RELEASE",
     "title_zh": "Global DSP Release",
-    "subtitle": "One-click upload to 30+ global platforms including Spotify, Apple Music, TikTok, QQ Music, NetEase Cloud. Supports UGC whitelisting and Content ID asset claiming.",
-    "section_metadata": {
-      "en": "RELEASE METADATA",
-      "zh": "Release Metadata"
+    "subtitle": "Delivered through the Melosian Workplace network to 30+ global platforms including Spotify, Apple Music, TikTok, QQ Music and NetEase Cloud. Supports UGC whitelisting and Content ID asset claims.",
+    "platforms": {
+      "label": "TARGET PLATFORMS"
     },
-    "section_platforms": {
-      "en": "TARGET PLATFORMS",
-      "zh": "Target Platforms"
-    },
-    "section_assets": {
-      "en": "UPLOAD ASSETS",
-      "zh": "Release Assets"
-    },
-    "field_release_title": "Release Title",
-    "field_release_type": "Release Type",
-    "type_single": "Single",
-    "type_ep": "EP",
-    "type_album": "Album",
-    "field_release_date": "Planned Release Date",
-    "field_upc": "UPC/EAN (optional)",
-    "field_genre": "Genre",
-    "field_label": "Label (optional)",
     "platform_spotify": "Spotify",
     "platform_apple": "Apple Music",
     "platform_tiktok": "TikTok / Douyin",
@@ -55,11 +75,39 @@
     "platform_deezer": "Deezer",
     "platform_tidal": "TIDAL",
     "platform_pandora": "Pandora",
-    "asset_cover": "Cover Art (3000x3000, JPG/PNG)",
-    "asset_audio": "Master Audio (WAV/FLAC)",
-    "asset_lyrics": "Lyrics (LRC/TXT, optional)",
-    "asset_credits": "Credits / Liner Notes (optional)",
-    "btn_submit": "Submit Release",
-    "tip_whitelist": "Check this box to automatically apply for UGC whitelisting on each platform, preventing false copyright claims against your own work."
+    "regions": {
+      "global_streaming": { "mono": "GLOBAL STREAMING", "title": "Global Streaming" },
+      "china_mainland": { "mono": "CHINA MAINLAND", "title": "China Mainland" },
+      "japan_korea": { "mono": "JAPAN & KOREA", "title": "Japan & Korea" },
+      "se_asia_india": { "mono": "SE ASIA & INDIA", "title": "SE Asia & India" },
+      "mena_africa": { "mono": "MENA & AFRICA", "title": "MENA & Africa" },
+      "europe_cis": { "mono": "EUROPE & CIS", "title": "Europe & CIS" },
+      "latin_america": { "mono": "LATIN AMERICA", "title": "Latin America" },
+      "social_ugc": { "mono": "SOCIAL & UGC", "title": "Social & UGC" },
+      "fingerprint_rights": { "mono": "FINGERPRINT & RIGHTS", "title": "Fingerprint & Rights" },
+      "commercial_inflight": { "mono": "COMMERCIAL & IN-FLIGHT", "title": "Commercial & In-Flight" },
+      "affiliate_networks": { "mono": "AFFILIATE NETWORKS", "title": "Affiliate Networks" }
+    },
+    "features": {
+      "master_reuse": {
+        "mono": "MASTER READY",
+        "title": "Master Reuse",
+        "desc": "Masters and stems feed straight into the release flow — metadata and audio submitted in one pass."
+      },
+      "global_reach": {
+        "mono": "GLOBAL REACH",
+        "title": "Global Reach",
+        "desc": "11 groups covering flagship platforms, regional services and long-tail affiliate networks."
+      },
+      "rights": {
+        "mono": "RIGHTS",
+        "title": "Rights Protection",
+        "desc": "Binds ISRC codes and connects to Content ID and fingerprint networks for royalty tracking and settlement."
+      }
+    },
+    "notice": {
+      "label": "DISTRIBUTION PATH",
+      "desc": "This page outlines the global release flow. Actual delivery is submitted through the Melosian Workplace distribution network; masters and stems can be reused directly from your local AirTone Studio results."
+    }
   }
 }

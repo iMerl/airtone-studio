@@ -1,65 +1,113 @@
 {
   "isrc": {
-    "title_en": "APPLY ISRC · ISRC 申请",
-    "title_zh": "申请 ISRC 国际标准录音代码",
-    "subtitle": "ISRC 是每首录音作品的全球唯一 12 位标识符，用于流媒体版税统计、YouTube 资产认领。Melosian 作为登记机构可为您批量申请。",
-    "step1_title": "填写作品信息",
-    "step2_title": "提交登记",
-    "step3_title": "24 小时内下发",
-    "field_title": "作品标题",
-    "field_artist": "演唱者/艺人",
-    "field_album": "所属专辑（可选）",
-    "field_iswc": "ISWC 词曲代码（可选）",
-    "field_language": "歌词语言",
-    "field_version": "版本类型",
-    "version_original": "Original · 原版",
-    "version_instrumental": "Instrumental · 纯音乐",
-    "version_acoustic": "Acoustic · 不插电",
-    "version_remix": "Remix · 混音版",
-    "version_live": "Live · 现场版",
-    "btn_submit": "提交 ISRC 申请",
-    "success_hint": "提交成功！运营同事会在 24 小时内通过邮箱下发 ISRC 编码。"
+    "title_en": "APPLY ISRC",
+    "title_zh": "ISRC 国際標準レコーディングコードの申請",
+    "subtitle": "ISRC は録音ごとに付与される世界共通の 12 桁識別子で、ストリーミングの印税集計や YouTube の楽曲収益化（Content ID）に使われます。登録機関である Melosian がまとめて申請を代行します。",
+    "format": {
+      "label": "CODE FORMAT · コード形式",
+      "desc": "12 桁の英数字で、構成は固定です（iMerl Network 専用プレフィックス GXKSP）：",
+      "parts": {
+        "country": {
+          "code": "GX",
+          "mono": "COUNTRY",
+          "title": "国コード",
+          "desc": "登録国・地域を表す 2 文字の大文字。"
+        },
+        "registrant": {
+          "code": "KSP",
+          "mono": "REGISTRANT",
+          "title": "登録者コード",
+          "desc": "登録者に固有の 3 文字の英数字。"
+        },
+        "year": {
+          "code": "YY",
+          "mono": "YEAR",
+          "title": "年",
+          "desc": "録音・リリース年を表す 2 桁の数字。"
+        },
+        "designation": {
+          "code": "NNNNN",
+          "mono": "DESIGNATION",
+          "title": "連番",
+          "desc": "登録者が独自に割り当てる 5 桁の数字。"
+        }
+      }
+    },
+    "workflow": {
+      "label": "WORKFLOW · 申請フロー"
+    },
+    "steps": {
+      "step1": {
+        "mono": "TRACK METADATA",
+        "title": "作品情報の入力",
+        "desc": "タイトル、アーティスト名、作詞・作曲者、収録時間、著作権と原盤権の帰属。"
+      },
+      "step2": {
+        "mono": "SUBMIT REGISTRATION",
+        "title": "登録の申請",
+        "desc": "提携ディストリビューター経由でメタデータを登録し、録音ごとに固有の ISRC が割り当てられます。"
+      },
+      "step3": {
+        "mono": "ISSUE & SYNC",
+        "title": "24 時間以内に発行",
+        "desc": "発行されたコードは配信システムに書き戻され、各 DSP への配信と同時に登録されます。"
+      }
+    },
+    "notice": {
+      "label": "申請ルート",
+      "desc": "このページは ISRC 申請の流れを説明するものです。実際の申請は Melosian Workplace の配信ネットワーク（IMERL NETWORK LIMITED）または現地の音楽著作権団体を通じて行います。"
+    }
   },
   "release": {
-    "title_en": "GLOBAL RELEASE · 全球发行",
-    "title_zh": "全球 DSP 发行",
-    "subtitle": "一键上传至 Spotify / Apple Music / TikTok / QQ 音乐 / 网易云音乐 等 30+ 全球平台，支持 UGC 白名单与 Content ID 资产认领。",
-    "section_metadata": {
-      "en": "RELEASE METADATA",
-      "zh": "发行元数据"
+    "title_en": "GLOBAL RELEASE",
+    "title_zh": "グローバル DSP 配信",
+    "subtitle": "Melosian Workplace の配信ネットワークを通じて Spotify / Apple Music / TikTok / QQ Music / NetEase Cloud など 30 以上のプラットフォームへ。UGC ホワイトリストと Content ID による収益化にも対応します。",
+    "platforms": {
+      "label": "TARGET PLATFORMS · 対象プラットフォーム"
     },
-    "section_platforms": {
-      "en": "TARGET PLATFORMS",
-      "zh": "目标平台"
-    },
-    "section_assets": {
-      "en": "UPLOAD ASSETS",
-      "zh": "上传发行资产"
-    },
-    "field_release_title": "发行标题",
-    "field_release_type": "发行类型",
-    "type_single": "Single · 单曲",
-    "type_ep": "EP · 迷你专辑",
-    "type_album": "Album · 专辑",
-    "field_release_date": "计划发行日期",
-    "field_upc": "UPC/EAN 条形码（可选）",
-    "field_genre": "流派",
-    "field_label": "发行厂牌（可选）",
     "platform_spotify": "Spotify",
     "platform_apple": "Apple Music",
     "platform_tiktok": "TikTok / 抖音",
-    "platform_qq": "QQ 音乐",
-    "platform_netease": "网易云音乐",
+    "platform_qq": "QQ Music",
+    "platform_netease": "NetEase Cloud Music",
     "platform_youtube": "YouTube Music",
     "platform_amazon": "Amazon Music",
     "platform_deezer": "Deezer",
     "platform_tidal": "TIDAL",
     "platform_pandora": "Pandora",
-    "asset_cover": "封面（3000x3000，JPG/PNG）",
-    "asset_audio": "母带音频（WAV/FLAC）",
-    "asset_lyrics": "歌词文件（LRC/TXT，可选）",
-    "asset_credits": "参与人员名单（可选）",
-    "btn_submit": "提交发行",
-    "tip_whitelist": "勾选后将自动为您的作品申请各平台 UGC 白名单，防止被误判侵权下架。"
+    "regions": {
+      "global_streaming": { "mono": "GLOBAL STREAMING", "title": "グローバルストリーミング" },
+      "china_mainland": { "mono": "CHINA MAINLAND", "title": "中国本土" },
+      "japan_korea": { "mono": "JAPAN & KOREA", "title": "日本・韓国" },
+      "se_asia_india": { "mono": "SE ASIA & INDIA", "title": "東南アジア・インド" },
+      "mena_africa": { "mono": "MENA & AFRICA", "title": "中東・アフリカ" },
+      "europe_cis": { "mono": "EUROPE & CIS", "title": "ヨーロッパ・CIS" },
+      "latin_america": { "mono": "LATIN AMERICA", "title": "ラテンアメリカ" },
+      "social_ugc": { "mono": "SOCIAL & UGC", "title": "SNS・UGC" },
+      "fingerprint_rights": { "mono": "FINGERPRINT & RIGHTS", "title": "指紋照合・権利保護" },
+      "commercial_inflight": { "mono": "COMMERCIAL & IN-FLIGHT", "title": "公衆送信 / 機内 / 商用チャネル" },
+      "affiliate_networks": { "mono": "AFFILIATE NETWORKS", "title": "提携ネットワーク（ロングテール）" }
+    },
+    "features": {
+      "master_reuse": {
+        "mono": "MASTER READY",
+        "title": "マスター再利用",
+        "desc": "マスターとステムが完成したらそのまま配信フローへ。メタデータと音源を一度に提出できます。"
+      },
+      "global_reach": {
+        "mono": "GLOBAL REACH",
+        "title": "グローバル配信",
+        "desc": "11 のグループを網羅し、主要プラットフォーム＋地域別サービス＋ロングテール提携まで幅広くカバー。"
+      },
+      "rights": {
+        "mono": "RIGHTS",
+        "title": "権利保護",
+        "desc": "ISRC を紐付け、Content ID と指紋照合ネットワークに接続。印税の集計と精算をスムーズにします。"
+      }
+    },
+    "notice": {
+      "label": "申請ルート",
+      "desc": "このページはグローバル配信の流れを説明するものです。実際の配信は Melosian Workplace の配信ネットワークを通じて申請します。マスターとステムは AirTone Studio のローカル成果物をそのまま利用できます。"
+    }
   }
 }
