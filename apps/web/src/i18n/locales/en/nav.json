@@ -72,6 +72,10 @@
       "quota": {
         "label_en": "RELEASE QUOTA",
         "label_zh": "Release Quota"
+      },
+      "revenue": {
+        "label_en": "MY REVENUE",
+        "label_zh": "Revenue"
       }
     },
     "settings": {

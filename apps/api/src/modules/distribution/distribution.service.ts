@@ -16,6 +16,8 @@ import type {
   ReleaseQuotaEstimateDto,
   ReleaseSubmitResultDto,
   ReleaseSummaryPageDto,
+  RevenueSummaryDto,
+  RevenueTrendPageDto,
   TrackPatchDto,
   TrackReorderDto,
 } from "@airtone/shared";
@@ -251,6 +253,46 @@ export class DistributionService {
     }
     // BOM 让 Excel 正确识别 UTF-8；CRLF 兼容 Windows
     return `\uFEFF${lines.join("\r\n")}\r\n`;
+  }
+
+  // ---------- 收益 ----------
+
+  async revenueSummary(): Promise<RevenueSummaryDto> {
+    return this.withClient(async (client) => {
+      const r = this.rec(await client.revenueSummary());
+      return {
+        total_sales: Number(r.total_sales ?? 0),
+        track_count: Number(r.track_count ?? 0),
+        by_store: Array.isArray(r.by_store)
+          ? r.by_store.map((raw: unknown) => {
+              const s = this.rec(raw);
+              return { store_name: String(s.store_name ?? "Unknown"), sales: Number(s.sales ?? 0) };
+            })
+          : [],
+      };
+    });
+  }
+
+  async revenueTrends(params: { page?: number; page_size?: number }): Promise<RevenueTrendPageDto> {
+    return this.withClient(async (client) => {
+      const page = await client.revenueTrends({ page: params.page, pageSize: params.page_size });
+      return {
+        items: page.items.map((raw) => {
+          const r = this.rec(raw);
+          return {
+            isrc: this.str(r.isrc),
+            store_name: this.str(r.store_name),
+            territory: this.str(r.territory),
+            trends_for_date: this.str(r.trends_for_date),
+            number_of_sales: Number(r.number_of_sales ?? 0),
+            release_id: this.num(r.release_id),
+          };
+        }),
+        page: page.page,
+        page_size: page.page_size,
+        total: page.total,
+      };
+    });
   }
 
   // ---------- 发行（只读） ----------

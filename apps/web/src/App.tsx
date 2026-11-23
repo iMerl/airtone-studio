@@ -23,6 +23,7 @@ import { AccountPage } from "./pages/Distribution/Account/index.js";
 import { QuotaPage } from "./pages/Distribution/Quota/index.js";
 import { ReleasesPage } from "./pages/Distribution/Releases/index.js";
 import { ReleaseDetailPage } from "./pages/Distribution/Releases/Detail.js";
+import { RevenuePage } from "./pages/Distribution/Revenue/index.js";
 import { ReleaseBuilderPage } from "./pages/Distribution/Release/Builder.js";
 import { DistributionProvider } from "./contexts/DistributionContext.js";
 import { ActivationPage } from "./pages/Activation/index.js";
@@ -93,6 +94,7 @@ function WorkspaceRoot(): React.ReactElement {
                     <Route path="/tasks/:taskId" element={<TaskDetailPage module={null as any} />} />
                     <Route path="/distribution/account" element={<AccountPage />} />
                     <Route path="/distribution/quota" element={<QuotaPage />} />
+                    <Route path="/distribution/revenue" element={<RevenuePage />} />
                     <Route path="/distribution/releases" element={<ReleasesPage />} />
                     <Route path="/distribution/releases/:id" element={<ReleaseDetailPage />} />
                     <Route path="/distribution/release/new" element={<ReleaseBuilderPage />} />

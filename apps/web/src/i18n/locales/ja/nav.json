@@ -72,6 +72,10 @@
       "quota": {
         "label_en": "RELEASE QUOTA",
         "label_zh": "リリース枠"
+      },
+      "revenue": {
+        "label_en": "MY REVENUE",
+        "label_zh": "配信収益"
       }
     },
     "settings": {

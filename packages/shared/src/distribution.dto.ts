@@ -120,6 +120,39 @@ export const QUOTA_COST_DEFAULTS = {
   entity_create: 1,
 } as const;
 
+// ===== 发行收益（MY REVENUE）=====
+
+export const REVENUE_STORE_DTO_SCHEMA = z.object({
+  store_name: z.string(),
+  sales: z.number(),
+});
+export type RevenueStoreDto = z.infer<typeof REVENUE_STORE_DTO_SCHEMA>;
+
+export const REVENUE_SUMMARY_DTO_SCHEMA = z.object({
+  total_sales: z.number(),
+  track_count: z.number(),
+  by_store: z.array(REVENUE_STORE_DTO_SCHEMA),
+});
+export type RevenueSummaryDto = z.infer<typeof REVENUE_SUMMARY_DTO_SCHEMA>;
+
+export const REVENUE_TREND_DTO_SCHEMA = z.object({
+  isrc: z.string().nullable(),
+  store_name: z.string().nullable(),
+  territory: z.string().nullable(),
+  trends_for_date: z.string().nullable(),
+  number_of_sales: z.number(),
+  release_id: z.number().nullable(),
+});
+export type RevenueTrendDto = z.infer<typeof REVENUE_TREND_DTO_SCHEMA>;
+
+export const REVENUE_TREND_PAGE_DTO_SCHEMA = z.object({
+  items: z.array(REVENUE_TREND_DTO_SCHEMA),
+  page: z.number(),
+  page_size: z.number(),
+  total: z.number(),
+});
+export type RevenueTrendPageDto = z.infer<typeof REVENUE_TREND_PAGE_DTO_SCHEMA>;
+
 // ===== 贡献者 =====
 
 export const CONTRIBUTOR_DTO_SCHEMA = z.object({

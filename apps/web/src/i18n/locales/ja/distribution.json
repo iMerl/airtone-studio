@@ -74,6 +74,28 @@
       "topup": "チャージ"
     }
   },
+  "revenue": {
+    "title_en": "MY REVENUE",
+    "title_zh": "配信収益",
+    "subtitle": "Melosian Workplace で配信した作品のストア別売上を集計し、総売上、対象曲数、ストア別内訳、売上明細を表示します。",
+    "refresh": "更新",
+    "total_sales": "TOTAL SALES · 総売上",
+    "total_sales_unit": "全ストアの累計販売数",
+    "track_count": "TRACKS · 曲数",
+    "track_count_unit": "売上実績のある曲数（重複なし）",
+    "by_store": "BY STORE · ストア別",
+    "by_store_empty": "ストア別の売上データはありません",
+    "consumption": "RECENT SALES · 売上明細",
+    "empty": "売上明細はありません",
+    "page_info": "{{page}} / {{total}} ページ",
+    "col": {
+      "date": "日付",
+      "isrc": "ISRC",
+      "store": "ストア",
+      "territory": "地域",
+      "sales": "販売数"
+    }
+  },
   "releases": {
     "title_en": "MY RELEASES",
     "title_zh": "マイリリース",

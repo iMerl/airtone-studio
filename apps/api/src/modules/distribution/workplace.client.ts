@@ -325,6 +325,30 @@ export class WorkplaceClient {
     return (this.unwrap(body) ?? {}) as Record<string, unknown>;
   }
 
+  // ---------- 只读（收益） ----------
+  // 对齐上游收益页（`/revenue`）所用的非移动端点：summary 返回完整门店分布
+  //（移动网关只取前 5），trends 返回逐条销售流水（移动网关仅返回按月聚合值）。
+
+  async revenueSummary(): Promise<Record<string, unknown>> {
+    const { body } = await this.request("/api/revenue/my-summary");
+    return (body ?? {}) as Record<string, unknown>;
+  }
+
+  async revenueTrends(params: { page?: number; pageSize?: number }): Promise<WorkplacePage<unknown>> {
+    const { body } = await this.request("/api/revenue/my-trends", {
+      query: { page: params.page, page_size: params.pageSize },
+    });
+    const d = (body ?? {}) as Record<string, unknown>;
+    const items = Array.isArray(d.items) ? d.items : [];
+    const num = (v: unknown, fallback: number) => (typeof v === "number" && Number.isFinite(v) ? v : fallback);
+    return {
+      items,
+      page: num(d.page, 1),
+      page_size: num(d.page_size, items.length || 50),
+      total: num(d.total, items.length),
+    };
+  }
+
   // ---------- 发行写入（内部 API） ----------
 
   /** 上游没有 POST 创建接口，唯一入口是 `GET /release/new`（302 → /release/{id}/edit）。 */

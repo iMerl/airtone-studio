@@ -18,6 +18,8 @@ import type {
   ReleaseQuotaEstimateDto,
   ReleaseSubmitResultDto,
   ReleaseSummaryPageDto,
+  RevenueSummaryDto,
+  RevenueTrendPageDto,
   TrackPatchDto,
   TrackReorderDto,
 } from "@airtone/shared";
@@ -78,6 +80,8 @@ export interface DistributionApi {
   quota: () => Promise<QuotaBalanceDto>;
   consumptions: (p?: { action_type?: string; page?: number; page_size?: number }) => Promise<QuotaConsumptionPageDto>;
   exportConsumptionsCsv: (p?: { action_type?: string }) => Promise<string>;
+  revenueSummary: () => Promise<RevenueSummaryDto>;
+  revenueTrends: (p?: { page?: number; page_size?: number }) => Promise<RevenueTrendPageDto>;
   releases: (p?: { status?: string; page?: number; page_size?: number }) => Promise<ReleaseSummaryPageDto>;
   releaseDetail: (id: number) => Promise<ReleaseDetailViewDto>;
   createDraft: (p: { title?: string; release_type?: string; local_source?: string }) => Promise<ReleaseCreateResultDto>;
@@ -184,6 +188,8 @@ export function DistributionProvider({ children }: { children: React.ReactNode }
     quota: () => request<QuotaBalanceDto>(`${BASE}/quota`),
     consumptions: (p = {}) => request<QuotaConsumptionPageDto>(`${BASE}/consumptions${qs(p)}`),
     exportConsumptionsCsv: (p = {}) => request<string>(`${BASE}/consumptions/export${qs(p)}`, undefined, true),
+    revenueSummary: () => request<RevenueSummaryDto>(`${BASE}/revenue/summary`),
+    revenueTrends: (p = {}) => request<RevenueTrendPageDto>(`${BASE}/revenue/trends${qs(p)}`),
     releases: (p = {}) => request<ReleaseSummaryPageDto>(`${BASE}/releases${qs(p)}`),
     releaseDetail: (id) => request<ReleaseDetailViewDto>(`${BASE}/releases/${id}`),
     createDraft: (p) => json<ReleaseCreateResultDto>(`${BASE}/releases`, "POST", p),

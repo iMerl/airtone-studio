@@ -74,6 +74,28 @@
       "topup": "充值"
     }
   },
+  "revenue": {
+    "title_en": "MY REVENUE",
+    "title_zh": "发行收益",
+    "subtitle": "汇总通过 Melosian Workplace 发行的作品在各门店的销售数据，展示总销量、覆盖曲目数、门店分布与逐条销售流水。",
+    "refresh": "刷新",
+    "total_sales": "TOTAL SALES · 总销量",
+    "total_sales_unit": "全部门店累计销售次数",
+    "track_count": "TRACKS · 曲目数",
+    "track_count_unit": "产生销售记录的去重曲目数",
+    "by_store": "BY STORE · 门店分布",
+    "by_store_empty": "暂无门店销售数据",
+    "consumption": "RECENT SALES · 销售流水",
+    "empty": "暂无销售记录",
+    "page_info": "第 {{page}} / {{total}} 页",
+    "col": {
+      "date": "日期",
+      "isrc": "ISRC",
+      "store": "门店",
+      "territory": "地区",
+      "sales": "销量"
+    }
+  },
   "releases": {
     "title_en": "MY RELEASES",
     "title_zh": "我的发行",

@@ -74,6 +74,28 @@
       "topup": "Top-up"
     }
   },
+  "revenue": {
+    "title_en": "MY REVENUE",
+    "title_zh": "Revenue",
+    "subtitle": "Sales across every store for works distributed through Melosian Workplace: total sales, distinct tracks, store breakdown and detailed sales records.",
+    "refresh": "Refresh",
+    "total_sales": "TOTAL SALES",
+    "total_sales_unit": "Cumulative sales across all stores",
+    "track_count": "TRACKS",
+    "track_count_unit": "Distinct tracks with sales records",
+    "by_store": "BY STORE",
+    "by_store_empty": "No store sales data yet",
+    "consumption": "RECENT SALES",
+    "empty": "No sales records yet",
+    "page_info": "Page {{page}} / {{total}}",
+    "col": {
+      "date": "Date",
+      "isrc": "ISRC",
+      "store": "Store",
+      "territory": "Territory",
+      "sales": "Sales"
+    }
+  },
   "releases": {
     "title_en": "MY RELEASES",
     "title_zh": "My Releases",

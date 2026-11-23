@@ -72,6 +72,10 @@
       "quota": {
         "label_en": "RELEASE QUOTA",
         "label_zh": "发行额度"
+      },
+      "revenue": {
+        "label_en": "MY REVENUE",
+        "label_zh": "发行收益"
       }
     },
     "settings": {

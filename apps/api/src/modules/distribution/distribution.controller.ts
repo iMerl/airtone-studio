@@ -58,6 +58,11 @@ const GENRE_LIST_QUERY_SCHEMA = z.object({
   refresh: z.enum(["1", "true"]).optional(),
 });
 
+const REVENUE_TREND_QUERY_SCHEMA = z.object({
+  page: z.coerce.number().int().positive().optional(),
+  page_size: z.coerce.number().int().positive().max(200).optional(),
+});
+
 @Controller("distribution")
 export class DistributionController {
   constructor(private readonly svc: DistributionService) {}
@@ -127,6 +132,18 @@ export class DistributionController {
   @Header("Content-Disposition", 'attachment; filename="airtone-quota-consumptions.csv"')
   async exportConsumptions(@Query() query: unknown) {
     return this.svc.exportConsumptionsCsv(this.parse(CONSUMPTION_EXPORT_QUERY_SCHEMA, query));
+  }
+
+  // ---------- 收益 ----------
+
+  @Get("revenue/summary")
+  async revenueSummary() {
+    return this.svc.revenueSummary();
+  }
+
+  @Get("revenue/trends")
+  async revenueTrends(@Query() query: unknown) {
+    return this.svc.revenueTrends(this.parse(REVENUE_TREND_QUERY_SCHEMA, query));
   }
 
   // ---------- 发行（只读） ----------
