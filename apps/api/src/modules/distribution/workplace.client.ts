@@ -425,6 +425,7 @@ export class WorkplaceClient {
     return ((body as Record<string, unknown> | null)?.item ?? {}) as Record<string, unknown>;
   }
 
+  /** 拉取上游流派名录（仅用于脚本重建本地快照，见 scripts/sync-genres.cjs）。 */
   async listGenres(): Promise<unknown[]> {
     const { body } = await this.request("/api/genres");
     const items = (body as Record<string, unknown> | null)?.items;

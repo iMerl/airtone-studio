@@ -3,7 +3,7 @@ import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard, AudioLines, SlidersVertical, AudioWaveform, Music3,
   Settings as SettingsIcon, Zap, Activity, ChevronDown, UserCircle2,
-  Globe2, BadgeCheck, Globe, KeyRound, FileText, FileSearch, ScanSearch, Sparkles,
+  Globe2, Globe, KeyRound, FileText, FileSearch, ScanSearch, Sparkles,
   Coins, Rocket,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
@@ -45,8 +45,6 @@ const NAV: NavItem[] = [
     { to: "/distribution/releases",      icon: Globe,       key: "items.distribution.releases" },
     { to: "/distribution/release/new",   icon: Rocket,      key: "items.distribution.builder" },
     { to: "/distribution/quota",         icon: Coins,       key: "items.distribution.quota" },
-    { to: "/distribution/isrc",          icon: BadgeCheck,  key: "items.distribution.isrc" },
-    { to: "/distribution/release",       icon: Globe,       key: "items.distribution.release" },
   ] },
   { to: "/settings",             icon: SettingsIcon,   key: "items.settings",      groupKey: "system" },
 ];

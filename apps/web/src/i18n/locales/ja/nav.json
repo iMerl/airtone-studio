@@ -72,14 +72,6 @@
       "quota": {
         "label_en": "RELEASE QUOTA",
         "label_zh": "リリース枠"
-      },
-      "isrc": {
-        "label_en": "APPLY ISRC",
-        "label_zh": "ISRC 申請"
-      },
-      "release": {
-        "label_en": "GLOBAL RELEASE",
-        "label_zh": "グローバル配信"
       }
     },
     "settings": {

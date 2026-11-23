@@ -1,0 +1,1855 @@
+{
+  "generated_at": "2026-11-23T18:21:06.166534+00:00",
+  "source": "workplace:/api/genres",
+  "count": 264,
+  "items": [
+    {
+      "code": "g3",
+      "name_en": "Alternative",
+      "name_zh": null,
+      "parent_code": null,
+      "depth": 0
+    },
+    {
+      "code": "g5",
+      "name_en": "Blues",
+      "name_zh": null,
+      "parent_code": null,
+      "depth": 0
+    },
+    {
+      "code": "g6",
+      "name_en": "Classical",
+      "name_zh": null,
+      "parent_code": null,
+      "depth": 0
+    },
+    {
+      "code": "g7",
+      "name_en": "Country",
+      "name_zh": null,
+      "parent_code": null,
+      "depth": 0
+    },
+    {
+      "code": "g8",
+      "name_en": "Dance",
+      "name_zh": null,
+      "parent_code": null,
+      "depth": 0
+    },
+    {
+      "code": "g17",
+      "name_en": "Folk",
+      "name_zh": null,
+      "parent_code": null,
+      "depth": 0
+    },
+    {
+      "code": "g9",
+      "name_en": "Hip Hop/Rap",
+      "name_zh": null,
+      "parent_code": null,
+      "depth": 0
+    },
+    {
+      "code": "g18",
+      "name_en": "Inspirational",
+      "name_zh": null,
+      "parent_code": null,
+      "depth": 0
+    },
+    {
+      "code": "g10",
+      "name_en": "Jazz",
+      "name_zh": null,
+      "parent_code": null,
+      "depth": 0
+    },
+    {
+      "code": "g11",
+      "name_en": "Latin",
+      "name_zh": null,
+      "parent_code": null,
+      "depth": 0
+    },
+    {
+      "code": "g19",
+      "name_en": "New Age",
+      "name_zh": null,
+      "parent_code": null,
+      "depth": 0
+    },
+    {
+      "code": "g20",
+      "name_en": "Opera",
+      "name_zh": null,
+      "parent_code": null,
+      "depth": 0
+    },
+    {
+      "code": "g12",
+      "name_en": "Pop",
+      "name_zh": null,
+      "parent_code": null,
+      "depth": 0
+    },
+    {
+      "code": "g13",
+      "name_en": "R&B/Soul",
+      "name_zh": null,
+      "parent_code": null,
+      "depth": 0
+    },
+    {
+      "code": "g14",
+      "name_en": "Reggae",
+      "name_zh": null,
+      "parent_code": null,
+      "depth": 0
+    },
+    {
+      "code": "g15",
+      "name_en": "Rock",
+      "name_zh": null,
+      "parent_code": null,
+      "depth": 0
+    },
+    {
+      "code": "g16",
+      "name_en": "World",
+      "name_zh": null,
+      "parent_code": null,
+      "depth": 0
+    },
+    {
+      "code": "s2",
+      "name_en": "Electronic",
+      "name_zh": null,
+      "parent_code": "g3",
+      "depth": 1
+    },
+    {
+      "code": "s3",
+      "name_en": "Gothic",
+      "name_zh": null,
+      "parent_code": "g3",
+      "depth": 1
+    },
+    {
+      "code": "s4",
+      "name_en": "Grunge",
+      "name_zh": null,
+      "parent_code": "g3",
+      "depth": 1
+    },
+    {
+      "code": "s5",
+      "name_en": "Indie Pop",
+      "name_zh": null,
+      "parent_code": "g3",
+      "depth": 1
+    },
+    {
+      "code": "s6",
+      "name_en": "Indie Rock",
+      "name_zh": null,
+      "parent_code": "g3",
+      "depth": 1
+    },
+    {
+      "code": "s7",
+      "name_en": "Industrial",
+      "name_zh": null,
+      "parent_code": "g3",
+      "depth": 1
+    },
+    {
+      "code": "s8",
+      "name_en": "New Wave",
+      "name_zh": null,
+      "parent_code": "g3",
+      "depth": 1
+    },
+    {
+      "code": "s9",
+      "name_en": "Punk",
+      "name_zh": null,
+      "parent_code": "g3",
+      "depth": 1
+    },
+    {
+      "code": "s10",
+      "name_en": "Ska",
+      "name_zh": null,
+      "parent_code": "g3",
+      "depth": 1
+    },
+    {
+      "code": "s13",
+      "name_en": "African Blues",
+      "name_zh": null,
+      "parent_code": "g5",
+      "depth": 1
+    },
+    {
+      "code": "s170",
+      "name_en": "Blues Ballad",
+      "name_zh": null,
+      "parent_code": "g5",
+      "depth": 1
+    },
+    {
+      "code": "s171",
+      "name_en": "Boogie",
+      "name_zh": null,
+      "parent_code": "g5",
+      "depth": 1
+    },
+    {
+      "code": "s172",
+      "name_en": "Boogie-woogie",
+      "name_zh": null,
+      "parent_code": "g5",
+      "depth": 1
+    },
+    {
+      "code": "s173",
+      "name_en": "British Blues",
+      "name_zh": null,
+      "parent_code": "g5",
+      "depth": 1
+    },
+    {
+      "code": "s174",
+      "name_en": "Chicago Blues",
+      "name_zh": null,
+      "parent_code": "g5",
+      "depth": 1
+    },
+    {
+      "code": "s175",
+      "name_en": "Classic Female Blues",
+      "name_zh": null,
+      "parent_code": "g5",
+      "depth": 1
+    },
+    {
+      "code": "s176",
+      "name_en": "Country Blues",
+      "name_zh": null,
+      "parent_code": "g5",
+      "depth": 1
+    },
+    {
+      "code": "s177",
+      "name_en": "Delta Blues",
+      "name_zh": null,
+      "parent_code": "g5",
+      "depth": 1
+    },
+    {
+      "code": "s178",
+      "name_en": "Delta Blues",
+      "name_zh": null,
+      "parent_code": "g5",
+      "depth": 1
+    },
+    {
+      "code": "s179",
+      "name_en": "Detroit Blues",
+      "name_zh": null,
+      "parent_code": "g5",
+      "depth": 1
+    },
+    {
+      "code": "s180",
+      "name_en": "Dirty Blues",
+      "name_zh": null,
+      "parent_code": "g5",
+      "depth": 1
+    },
+    {
+      "code": "s181",
+      "name_en": "Electric Blues",
+      "name_zh": null,
+      "parent_code": "g5",
+      "depth": 1
+    },
+    {
+      "code": "s182",
+      "name_en": "Fife and Drum Blues",
+      "name_zh": null,
+      "parent_code": "g5",
+      "depth": 1
+    },
+    {
+      "code": "s183",
+      "name_en": "Gospel Blues",
+      "name_zh": null,
+      "parent_code": "g5",
+      "depth": 1
+    },
+    {
+      "code": "s184",
+      "name_en": "Harmonica Blues",
+      "name_zh": null,
+      "parent_code": "g5",
+      "depth": 1
+    },
+    {
+      "code": "s185",
+      "name_en": "Hill Country Blues",
+      "name_zh": null,
+      "parent_code": "g5",
+      "depth": 1
+    },
+    {
+      "code": "s186",
+      "name_en": "Hokum",
+      "name_zh": null,
+      "parent_code": "g5",
+      "depth": 1
+    },
+    {
+      "code": "s187",
+      "name_en": "Indian Blues",
+      "name_zh": null,
+      "parent_code": "g5",
+      "depth": 1
+    },
+    {
+      "code": "s188",
+      "name_en": "Jump Blues",
+      "name_zh": null,
+      "parent_code": "g5",
+      "depth": 1
+    },
+    {
+      "code": "s189",
+      "name_en": "Louisiana Blues",
+      "name_zh": null,
+      "parent_code": "g5",
+      "depth": 1
+    },
+    {
+      "code": "s190",
+      "name_en": "Memphis Blues",
+      "name_zh": null,
+      "parent_code": "g5",
+      "depth": 1
+    },
+    {
+      "code": "s191",
+      "name_en": "New Blues",
+      "name_zh": null,
+      "parent_code": "g5",
+      "depth": 1
+    },
+    {
+      "code": "s192",
+      "name_en": "New Orleans Blues",
+      "name_zh": null,
+      "parent_code": "g5",
+      "depth": 1
+    },
+    {
+      "code": "s193",
+      "name_en": "Piedmont Blues",
+      "name_zh": null,
+      "parent_code": "g5",
+      "depth": 1
+    },
+    {
+      "code": "s194",
+      "name_en": "Punk Blues",
+      "name_zh": null,
+      "parent_code": "g5",
+      "depth": 1
+    },
+    {
+      "code": "s195",
+      "name_en": "Blues Rock",
+      "name_zh": null,
+      "parent_code": "g5",
+      "depth": 1
+    },
+    {
+      "code": "s196",
+      "name_en": "Skiffle",
+      "name_zh": null,
+      "parent_code": "g5",
+      "depth": 1
+    },
+    {
+      "code": "s197",
+      "name_en": "Slide Guitar",
+      "name_zh": null,
+      "parent_code": "g5",
+      "depth": 1
+    },
+    {
+      "code": "s198",
+      "name_en": "Soul Blues",
+      "name_zh": null,
+      "parent_code": "g5",
+      "depth": 1
+    },
+    {
+      "code": "s199",
+      "name_en": "St. Louis Blues",
+      "name_zh": null,
+      "parent_code": "g5",
+      "depth": 1
+    },
+    {
+      "code": "s200",
+      "name_en": "Swamp Blues",
+      "name_zh": null,
+      "parent_code": "g5",
+      "depth": 1
+    },
+    {
+      "code": "s201",
+      "name_en": "Texas Blues",
+      "name_zh": null,
+      "parent_code": "g5",
+      "depth": 1
+    },
+    {
+      "code": "s202",
+      "name_en": "Twelve-bar Blues",
+      "name_zh": null,
+      "parent_code": "g5",
+      "depth": 1
+    },
+    {
+      "code": "s203",
+      "name_en": "West Coast Blues",
+      "name_zh": null,
+      "parent_code": "g5",
+      "depth": 1
+    },
+    {
+      "code": "s14",
+      "name_en": "20-th Century",
+      "name_zh": null,
+      "parent_code": "g6",
+      "depth": 1
+    },
+    {
+      "code": "s15",
+      "name_en": "Avant-garde",
+      "name_zh": null,
+      "parent_code": "g6",
+      "depth": 1
+    },
+    {
+      "code": "s16",
+      "name_en": "Baroque",
+      "name_zh": null,
+      "parent_code": "g6",
+      "depth": 1
+    },
+    {
+      "code": "s17",
+      "name_en": "Chamber Music",
+      "name_zh": null,
+      "parent_code": "g6",
+      "depth": 1
+    },
+    {
+      "code": "s19",
+      "name_en": "Classical Vocal",
+      "name_zh": null,
+      "parent_code": "g6",
+      "depth": 1
+    },
+    {
+      "code": "s20",
+      "name_en": "Guitar",
+      "name_zh": null,
+      "parent_code": "g6",
+      "depth": 1
+    },
+    {
+      "code": "s21",
+      "name_en": "Keyboard",
+      "name_zh": null,
+      "parent_code": "g6",
+      "depth": 1
+    },
+    {
+      "code": "s22",
+      "name_en": "Medieval",
+      "name_zh": null,
+      "parent_code": "g6",
+      "depth": 1
+    },
+    {
+      "code": "s23",
+      "name_en": "Opera",
+      "name_zh": null,
+      "parent_code": "g6",
+      "depth": 1
+    },
+    {
+      "code": "s24",
+      "name_en": "Orchestral",
+      "name_zh": null,
+      "parent_code": "g6",
+      "depth": 1
+    },
+    {
+      "code": "s25",
+      "name_en": "Postmodern",
+      "name_zh": null,
+      "parent_code": "g6",
+      "depth": 1
+    },
+    {
+      "code": "s26",
+      "name_en": "Romantic",
+      "name_zh": null,
+      "parent_code": "g6",
+      "depth": 1
+    },
+    {
+      "code": "s27",
+      "name_en": "Americana",
+      "name_zh": null,
+      "parent_code": "g7",
+      "depth": 1
+    },
+    {
+      "code": "s28",
+      "name_en": "Bluegrass",
+      "name_zh": null,
+      "parent_code": "g7",
+      "depth": 1
+    },
+    {
+      "code": "s29",
+      "name_en": "British Folk",
+      "name_zh": null,
+      "parent_code": "g7",
+      "depth": 1
+    },
+    {
+      "code": "s30",
+      "name_en": "Compilations",
+      "name_zh": null,
+      "parent_code": "g7",
+      "depth": 1
+    },
+    {
+      "code": "s31",
+      "name_en": "Country",
+      "name_zh": null,
+      "parent_code": "g7",
+      "depth": 1
+    },
+    {
+      "code": "s32",
+      "name_en": "Folk",
+      "name_zh": null,
+      "parent_code": "g7",
+      "depth": 1
+    },
+    {
+      "code": "s33",
+      "name_en": "Folk Singer",
+      "name_zh": null,
+      "parent_code": "g7",
+      "depth": 1
+    },
+    {
+      "code": "s34",
+      "name_en": "Honky Tonk",
+      "name_zh": null,
+      "parent_code": "g7",
+      "depth": 1
+    },
+    {
+      "code": "s35",
+      "name_en": "Irish Folk",
+      "name_zh": null,
+      "parent_code": "g7",
+      "depth": 1
+    },
+    {
+      "code": "s36",
+      "name_en": "Live Country/Folk",
+      "name_zh": null,
+      "parent_code": "g7",
+      "depth": 1
+    },
+    {
+      "code": "s37",
+      "name_en": "Native American Folk",
+      "name_zh": null,
+      "parent_code": "g7",
+      "depth": 1
+    },
+    {
+      "code": "s38",
+      "name_en": "Rockabilly",
+      "name_zh": null,
+      "parent_code": "g7",
+      "depth": 1
+    },
+    {
+      "code": "s39",
+      "name_en": "Traditional Country",
+      "name_zh": null,
+      "parent_code": "g7",
+      "depth": 1
+    },
+    {
+      "code": "s40",
+      "name_en": "Traditional Folk",
+      "name_zh": null,
+      "parent_code": "g7",
+      "depth": 1
+    },
+    {
+      "code": "s41",
+      "name_en": "Western",
+      "name_zh": null,
+      "parent_code": "g7",
+      "depth": 1
+    },
+    {
+      "code": "s48",
+      "name_en": "Dub",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s49",
+      "name_en": "Dubstep",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s50",
+      "name_en": "Electro House",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s52",
+      "name_en": "Electronica",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s54",
+      "name_en": "Glitch Hop",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s57",
+      "name_en": "Hard Techno",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s58",
+      "name_en": "Hardcore",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s60",
+      "name_en": "House",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s65",
+      "name_en": "Progressive House",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s67",
+      "name_en": "Tech House",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s69",
+      "name_en": "Trance",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s47",
+      "name_en": "Drum & Bass",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s44",
+      "name_en": "Deep House",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s46",
+      "name_en": "DJ Tools",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s68",
+      "name_en": "Techno",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s72",
+      "name_en": "Vocal-House",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s42",
+      "name_en": "Breaks / Breakbeat / UK Bass",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s61",
+      "name_en": "Nu Disco / Disco",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s64",
+      "name_en": "Minimal",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s157",
+      "name_en": "Psy-Trance",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s154",
+      "name_en": "Afro House",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s164",
+      "name_en": "Indie Dance",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s165",
+      "name_en": "Bass House",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s167",
+      "name_en": "Hard Dance / Hardcore",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s168",
+      "name_en": "Melodic House & Techno",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s169",
+      "name_en": "Organic House / Downtempo",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s166",
+      "name_en": "Mainstage | Big Room",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s204",
+      "name_en": "Breaks / Breakbeat / UK Bass | Glitch Hop",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s205",
+      "name_en": "Nu Disco / Disco | Funk / Soul",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s206",
+      "name_en": "Nu Disco / Disco | Italo",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s158",
+      "name_en": "Mainstage | Future House",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s207",
+      "name_en": "140 / Deep Dubstep / Grime",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s208",
+      "name_en": "Dance / Electro Pop",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s209",
+      "name_en": "Dance / Electro Pop | Future Bass",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s210",
+      "name_en": "Dance / Electro Pop | Pop",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s211",
+      "name_en": "Dance / Electro Pop | Tropical House",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s212",
+      "name_en": "DJ Tools | Acapellas",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s213",
+      "name_en": "DJ Tools | Battle Tools",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s214",
+      "name_en": "DJ Tools | Loops",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s215",
+      "name_en": "Drum & Bass | Deep",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s216",
+      "name_en": "Drum & Bass | Halftime",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s217",
+      "name_en": "Drum & Bass | Jump Up",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s218",
+      "name_en": "Drum & Bass | Jungle",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s219",
+      "name_en": "Drum & Bass | Liquid",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s220",
+      "name_en": "Dubstep | Bass",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s221",
+      "name_en": "Dubstep | Melodic Dubstep",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s222",
+      "name_en": "Electro (Classic / Detroit / Modern)",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s223",
+      "name_en": "Electronica | Ambient",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s224",
+      "name_en": "Funky House",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s225",
+      "name_en": "Hard Dance / Hardcore | Frenchcore",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s226",
+      "name_en": "Hard Dance / Hardcore | Hard House",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s228",
+      "name_en": "Hard Dance / Hardcore | Hardstyle",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s229",
+      "name_en": "Hard Dance / Hardcore | Terror",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s230",
+      "name_en": "Hard Dance / Hardcore | UK / Happy Hardcore",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s231",
+      "name_en": "Hard Dance / Hardcore | Uptempo",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s232",
+      "name_en": "House | Acid",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s233",
+      "name_en": "House | Soulful",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s234",
+      "name_en": "Jackin House",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s235",
+      "name_en": "Mainstage",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s236",
+      "name_en": "Mainstage | Electro House",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s238",
+      "name_en": "Mainstage | Speed House",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s239",
+      "name_en": "Minimal / Deep Tech | Bounce",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s240",
+      "name_en": "Minimal / Deep Tech | Deep Tech",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s241",
+      "name_en": "Organic House / Downtempo | Downtempo",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s242",
+      "name_en": "Psy-Trance | Full-On",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s245",
+      "name_en": "Techno (Peak Time / Driving) | Driving",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s246",
+      "name_en": "Techno (Peak Time / Driving) | Peak Time",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s247",
+      "name_en": "Techno (Raw / Deep / Hypnotic)",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s248",
+      "name_en": "Techno (Raw / Deep / Hypnotic) | Broken",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s249",
+      "name_en": "Techno (Raw / Deep / Hypnotic) | Deep / Hypnotic",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s250",
+      "name_en": "Techno (Raw / Deep / Hypnotic) | Dub",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s251",
+      "name_en": "Techno (Raw / Deep / Hypnotic) | EBM",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s252",
+      "name_en": "Techno (Raw / Deep / Hypnotic) | Raw",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s253",
+      "name_en": "Trance | Tech",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s254",
+      "name_en": "Trance | Uplifting",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s255",
+      "name_en": "Trance | Vocal",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s256",
+      "name_en": "Trap / Wave",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s257",
+      "name_en": "UK Garage / Bassline",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s258",
+      "name_en": "UK Garage / Bassline | Bassline",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s259",
+      "name_en": "UK Garage / Bassline | UK Garage",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s260",
+      "name_en": "Afro House | Afro / Latin",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s261",
+      "name_en": "Amapiano",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s262",
+      "name_en": "Amapiano | Gqom",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s263",
+      "name_en": "Dubstep | Midtempo",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s264",
+      "name_en": "Indie Dance | Dark Disco",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s265",
+      "name_en": "Mainstage | Future Rave",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s266",
+      "name_en": "Psy-Trance | Psychedelic",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s267",
+      "name_en": "Psy-Trance | Dark & Forest",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s268",
+      "name_en": "Psy-Trance | Goa Trance",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s269",
+      "name_en": "Psy-Trance | Psycore & Hi-Tech",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s270",
+      "name_en": "Tech House | Latin Tech",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s271",
+      "name_en": "Trance | Progressive",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s272",
+      "name_en": "Trance | Hard Trance",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s273",
+      "name_en": "Trance (Raw / Deep / Hypnotic)",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s274",
+      "name_en": "Trance (Raw / Deep / Hypnotic) | Raw Trance",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s275",
+      "name_en": "Trance (Raw / Deep / Hypnotic) | Deep Trance",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s276",
+      "name_en": "Trance (Raw / Deep / Hypnotic) | Hypnotic Trance",
+      "name_zh": null,
+      "parent_code": "g8",
+      "depth": 1
+    },
+    {
+      "code": "s73",
+      "name_en": "Alternative",
+      "name_zh": null,
+      "parent_code": "g9",
+      "depth": 1
+    },
+    {
+      "code": "s74",
+      "name_en": "Bass/Miami",
+      "name_zh": null,
+      "parent_code": "g9",
+      "depth": 1
+    },
+    {
+      "code": "s75",
+      "name_en": "Dj Mix",
+      "name_zh": null,
+      "parent_code": "g9",
+      "depth": 1
+    },
+    {
+      "code": "s76",
+      "name_en": "French Hip Hop",
+      "name_zh": null,
+      "parent_code": "g9",
+      "depth": 1
+    },
+    {
+      "code": "s77",
+      "name_en": "German Hip Hop",
+      "name_zh": null,
+      "parent_code": "g9",
+      "depth": 1
+    },
+    {
+      "code": "s79",
+      "name_en": "Latin",
+      "name_zh": null,
+      "parent_code": "g9",
+      "depth": 1
+    },
+    {
+      "code": "s80",
+      "name_en": "Old School",
+      "name_zh": null,
+      "parent_code": "g9",
+      "depth": 1
+    },
+    {
+      "code": "s81",
+      "name_en": "R&B",
+      "name_zh": null,
+      "parent_code": "g9",
+      "depth": 1
+    },
+    {
+      "code": "s82",
+      "name_en": "Raggaeton",
+      "name_zh": null,
+      "parent_code": "g9",
+      "depth": 1
+    },
+    {
+      "code": "s83",
+      "name_en": "Rap",
+      "name_zh": null,
+      "parent_code": "g9",
+      "depth": 1
+    },
+    {
+      "code": "s84",
+      "name_en": "Soul",
+      "name_zh": null,
+      "parent_code": "g9",
+      "depth": 1
+    },
+    {
+      "code": "s85",
+      "name_en": "Acid Jazz",
+      "name_zh": null,
+      "parent_code": "g10",
+      "depth": 1
+    },
+    {
+      "code": "s86",
+      "name_en": "Bebop",
+      "name_zh": null,
+      "parent_code": "g10",
+      "depth": 1
+    },
+    {
+      "code": "s87",
+      "name_en": "Big Band",
+      "name_zh": null,
+      "parent_code": "g10",
+      "depth": 1
+    },
+    {
+      "code": "s88",
+      "name_en": "Classic",
+      "name_zh": null,
+      "parent_code": "g10",
+      "depth": 1
+    },
+    {
+      "code": "s89",
+      "name_en": "Contemporary",
+      "name_zh": null,
+      "parent_code": "g10",
+      "depth": 1
+    },
+    {
+      "code": "s90",
+      "name_en": "Easy Listening",
+      "name_zh": null,
+      "parent_code": "g10",
+      "depth": 1
+    },
+    {
+      "code": "s91",
+      "name_en": "Fusion",
+      "name_zh": null,
+      "parent_code": "g10",
+      "depth": 1
+    },
+    {
+      "code": "s93",
+      "name_en": "Jazz Funk",
+      "name_zh": null,
+      "parent_code": "g10",
+      "depth": 1
+    },
+    {
+      "code": "s94",
+      "name_en": "Latin Jazz",
+      "name_zh": null,
+      "parent_code": "g10",
+      "depth": 1
+    },
+    {
+      "code": "s95",
+      "name_en": "Nu Jazz",
+      "name_zh": null,
+      "parent_code": "g10",
+      "depth": 1
+    },
+    {
+      "code": "s96",
+      "name_en": "Smooth Jazz",
+      "name_zh": null,
+      "parent_code": "g10",
+      "depth": 1
+    },
+    {
+      "code": "s97",
+      "name_en": "Swing",
+      "name_zh": null,
+      "parent_code": "g10",
+      "depth": 1
+    },
+    {
+      "code": "s98",
+      "name_en": "Traditional",
+      "name_zh": null,
+      "parent_code": "g10",
+      "depth": 1
+    },
+    {
+      "code": "s99",
+      "name_en": "Bossa Nova",
+      "name_zh": null,
+      "parent_code": "g11",
+      "depth": 1
+    },
+    {
+      "code": "s100",
+      "name_en": "Brasil/Tropical",
+      "name_zh": null,
+      "parent_code": "g11",
+      "depth": 1
+    },
+    {
+      "code": "s102",
+      "name_en": "Pop",
+      "name_zh": null,
+      "parent_code": "g11",
+      "depth": 1
+    },
+    {
+      "code": "s103",
+      "name_en": "Rock",
+      "name_zh": null,
+      "parent_code": "g11",
+      "depth": 1
+    },
+    {
+      "code": "s104",
+      "name_en": "Salsa",
+      "name_zh": null,
+      "parent_code": "g11",
+      "depth": 1
+    },
+    {
+      "code": "s105",
+      "name_en": "Urban",
+      "name_zh": null,
+      "parent_code": "g11",
+      "depth": 1
+    },
+    {
+      "code": "s277",
+      "name_en": "Healing",
+      "name_zh": null,
+      "parent_code": "g19",
+      "depth": 1
+    },
+    {
+      "code": "s278",
+      "name_en": "Meditation",
+      "name_zh": null,
+      "parent_code": "g19",
+      "depth": 1
+    },
+    {
+      "code": "s279",
+      "name_en": "Nature",
+      "name_zh": null,
+      "parent_code": "g19",
+      "depth": 1
+    },
+    {
+      "code": "s280",
+      "name_en": "Relaxation",
+      "name_zh": null,
+      "parent_code": "g19",
+      "depth": 1
+    },
+    {
+      "code": "s281",
+      "name_en": "Travel",
+      "name_zh": null,
+      "parent_code": "g19",
+      "depth": 1
+    },
+    {
+      "code": "s282",
+      "name_en": "Yoga",
+      "name_zh": null,
+      "parent_code": "g19",
+      "depth": 1
+    },
+    {
+      "code": "s106",
+      "name_en": "Alternative",
+      "name_zh": null,
+      "parent_code": "g12",
+      "depth": 1
+    },
+    {
+      "code": "s107",
+      "name_en": "Contemporary",
+      "name_zh": null,
+      "parent_code": "g12",
+      "depth": 1
+    },
+    {
+      "code": "s108",
+      "name_en": "Dance",
+      "name_zh": null,
+      "parent_code": "g12",
+      "depth": 1
+    },
+    {
+      "code": "s109",
+      "name_en": "Folk",
+      "name_zh": null,
+      "parent_code": "g12",
+      "depth": 1
+    },
+    {
+      "code": "s110",
+      "name_en": "French",
+      "name_zh": null,
+      "parent_code": "g12",
+      "depth": 1
+    },
+    {
+      "code": "s111",
+      "name_en": "German",
+      "name_zh": null,
+      "parent_code": "g12",
+      "depth": 1
+    },
+    {
+      "code": "s112",
+      "name_en": "Italo",
+      "name_zh": null,
+      "parent_code": "g12",
+      "depth": 1
+    },
+    {
+      "code": "s113",
+      "name_en": "Latin",
+      "name_zh": null,
+      "parent_code": "g12",
+      "depth": 1
+    },
+    {
+      "code": "s115",
+      "name_en": "R&B",
+      "name_zh": null,
+      "parent_code": "g12",
+      "depth": 1
+    },
+    {
+      "code": "s116",
+      "name_en": "Rock",
+      "name_zh": null,
+      "parent_code": "g12",
+      "depth": 1
+    },
+    {
+      "code": "s117",
+      "name_en": "Singer/Songwriter",
+      "name_zh": null,
+      "parent_code": "g12",
+      "depth": 1
+    },
+    {
+      "code": "s118",
+      "name_en": "Spanish",
+      "name_zh": null,
+      "parent_code": "g12",
+      "depth": 1
+    },
+    {
+      "code": "s119",
+      "name_en": "Contemporary",
+      "name_zh": null,
+      "parent_code": "g13",
+      "depth": 1
+    },
+    {
+      "code": "s120",
+      "name_en": "Disco",
+      "name_zh": null,
+      "parent_code": "g13",
+      "depth": 1
+    },
+    {
+      "code": "s121",
+      "name_en": "Funk & Soul",
+      "name_zh": null,
+      "parent_code": "g13",
+      "depth": 1
+    },
+    {
+      "code": "s122",
+      "name_en": "Hip Hop",
+      "name_zh": null,
+      "parent_code": "g13",
+      "depth": 1
+    },
+    {
+      "code": "s125",
+      "name_en": "Alternative",
+      "name_zh": null,
+      "parent_code": "g15",
+      "depth": 1
+    },
+    {
+      "code": "s126",
+      "name_en": "Brit-Pop",
+      "name_zh": null,
+      "parent_code": "g15",
+      "depth": 1
+    },
+    {
+      "code": "s127",
+      "name_en": "Classic",
+      "name_zh": null,
+      "parent_code": "g15",
+      "depth": 1
+    },
+    {
+      "code": "s128",
+      "name_en": "Folk",
+      "name_zh": null,
+      "parent_code": "g15",
+      "depth": 1
+    },
+    {
+      "code": "s129",
+      "name_en": "Gothic",
+      "name_zh": null,
+      "parent_code": "g15",
+      "depth": 1
+    },
+    {
+      "code": "s130",
+      "name_en": "Hard Rock",
+      "name_zh": null,
+      "parent_code": "g15",
+      "depth": 1
+    },
+    {
+      "code": "s131",
+      "name_en": "Heavy Metal",
+      "name_zh": null,
+      "parent_code": "g15",
+      "depth": 1
+    },
+    {
+      "code": "s132",
+      "name_en": "Progressive",
+      "name_zh": null,
+      "parent_code": "g15",
+      "depth": 1
+    },
+    {
+      "code": "s134",
+      "name_en": "Rock n Roll",
+      "name_zh": null,
+      "parent_code": "g15",
+      "depth": 1
+    },
+    {
+      "code": "s135",
+      "name_en": "Singer/Songwriter",
+      "name_zh": null,
+      "parent_code": "g15",
+      "depth": 1
+    },
+    {
+      "code": "s136",
+      "name_en": "African",
+      "name_zh": null,
+      "parent_code": "g16",
+      "depth": 1
+    },
+    {
+      "code": "s137",
+      "name_en": "Afro Beat",
+      "name_zh": null,
+      "parent_code": "g16",
+      "depth": 1
+    },
+    {
+      "code": "s138",
+      "name_en": "Afro Pop",
+      "name_zh": null,
+      "parent_code": "g16",
+      "depth": 1
+    },
+    {
+      "code": "s139",
+      "name_en": "Asian",
+      "name_zh": null,
+      "parent_code": "g16",
+      "depth": 1
+    },
+    {
+      "code": "s140",
+      "name_en": "Australia",
+      "name_zh": null,
+      "parent_code": "g16",
+      "depth": 1
+    },
+    {
+      "code": "s141",
+      "name_en": "Brazilian",
+      "name_zh": null,
+      "parent_code": "g16",
+      "depth": 1
+    },
+    {
+      "code": "s142",
+      "name_en": "Caribbean",
+      "name_zh": null,
+      "parent_code": "g16",
+      "depth": 1
+    },
+    {
+      "code": "s143",
+      "name_en": "Celtic",
+      "name_zh": null,
+      "parent_code": "g16",
+      "depth": 1
+    },
+    {
+      "code": "s144",
+      "name_en": "European",
+      "name_zh": null,
+      "parent_code": "g16",
+      "depth": 1
+    },
+    {
+      "code": "s145",
+      "name_en": "India",
+      "name_zh": null,
+      "parent_code": "g16",
+      "depth": 1
+    },
+    {
+      "code": "s146",
+      "name_en": "Irish Traditional",
+      "name_zh": null,
+      "parent_code": "g16",
+      "depth": 1
+    },
+    {
+      "code": "s147",
+      "name_en": "Jewish",
+      "name_zh": null,
+      "parent_code": "g16",
+      "depth": 1
+    },
+    {
+      "code": "s148",
+      "name_en": "Mediterranean",
+      "name_zh": null,
+      "parent_code": "g16",
+      "depth": 1
+    },
+    {
+      "code": "s149",
+      "name_en": "Middle East",
+      "name_zh": null,
+      "parent_code": "g16",
+      "depth": 1
+    },
+    {
+      "code": "s150",
+      "name_en": "Native American",
+      "name_zh": null,
+      "parent_code": "g16",
+      "depth": 1
+    },
+    {
+      "code": "s151",
+      "name_en": "New Age",
+      "name_zh": null,
+      "parent_code": "g16",
+      "depth": 1
+    },
+    {
+      "code": "s152",
+      "name_en": "Worldbeat",
+      "name_zh": null,
+      "parent_code": "g16",
+      "depth": 1
+    }
+  ]
+}

@@ -19,8 +19,6 @@ import { MasteringListPage } from "./pages/Mastering/List/index.js";
 import { TaskDetailPage } from "./pages/Tasks/Detail/index.js";
 import { SettingsPage } from "./pages/Settings/index.js";
 import { NotFoundPage } from "./pages/NotFound/index.js";
-import { IsrcPage } from "./pages/Distribution/Isrc/index.js";
-import { ReleasePage } from "./pages/Distribution/Release/index.js";
 import { AccountPage } from "./pages/Distribution/Account/index.js";
 import { QuotaPage } from "./pages/Distribution/Quota/index.js";
 import { ReleasesPage } from "./pages/Distribution/Releases/index.js";
@@ -93,8 +91,6 @@ function WorkspaceRoot(): React.ReactElement {
                     <Route path="/forensics/tasks" element={<ForensicsListPage />} />
                     <Route path="/forensics/tasks/:taskId" element={<ForensicsDetailPage />} />
                     <Route path="/tasks/:taskId" element={<TaskDetailPage module={null as any} />} />
-                    <Route path="/distribution/isrc" element={<IsrcPage />} />
-                    <Route path="/distribution/release" element={<ReleasePage />} />
                     <Route path="/distribution/account" element={<AccountPage />} />
                     <Route path="/distribution/quota" element={<QuotaPage />} />
                     <Route path="/distribution/releases" element={<ReleasesPage />} />

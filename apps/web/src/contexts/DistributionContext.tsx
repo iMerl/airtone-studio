@@ -77,6 +77,7 @@ export interface DistributionApi {
   resendCode: (p: { email: string; base_url?: string; purpose?: string }) => Promise<void>;
   quota: () => Promise<QuotaBalanceDto>;
   consumptions: (p?: { action_type?: string; page?: number; page_size?: number }) => Promise<QuotaConsumptionPageDto>;
+  exportConsumptionsCsv: (p?: { action_type?: string }) => Promise<string>;
   releases: (p?: { status?: string; page?: number; page_size?: number }) => Promise<ReleaseSummaryPageDto>;
   releaseDetail: (id: number) => Promise<ReleaseDetailViewDto>;
   createDraft: (p: { title?: string; release_type?: string; local_source?: string }) => Promise<ReleaseCreateResultDto>;
@@ -112,7 +113,7 @@ export function DistributionProvider({ children }: { children: React.ReactNode }
   const [loading, setLoading] = useState(true);
 
   const request = useCallback(
-    async <T,>(url: string, init?: RequestInit): Promise<T> => {
+    async <T,>(url: string, init?: RequestInit, asText = false): Promise<T> => {
       let res: Response;
       try {
         res = await fetchWithAuth(url, init);
@@ -134,7 +135,7 @@ export function DistributionProvider({ children }: { children: React.ReactNode }
         const message = typeof payload?.message === "string" ? payload.message : `HTTP ${res.status}`;
         throw new DistributionApiError(code, message, res.status, payload?.detail);
       }
-      return payload as T;
+      return (asText ? text : payload) as T;
     },
     [fetchWithAuth],
   );
@@ -182,6 +183,7 @@ export function DistributionProvider({ children }: { children: React.ReactNode }
     resendCode: async (p) => { await json<{ ok: boolean }>(`${BASE}/account/resend-code`, "POST", p); },
     quota: () => request<QuotaBalanceDto>(`${BASE}/quota`),
     consumptions: (p = {}) => request<QuotaConsumptionPageDto>(`${BASE}/consumptions${qs(p)}`),
+    exportConsumptionsCsv: (p = {}) => request<string>(`${BASE}/consumptions/export${qs(p)}`, undefined, true),
     releases: (p = {}) => request<ReleaseSummaryPageDto>(`${BASE}/releases${qs(p)}`),
     releaseDetail: (id) => request<ReleaseDetailViewDto>(`${BASE}/releases/${id}`),
     createDraft: (p) => json<ReleaseCreateResultDto>(`${BASE}/releases`, "POST", p),

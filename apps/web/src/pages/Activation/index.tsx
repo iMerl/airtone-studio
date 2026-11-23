@@ -419,9 +419,6 @@ export function ActivationPage(): React.ReactElement {
           <button type="button" onClick={() => nav("/dashboard", { replace: true })} className="btn btn-ghost inline-flex items-center gap-2 ml-auto">
             {t("common:btn.goto_dashboard")}
           </button>
-          <button type="button" onClick={() => { void nav("/distribution/release"); }} className="btn btn-ghost inline-flex items-center gap-2">
-            {t("common:btn.goto_distribution_dsp")}
-          </button>
         </div>
 
         <div className="text-[11px] leading-relaxed" style={{ color: "var(--fg-muted)" }}>

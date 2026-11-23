@@ -1,115 +1,4 @@
 {
-  "isrc": {
-    "title_en": "APPLY ISRC",
-    "title_zh": "ISRC 国際標準レコーディングコードの申請",
-    "subtitle": "ISRC は録音ごとに付与される世界共通の 12 桁識別子で、ストリーミングの印税集計や YouTube の楽曲収益化（Content ID）に使われます。登録機関である Melosian がまとめて申請を代行します。",
-    "format": {
-      "label": "CODE FORMAT · コード形式",
-      "desc": "12 桁の英数字で、構成は固定です（iMerl Network 専用プレフィックス GXKSP）：",
-      "parts": {
-        "country": {
-          "code": "GX",
-          "mono": "COUNTRY",
-          "title": "国コード",
-          "desc": "登録国・地域を表す 2 文字の大文字。"
-        },
-        "registrant": {
-          "code": "KSP",
-          "mono": "REGISTRANT",
-          "title": "登録者コード",
-          "desc": "登録者に固有の 3 文字の英数字。"
-        },
-        "year": {
-          "code": "YY",
-          "mono": "YEAR",
-          "title": "年",
-          "desc": "録音・リリース年を表す 2 桁の数字。"
-        },
-        "designation": {
-          "code": "NNNNN",
-          "mono": "DESIGNATION",
-          "title": "連番",
-          "desc": "登録者が独自に割り当てる 5 桁の数字。"
-        }
-      }
-    },
-    "workflow": {
-      "label": "WORKFLOW · 申請フロー"
-    },
-    "steps": {
-      "step1": {
-        "mono": "TRACK METADATA",
-        "title": "作品情報の入力",
-        "desc": "タイトル、アーティスト名、作詞・作曲者、収録時間、著作権と原盤権の帰属。"
-      },
-      "step2": {
-        "mono": "SUBMIT REGISTRATION",
-        "title": "登録の申請",
-        "desc": "提携ディストリビューター経由でメタデータを登録し、録音ごとに固有の ISRC が割り当てられます。"
-      },
-      "step3": {
-        "mono": "ISSUE & SYNC",
-        "title": "24 時間以内に発行",
-        "desc": "発行されたコードは配信システムに書き戻され、各 DSP への配信と同時に登録されます。"
-      }
-    },
-    "notice": {
-      "label": "申請ルート",
-      "desc": "このページは ISRC 申請の流れを説明するものです。実際の申請は Melosian Workplace の配信ネットワーク（IMERL NETWORK LIMITED）または現地の音楽著作権団体を通じて行います。"
-    }
-  },
-  "release": {
-    "title_en": "GLOBAL RELEASE",
-    "title_zh": "グローバル DSP 配信",
-    "subtitle": "Melosian Workplace の配信ネットワークを通じて Spotify / Apple Music / TikTok / QQ Music / NetEase Cloud など 30 以上のプラットフォームへ。UGC ホワイトリストと Content ID による収益化にも対応します。",
-    "platforms": {
-      "label": "TARGET PLATFORMS · 対象プラットフォーム"
-    },
-    "platform_spotify": "Spotify",
-    "platform_apple": "Apple Music",
-    "platform_tiktok": "TikTok / 抖音",
-    "platform_qq": "QQ Music",
-    "platform_netease": "NetEase Cloud Music",
-    "platform_youtube": "YouTube Music",
-    "platform_amazon": "Amazon Music",
-    "platform_deezer": "Deezer",
-    "platform_tidal": "TIDAL",
-    "platform_pandora": "Pandora",
-    "regions": {
-      "global_streaming": { "mono": "GLOBAL STREAMING", "title": "グローバルストリーミング" },
-      "china_mainland": { "mono": "CHINA MAINLAND", "title": "中国本土" },
-      "japan_korea": { "mono": "JAPAN & KOREA", "title": "日本・韓国" },
-      "se_asia_india": { "mono": "SE ASIA & INDIA", "title": "東南アジア・インド" },
-      "mena_africa": { "mono": "MENA & AFRICA", "title": "中東・アフリカ" },
-      "europe_cis": { "mono": "EUROPE & CIS", "title": "ヨーロッパ・CIS" },
-      "latin_america": { "mono": "LATIN AMERICA", "title": "ラテンアメリカ" },
-      "social_ugc": { "mono": "SOCIAL & UGC", "title": "SNS・UGC" },
-      "fingerprint_rights": { "mono": "FINGERPRINT & RIGHTS", "title": "指紋照合・権利保護" },
-      "commercial_inflight": { "mono": "COMMERCIAL & IN-FLIGHT", "title": "公衆送信 / 機内 / 商用チャネル" },
-      "affiliate_networks": { "mono": "AFFILIATE NETWORKS", "title": "提携ネットワーク（ロングテール）" }
-    },
-    "features": {
-      "master_reuse": {
-        "mono": "MASTER READY",
-        "title": "マスター再利用",
-        "desc": "マスターとステムが完成したらそのまま配信フローへ。メタデータと音源を一度に提出できます。"
-      },
-      "global_reach": {
-        "mono": "GLOBAL REACH",
-        "title": "グローバル配信",
-        "desc": "11 のグループを網羅し、主要プラットフォーム＋地域別サービス＋ロングテール提携まで幅広くカバー。"
-      },
-      "rights": {
-        "mono": "RIGHTS",
-        "title": "権利保護",
-        "desc": "ISRC を紐付け、Content ID と指紋照合ネットワークに接続。印税の集計と精算をスムーズにします。"
-      }
-    },
-    "notice": {
-      "label": "申請ルート",
-      "desc": "このページはグローバル配信の流れを説明するものです。実際の配信は Melosian Workplace の配信ネットワークを通じて申請します。マスターとステムは AirTone Studio のローカル成果物をそのまま利用できます。"
-    }
-  },
   "account": {
     "title_en": "WORKPLACE ACCOUNT",
     "title_zh": "配信アカウント",
@@ -157,6 +46,8 @@
     "title_zh": "配信枠",
     "subtitle": "配信枠はポイント（pt）で計算され、1 pt = 1 セントです。リリース作成、UPC / ISRC の割り当て、ストア登録、ホワイトリストなどで消費されます。",
     "refresh": "更新",
+    "recharge": "チャージ / BUY MORE",
+    "export_csv": "CSV をエクスポート",
     "balance": "BALANCE · 現在の残高",
     "balance_unit": "1 pt = 1 セント · 配信関連のアクションに使用",
     "distribution_quota": "DISTRIBUTION QUOTA",

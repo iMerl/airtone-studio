@@ -4,6 +4,7 @@ import {
   Controller,
   Delete,
   Get,
+  Header,
   HttpException,
   HttpStatus,
   Param,
@@ -47,6 +48,14 @@ const CONSUMPTION_LIST_QUERY_SCHEMA = z.object({
   action_type: z.string().optional(),
   page: z.coerce.number().int().positive().optional(),
   page_size: z.coerce.number().int().positive().max(200).optional(),
+});
+
+const CONSUMPTION_EXPORT_QUERY_SCHEMA = z.object({
+  action_type: z.string().optional(),
+});
+
+const GENRE_LIST_QUERY_SCHEMA = z.object({
+  refresh: z.enum(["1", "true"]).optional(),
 });
 
 @Controller("distribution")
@@ -111,6 +120,13 @@ export class DistributionController {
   @Get("consumptions")
   async consumptions(@Query() query: unknown) {
     return this.svc.consumptions(this.parse(CONSUMPTION_LIST_QUERY_SCHEMA, query));
+  }
+
+  @Get("consumptions/export")
+  @Header("Content-Type", "text/csv; charset=utf-8")
+  @Header("Content-Disposition", 'attachment; filename="airtone-quota-consumptions.csv"')
+  async exportConsumptions(@Query() query: unknown) {
+    return this.svc.exportConsumptionsCsv(this.parse(CONSUMPTION_EXPORT_QUERY_SCHEMA, query));
   }
 
   // ---------- 发行（只读） ----------
@@ -225,7 +241,8 @@ export class DistributionController {
   }
 
   @Get("genres")
-  async genres() {
-    return this.svc.genres();
+  async genres(@Query() query: unknown) {
+    const { refresh } = this.parse(GENRE_LIST_QUERY_SCHEMA, query);
+    return this.svc.genres({ refresh: refresh !== undefined });
   }
 }

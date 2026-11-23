@@ -7,6 +7,7 @@ import type {
   GenreDto,
   QcGuardResultDto,
   QuotaBalanceDto,
+  QuotaConsumptionDto,
   QuotaConsumptionPageDto,
   ReleaseCreateResultDto,
   ReleaseDetailViewDto,
@@ -19,6 +20,8 @@ import type {
   TrackReorderDto,
 } from "@airtone/shared";
 import { QUOTA_COST_DEFAULTS } from "@airtone/shared";
+import * as fs from "node:fs";
+import * as path from "node:path";
 import { DistributionReleaseLinkEntity } from "../../database/entities/all-entities";
 import { checkWavSpec, detectImageMime, extensionForImageMime } from "./audio-guard";
 import {
@@ -53,6 +56,8 @@ function toHttpException(e: WorkplaceError): HttpException {
 @Injectable()
 export class DistributionService {
   private readonly logger = new Logger(DistributionService.name);
+  /** 流派名录本地快照缓存（进程内只读一次）。 */
+  private genreCatalog: GenreDto[] | null = null;
 
   constructor(
     private readonly session: WorkplaceSessionService,
@@ -172,6 +177,22 @@ export class DistributionService {
     });
   }
 
+  private mapConsumption(raw: unknown): QuotaConsumptionDto {
+    const r = this.rec(raw);
+    return {
+      id: Number(r.id ?? 0),
+      created_at: this.str(r.created_at),
+      action_type: String(r.action_type ?? ""),
+      action_label: this.str(r.action_label),
+      target_type: this.str(r.target_type),
+      target_id: this.num(r.target_id),
+      points: Number(r.points ?? 0),
+      balance_before: Number(r.balance_before ?? 0),
+      balance_after: Number(r.balance_after ?? 0),
+      remark: this.str(r.remark),
+    };
+  }
+
   async consumptions(params: { action_type?: string; page?: number; page_size?: number }): Promise<QuotaConsumptionPageDto> {
     return this.withClient(async (client) => {
       const page = await client.consumptions({
@@ -180,26 +201,56 @@ export class DistributionService {
         pageSize: params.page_size,
       });
       return {
-        items: page.items.map((raw) => {
-          const r = this.rec(raw);
-          return {
-            id: Number(r.id ?? 0),
-            created_at: this.str(r.created_at),
-            action_type: String(r.action_type ?? ""),
-            action_label: this.str(r.action_label),
-            target_type: this.str(r.target_type),
-            target_id: this.num(r.target_id),
-            points: Number(r.points ?? 0),
-            balance_before: Number(r.balance_before ?? 0),
-            balance_after: Number(r.balance_after ?? 0),
-            remark: this.str(r.remark),
-          };
-        }),
+        items: page.items.map((raw) => this.mapConsumption(raw)),
         page: page.page,
         page_size: page.page_size,
         total: page.total,
       };
     });
+  }
+
+  /** 导出消费流水为 CSV：按上游分页上限翻页拉全量（安全上限 50 页 / 5000 条）。 */
+  async exportConsumptionsCsv(params: { action_type?: string }): Promise<string> {
+    return this.withClient(async (client) => {
+      const PAGE_SIZE = 100;
+      const MAX_PAGES = 50;
+      const rows: QuotaConsumptionDto[] = [];
+      for (let page = 1; page <= MAX_PAGES; page += 1) {
+        const res = await client.consumptions({ actionType: params.action_type, page, pageSize: PAGE_SIZE });
+        rows.push(...res.items.map((raw) => this.mapConsumption(raw)));
+        if (res.items.length === 0 || rows.length >= res.total) break;
+      }
+      return this.consumptionsToCsv(rows);
+    });
+  }
+
+  private consumptionsToCsv(rows: QuotaConsumptionDto[]): string {
+    const header = [
+      "id",
+      "created_at",
+      "action_type",
+      "action_label",
+      "target_type",
+      "target_id",
+      "points",
+      "balance_before",
+      "balance_after",
+      "remark",
+    ];
+    const escape = (value: unknown): string => {
+      const s = value === null || value === undefined ? "" : String(value);
+      return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    };
+    const lines = [header.join(",")];
+    for (const r of rows) {
+      lines.push(
+        [r.id, r.created_at, r.action_type, r.action_label, r.target_type, r.target_id, r.points, r.balance_before, r.balance_after, r.remark]
+          .map(escape)
+          .join(","),
+      );
+    }
+    // BOM 让 Excel 正确识别 UTF-8；CRLF 兼容 Windows
+    return `\uFEFF${lines.join("\r\n")}\r\n`;
   }
 
   // ---------- 发行（只读） ----------
@@ -545,22 +596,48 @@ export class DistributionService {
     });
   }
 
-  async genres(): Promise<{ items: GenreDto[] }> {
-    return this.withClient(async (client) => {
-      const items = await client.listGenres();
-      return {
-        items: items.map((raw) => {
-          const g = this.rec(raw);
-          return {
-            code: String(g.code ?? ""),
-            name_en: this.str(g.name_en),
-            name_zh: this.str(g.name_zh),
-            parent_code: this.str(g.parent_code),
-            depth: Number(g.depth ?? 0),
-          };
-        }),
-      };
-    });
+  /**
+   * 流派名录（含子流派）。
+   *
+   * 默认读取本地快照 `assets/genres.json`：该数据近乎静态（仅上游 sync Move Music
+   * 时变化），不必每次转发上游 `/api/genres`，令牌过期时也能正常显示名称。
+   * 仅当 `refresh` 为 true（供 `scripts/sync-genres.cjs` 重建快照使用）才直连上游。
+   */
+  async genres(params: { refresh?: boolean } = {}): Promise<{ items: GenreDto[] }> {
+    if (params.refresh) {
+      return this.withClient(async (client) => {
+        const items = await client.listGenres();
+        return { items: items.map((raw) => this.mapGenre(raw)) };
+      });
+    }
+    return { items: this.loadGenreCatalog() };
+  }
+
+  private mapGenre(item: unknown): GenreDto {
+    const g = this.rec(item);
+    return {
+      code: String(g.code ?? ""),
+      name_en: this.str(g.name_en),
+      name_zh: this.str(g.name_zh),
+      parent_code: this.str(g.parent_code),
+      depth: Number(g.depth ?? 0),
+    };
+  }
+
+  private loadGenreCatalog(): GenreDto[] {
+    if (this.genreCatalog) return this.genreCatalog;
+    const file = path.resolve(__dirname, "../../../assets/genres.json");
+    try {
+      const parsed = JSON.parse(fs.readFileSync(file, "utf8")) as { items?: unknown };
+      const raw = Array.isArray(parsed.items) ? parsed.items : [];
+      this.genreCatalog = raw.map((item) => this.mapGenre(item));
+      return this.genreCatalog;
+    } catch (e) {
+      this.logger.warn(
+        `流派名录快照读取失败（${file}）：${e instanceof Error ? e.message : e}；请运行 node scripts/sync-genres.cjs 生成`,
+      );
+      return [];
+    }
   }
 
   // ---------- 本地映射 ----------

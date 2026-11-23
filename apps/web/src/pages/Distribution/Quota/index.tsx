@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AlertCircle, Coins, Loader2, RefreshCw } from "lucide-react";
+import { AlertCircle, Coins, Download, ExternalLink, Loader2, RefreshCw } from "lucide-react";
 import type { QuotaBalanceDto, QuotaConsumptionDto } from "@airtone/shared";
 import { useDistribution, useDistributionErrorMessage } from "@/contexts/DistributionContext";
 
@@ -21,6 +21,7 @@ export function QuotaPage(): React.ReactElement {
   const [total, setTotal] = useState(0);
   const [action, setAction] = useState("");
   const [loading, setLoading] = useState(true);
+  const [exporting, setExporting] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
   const load = useCallback(async (): Promise<void> => {
@@ -45,6 +46,29 @@ export function QuotaPage(): React.ReactElement {
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
+  // 充值走上游收银台（AirTone 不处理支付）
+  const pricingUrl = account?.base_url ? `${account.base_url.replace(/\/+$/, "")}/pricing` : null;
+
+  const exportCsv = useCallback(async (): Promise<void> => {
+    setExporting(true);
+    setErr(null);
+    try {
+      const csv = await api.exportConsumptionsCsv({ action_type: action || undefined });
+      const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8" }));
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `airtone-quota-consumptions-${new Date().toISOString().slice(0, 10)}.csv`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    } catch (e) {
+      setErr(errText(e));
+    } finally {
+      setExporting(false);
+    }
+  }, [api, action, errText]);
+
   return (
     <div className="mx-auto max-w-5xl px-6 py-8 space-y-6">
       <section className="panel relative overflow-hidden p-8">
@@ -55,9 +79,20 @@ export function QuotaPage(): React.ReactElement {
             <h1 className="mt-3 text-3xl font-light tracking-tight" style={{ color: "var(--fg-primary)" }}>{tr("quota.title_zh")}</h1>
             <p className="mt-2 max-w-2xl text-sm leading-relaxed" style={{ color: "var(--fg-secondary)" }}>{tr("quota.subtitle")}</p>
           </div>
-          <button className="btn-ghost" disabled={loading} onClick={() => void load()}>
-            {loading ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />} {tr("quota.refresh")}
-          </button>
+          <div className="flex items-center gap-2">
+            <a
+              className={`btn-primary ${pricingUrl ? "" : "pointer-events-none opacity-40"}`}
+              href={pricingUrl ?? undefined}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-disabled={!pricingUrl}
+            >
+              <ExternalLink size={14} /> {tr("quota.recharge")}
+            </a>
+            <button className="btn-ghost" disabled={loading} onClick={() => void load()}>
+              {loading ? <Loader2 size={14} className="animate-spin" /> : <RefreshCw size={14} />} {tr("quota.refresh")}
+            </button>
+          </div>
         </div>
       </section>
 
@@ -87,15 +122,20 @@ export function QuotaPage(): React.ReactElement {
       <section className="panel">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b px-6 py-4" style={{ borderColor: "var(--border-primary)" }}>
           <span className="label-mono">{tr("quota.consumption")}</span>
-          <select
-            className="rounded-md border px-3 py-1.5 text-xs bg-[var(--bg-primary)] outline-none"
-            style={{ borderColor: "var(--border-primary)", color: "var(--fg-primary)" }}
-            value={action}
-            onChange={e => { setAction(e.target.value); setPage(1); }}
-          >
-            <option value="">{tr("quota.all_actions")}</option>
-            {ACTIONS.map(a => <option key={a} value={a}>{tr(`quota.actions.${a}`)}</option>)}
-          </select>
+          <div className="flex items-center gap-2">
+            <select
+              className="rounded-md border px-3 py-1.5 text-xs bg-[var(--bg-primary)] outline-none"
+              style={{ borderColor: "var(--border-primary)", color: "var(--fg-primary)" }}
+              value={action}
+              onChange={e => { setAction(e.target.value); setPage(1); }}
+            >
+              <option value="">{tr("quota.all_actions")}</option>
+              {ACTIONS.map(a => <option key={a} value={a}>{tr(`quota.actions.${a}`)}</option>)}
+            </select>
+            <button className="btn-ghost" disabled={exporting} onClick={() => void exportCsv()}>
+              {exporting ? <Loader2 size={14} className="animate-spin" /> : <Download size={14} />} {tr("quota.export_csv")}
+            </button>
+          </div>
         </div>
 
         {err ? (
@@ -127,7 +167,9 @@ export function QuotaPage(): React.ReactElement {
                     <Td>{row.created_at ? new Date(row.created_at).toLocaleString() : "—"}</Td>
                     <Td>{tr(`quota.actions.${row.action_type}`) !== `quota.actions.${row.action_type}` ? tr(`quota.actions.${row.action_type}`) : (row.action_label ?? row.action_type)}</Td>
                     <Td>{row.target_type ? `${row.target_type}${row.target_id ? ` #${row.target_id}` : ""}` : "—"}</Td>
-                    <Td right mono style={{ color: row.points < 0 ? "#ef4444" : "var(--fg-primary)" }}>{row.points > 0 ? `+${row.points}` : row.points}</Td>
+                    <Td right mono style={{ color: row.points > 0 ? "#ef4444" : row.points < 0 ? "var(--success)" : "var(--fg-primary)" }}>
+                      {row.points > 0 ? `-${row.points}` : row.points < 0 ? `+${-row.points}` : "0"}
+                    </Td>
                     <Td right mono>{row.balance_after.toLocaleString()}</Td>
                   </tr>
                 ))}

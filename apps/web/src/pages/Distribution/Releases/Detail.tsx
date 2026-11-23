@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
 import { AlertCircle, ArrowLeft, CheckCircle2, Circle, ImageIcon, Loader2, Pencil, RefreshCw, XCircle } from "lucide-react";
-import type { ReleaseDetailViewDto, ReleaseProgressMoveMusicDto, ReleaseProgressTrackDto } from "@airtone/shared";
+import type { GenreDto, ReleaseDetailViewDto, ReleaseProgressMoveMusicDto, ReleaseProgressTrackDto } from "@airtone/shared";
 import { useDistribution, useDistributionErrorMessage } from "@/contexts/DistributionContext";
 import { statusLabel } from "./index.js";
 
@@ -15,11 +15,12 @@ export function ReleaseDetailPage(): React.ReactElement {
   const releaseId = Number(id);
   const { api } = useDistribution();
   const errText = useDistributionErrorMessage();
-  const { t } = useTranslation(["distribution", "common"]);
+  const { t, i18n } = useTranslation(["distribution", "common"]);
   const tr = t as unknown as Tr;
   const nav = useNavigate();
 
   const [view, setView] = useState<ReleaseDetailViewDto | null>(null);
+  const [genres, setGenres] = useState<GenreDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
 
@@ -37,6 +38,11 @@ export function ReleaseDetailPage(): React.ReactElement {
   }, [api, releaseId, errText]);
 
   useEffect(() => { void load(); }, [load]);
+
+  // 流派名录：code → 名称（含子流派及其父流派），用于把上游返回的 code 还原成名称
+  useEffect(() => {
+    void api.genres().then(g => setGenres(g.items)).catch(() => {});
+  }, [api]);
 
   if (loading) {
     return (
@@ -59,6 +65,9 @@ export function ReleaseDetailPage(): React.ReactElement {
   }
 
   const { detail, progress } = view;
+
+  const genreMap = new Map(genres.map(g => [g.code, g]));
+  const lang = i18n.language;
 
   const syncByTrack = new Map<number, string | null>();
   for (const s of progress.tracks_progress) {
@@ -157,7 +166,7 @@ export function ReleaseDetailPage(): React.ReactElement {
         <dl className="grid grid-cols-1 gap-x-8 gap-y-4 p-6 sm:grid-cols-3">
           <Info label={tr("detail.artist")} value={detail.primary_artist ?? "—"} />
           <Info label={tr("detail.label")} value={detail.label ?? "—"} />
-          <Info label={tr("detail.genre")} value={detail.primary_genre_display ?? detail.primary_genre ?? "—"} />
+          <Info label={tr("detail.genre")} value={resolveGenre(genreMap, detail.primary_genre, detail.primary_genre_display, lang)} />
           <Info label={tr("detail.language")} value={detail.language ?? "—"} />
           <Info label={tr("detail.explicit")} value={detail.explicit ? tr("bool.yes") : tr("bool.no")} />
           <Info label={tr("detail.submitted_at")} value={detail.submitted_at ? new Date(detail.submitted_at).toLocaleString() : "—"} />
@@ -190,7 +199,7 @@ export function ReleaseDetailPage(): React.ReactElement {
                     <td className="px-6 py-3 font-mono" style={{ color: "var(--fg-muted)" }}>{track.track_no ?? i + 1}</td>
                     <td className="px-6 py-3" style={{ color: "var(--fg-primary)" }}>{track.title}</td>
                     <td className="px-6 py-3 font-mono" style={{ color: "var(--fg-secondary)" }}>{track.isrc ?? "—"}</td>
-                    <td className="px-6 py-3" style={{ color: "var(--fg-secondary)" }}>{track.genre_display ?? track.genre_code ?? "—"}</td>
+                    <td className="px-6 py-3" style={{ color: "var(--fg-secondary)" }}>{resolveGenre(genreMap, track.genre_code, track.genre_display, lang)}</td>
                     <td className="px-6 py-3"><SyncBadge status={track.track_id !== null ? syncByTrack.get(track.track_id) ?? null : null} tr={tr} /></td>
                     <td className="px-6 py-3 text-right font-mono" style={{ color: "var(--fg-secondary)" }}>{formatDuration(track.duration_ms)}</td>
                   </tr>
@@ -219,6 +228,24 @@ function formatDuration(ms: number | null): string {
   const m = Math.floor(total / 60);
   const s = total % 60;
   return `${m}:${String(s).padStart(2, "0")}`;
+}
+
+function genreLabel(g: GenreDto, lang: string): string {
+  if (lang.startsWith("zh")) return g.name_zh ?? g.name_en ?? g.code;
+  return g.name_en ?? g.name_zh ?? g.code;
+}
+
+/** 把上游返回的流派 code 还原成名称；子流派显示为「父流派 / 子流派」。 */
+function resolveGenre(map: Map<string, GenreDto>, code: string | null, display: string | null, lang: string): string {
+  if (code) {
+    const g = map.get(code);
+    if (g) {
+      const self = genreLabel(g, lang);
+      const parent = g.parent_code ? map.get(g.parent_code) : null;
+      return parent ? `${genreLabel(parent, lang)} / ${self}` : self;
+    }
+  }
+  return display ?? code ?? "—";
 }
 
 function CoverPreview({ url, alt, emptyLabel, errorLabel }: { url: string | null; alt: string; emptyLabel: string; errorLabel: string }): React.ReactElement {

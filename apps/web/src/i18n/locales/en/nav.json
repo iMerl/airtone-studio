@@ -72,14 +72,6 @@
       "quota": {
         "label_en": "RELEASE QUOTA",
         "label_zh": "Release Quota"
-      },
-      "isrc": {
-        "label_en": "APPLY ISRC",
-        "label_zh": "Apply ISRC"
-      },
-      "release": {
-        "label_en": "GLOBAL RELEASE",
-        "label_zh": "Global Release"
       }
     },
     "settings": {
