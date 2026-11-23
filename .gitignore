@@ -49,3 +49,7 @@ _probe.cjs
 _diag-*.cjs
 _sanity-*.cjs
 :memory:.ses
+_tmp_*
+
+### 误提交的依赖打包产物（ioredis-mock bundle，非源码，勿提交）
+/index.js
