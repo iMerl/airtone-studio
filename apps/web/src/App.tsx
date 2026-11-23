@@ -21,6 +21,12 @@ import { SettingsPage } from "./pages/Settings/index.js";
 import { NotFoundPage } from "./pages/NotFound/index.js";
 import { IsrcPage } from "./pages/Distribution/Isrc/index.js";
 import { ReleasePage } from "./pages/Distribution/Release/index.js";
+import { AccountPage } from "./pages/Distribution/Account/index.js";
+import { QuotaPage } from "./pages/Distribution/Quota/index.js";
+import { ReleasesPage } from "./pages/Distribution/Releases/index.js";
+import { ReleaseDetailPage } from "./pages/Distribution/Releases/Detail.js";
+import { ReleaseBuilderPage } from "./pages/Distribution/Release/Builder.js";
+import { DistributionProvider } from "./contexts/DistributionContext.js";
 import { ActivationPage } from "./pages/Activation/index.js";
 import { EulaProvider, useEula } from "./hooks/useEula.js";
 import { EulaModal } from "./components/common/EulaModal.js";
@@ -66,38 +72,45 @@ function WorkspaceRoot(): React.ReactElement {
   const { accepted } = useEula();
   return (
     <I18nProvider>
-      <div className="flex h-screen w-full flex-col overflow-hidden" style={{ backgroundColor: "var(--bg-primary)" }}>
-        <div className="flex min-h-0 flex-1">
-          <AppLayout>
-            <div style={{ opacity: accepted ? 1 : 0, pointerEvents: accepted ? "auto" : "none", minHeight: "100%", width: "100%" }}>
-              <RouteErrorBoundary>
-                <Routes>
-                  <Route path="/" element={<Navigate to="/dashboard" replace />} />
-                  <Route path={ACTIVATION_ROUTE} element={<ActivationPage />} />
-                  <Route path="/dashboard" element={<DashboardPage />} />
-                  <Route path="/mastering/create" element={<MasteringCreatePage />} />
-                  <Route path="/mastering/tasks" element={<MasteringListPage />} />
-                  <Route path="/mastering/tasks/:taskId" element={<TaskDetailPage module="smart_mastering" />} />
-                  <Route path="/aerotone/create" element={<MasteringCreatePage aerotone />} />
-                  <Route path="/stem/create" element={<StemCreatePage />} />
-                  <Route path="/lyrics/create" element={<LyricsCreatePage />} />
-                  <Route path="/forensics/create" element={<ForensicsCreatePage />} />
-                  <Route path="/forensics/cleanup" element={<ForensicsCleanupPage />} />
-                  <Route path="/forensics/tasks" element={<ForensicsListPage />} />
-                  <Route path="/forensics/tasks/:taskId" element={<ForensicsDetailPage />} />
-                  <Route path="/tasks/:taskId" element={<TaskDetailPage module={null as any} />} />
-                  <Route path="/distribution/isrc" element={<IsrcPage />} />
-                  <Route path="/distribution/release" element={<ReleasePage />} />
-                  <Route path="/settings" element={<SettingsPage />} />
-                  <Route path="*" element={<NotFoundPage />} />
-                </Routes>
-              </RouteErrorBoundary>
-            </div>
-            <EulaModal allowDismiss={false} />
-          </AppLayout>
+      <DistributionProvider>
+        <div className="flex h-screen w-full flex-col overflow-hidden" style={{ backgroundColor: "var(--bg-primary)" }}>
+          <div className="flex min-h-0 flex-1">
+            <AppLayout>
+              <div style={{ opacity: accepted ? 1 : 0, pointerEvents: accepted ? "auto" : "none", minHeight: "100%", width: "100%" }}>
+                <RouteErrorBoundary>
+                  <Routes>
+                    <Route path="/" element={<Navigate to="/dashboard" replace />} />
+                    <Route path={ACTIVATION_ROUTE} element={<ActivationPage />} />
+                    <Route path="/dashboard" element={<DashboardPage />} />
+                    <Route path="/mastering/create" element={<MasteringCreatePage />} />
+                    <Route path="/mastering/tasks" element={<MasteringListPage />} />
+                    <Route path="/mastering/tasks/:taskId" element={<TaskDetailPage module="smart_mastering" />} />
+                    <Route path="/aerotone/create" element={<MasteringCreatePage aerotone />} />
+                    <Route path="/stem/create" element={<StemCreatePage />} />
+                    <Route path="/lyrics/create" element={<LyricsCreatePage />} />
+                    <Route path="/forensics/create" element={<ForensicsCreatePage />} />
+                    <Route path="/forensics/cleanup" element={<ForensicsCleanupPage />} />
+                    <Route path="/forensics/tasks" element={<ForensicsListPage />} />
+                    <Route path="/forensics/tasks/:taskId" element={<ForensicsDetailPage />} />
+                    <Route path="/tasks/:taskId" element={<TaskDetailPage module={null as any} />} />
+                    <Route path="/distribution/isrc" element={<IsrcPage />} />
+                    <Route path="/distribution/release" element={<ReleasePage />} />
+                    <Route path="/distribution/account" element={<AccountPage />} />
+                    <Route path="/distribution/quota" element={<QuotaPage />} />
+                    <Route path="/distribution/releases" element={<ReleasesPage />} />
+                    <Route path="/distribution/releases/:id" element={<ReleaseDetailPage />} />
+                    <Route path="/distribution/release/new" element={<ReleaseBuilderPage />} />
+                    <Route path="/settings" element={<SettingsPage />} />
+                    <Route path="*" element={<NotFoundPage />} />
+                  </Routes>
+                </RouteErrorBoundary>
+              </div>
+              <EulaModal allowDismiss={false} />
+            </AppLayout>
+          </div>
+          <UpdateChecker />
         </div>
-        <UpdateChecker />
-      </div>
+      </DistributionProvider>
     </I18nProvider>
   );
 }

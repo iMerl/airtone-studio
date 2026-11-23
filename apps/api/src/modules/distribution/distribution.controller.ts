@@ -1,0 +1,231 @@
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpException,
+  HttpStatus,
+  Param,
+  ParseIntPipe,
+  Patch,
+  Post,
+  Put,
+  Query,
+  Req,
+} from "@nestjs/common";
+import { z, type ZodType } from "zod";
+import {
+  DISTRIBUTION_LOGIN_DTO_SCHEMA,
+  DISTRIBUTION_LOGIN_RESULT_SCHEMA,
+  DISTRIBUTION_RESEND_CODE_DTO_SCHEMA,
+  DISTRIBUTION_STATUS_DTO_SCHEMA,
+  DISTRIBUTION_VERIFY_OTP_DTO_SCHEMA,
+  ENTITY_CREATE_DTO_SCHEMA,
+  RELEASE_CREATE_DTO_SCHEMA,
+  RELEASE_PATCH_DTO_SCHEMA,
+  TRACK_CONTRIBUTORS_PATCH_DTO_SCHEMA,
+  TRACK_PATCH_DTO_SCHEMA,
+  TRACK_REORDER_DTO_SCHEMA,
+  WORKPLACE_ENTITY_TYPE,
+} from "@airtone/shared";
+import { DistributionService, type UploadedFile } from "./distribution.service";
+
+const LIST_ENTITY_QUERY_SCHEMA = z.object({
+  type: z.enum(WORKPLACE_ENTITY_TYPE).optional(),
+  q: z.string().optional(),
+  limit: z.coerce.number().int().positive().max(500).optional(),
+});
+
+const RELEASE_LIST_QUERY_SCHEMA = z.object({
+  status: z.string().optional(),
+  page: z.coerce.number().int().positive().optional(),
+  page_size: z.coerce.number().int().positive().max(200).optional(),
+});
+
+const CONSUMPTION_LIST_QUERY_SCHEMA = z.object({
+  action_type: z.string().optional(),
+  page: z.coerce.number().int().positive().optional(),
+  page_size: z.coerce.number().int().positive().max(200).optional(),
+});
+
+@Controller("distribution")
+export class DistributionController {
+  constructor(private readonly svc: DistributionService) {}
+
+  private parse<T>(schema: ZodType<T>, input: unknown): T {
+    const result = schema.safeParse(input ?? {});
+    if (!result.success) {
+      throw new HttpException(
+        { error: "VALIDATION_FAILED", message: "请求参数不合法", detail: result.error.flatten() },
+        HttpStatus.BAD_REQUEST,
+      );
+    }
+    return result.data;
+  }
+
+  // ---------- 模块状态 / 账号 ----------
+
+  @Get("status")
+  async status() {
+    return DISTRIBUTION_STATUS_DTO_SCHEMA.parse(await this.svc.getStatus());
+  }
+
+  @Get("account")
+  async account() {
+    return (await this.svc.getStatus()).account;
+  }
+
+  @Post("account/login")
+  async login(@Body() body: unknown) {
+    const dto = this.parse(DISTRIBUTION_LOGIN_DTO_SCHEMA, body);
+    return DISTRIBUTION_LOGIN_RESULT_SCHEMA.parse(await this.svc.login(dto));
+  }
+
+  @Post("account/verify-otp")
+  async verifyOtp(@Body() body: unknown) {
+    const dto = this.parse(DISTRIBUTION_VERIFY_OTP_DTO_SCHEMA, body);
+    return DISTRIBUTION_LOGIN_RESULT_SCHEMA.parse(
+      await this.svc.verifyOtp({ otp_ticket: dto.otp_ticket, code: dto.code }),
+    );
+  }
+
+  @Post("account/logout")
+  async logout() {
+    return this.svc.logout();
+  }
+
+  @Post("account/resend-code")
+  async resendCode(@Body() body: unknown) {
+    const dto = this.parse(DISTRIBUTION_RESEND_CODE_DTO_SCHEMA, body);
+    return this.svc.resendCode(dto);
+  }
+
+  // ---------- 配额 ----------
+
+  @Get("quota")
+  async quota() {
+    return this.svc.quota();
+  }
+
+  @Get("consumptions")
+  async consumptions(@Query() query: unknown) {
+    return this.svc.consumptions(this.parse(CONSUMPTION_LIST_QUERY_SCHEMA, query));
+  }
+
+  // ---------- 发行（只读） ----------
+
+  @Get("releases")
+  async releases(@Query() query: unknown) {
+    return this.svc.releases(this.parse(RELEASE_LIST_QUERY_SCHEMA, query));
+  }
+
+  @Get("releases/:id")
+  async releaseDetail(@Param("id", ParseIntPipe) id: number) {
+    return this.svc.releaseDetailView(id);
+  }
+
+  // ---------- 发行（草稿编辑） ----------
+
+  @Post("releases")
+  async createRelease(@Body() body: unknown) {
+    return this.svc.createDraft(this.parse(RELEASE_CREATE_DTO_SCHEMA, body));
+  }
+
+  @Get("releases/:id/draft")
+  async getDraft(@Param("id", ParseIntPipe) id: number) {
+    return this.svc.getDraft(id);
+  }
+
+  @Patch("releases/:id")
+  async patchRelease(@Param("id", ParseIntPipe) id: number, @Body() body: unknown) {
+    return this.svc.patchRelease(id, this.parse(RELEASE_PATCH_DTO_SCHEMA, body));
+  }
+
+  @Post("releases/:id/cover")
+  async uploadCover(@Param("id", ParseIntPipe) id: number, @Req() req: any) {
+    const part = await req.file?.();
+    if (!part) throw new BadRequestException({ error: "VALIDATION_FAILED", message: "未收到封面文件" });
+    const file: UploadedFile = {
+      buffer: await part.toBuffer(),
+      filename: part.filename || "cover",
+      mimeType: part.mimetype || "application/octet-stream",
+    };
+    return this.svc.uploadCover(id, file);
+  }
+
+  @Post("releases/:id/tracks")
+  async uploadTracks(@Param("id", ParseIntPipe) id: number, @Req() req: any) {
+    const files: UploadedFile[] = [];
+    for await (const part of req.files?.() ?? []) {
+      files.push({
+        buffer: await part.toBuffer(),
+        filename: part.filename || "track.wav",
+        mimeType: part.mimetype || "audio/wav",
+      });
+    }
+    if (files.length === 0) throw new BadRequestException({ error: "VALIDATION_FAILED", message: "未收到音频文件" });
+    return this.svc.uploadTracks(id, files);
+  }
+
+  @Patch("releases/:id/tracks/:trackId")
+  async patchTrack(
+    @Param("id", ParseIntPipe) id: number,
+    @Param("trackId", ParseIntPipe) trackId: number,
+    @Body() body: unknown,
+  ) {
+    return this.svc.patchTrack(id, trackId, this.parse(TRACK_PATCH_DTO_SCHEMA, body));
+  }
+
+  @Put("releases/:id/tracks/:trackId/contributors")
+  async updateContributors(
+    @Param("id", ParseIntPipe) id: number,
+    @Param("trackId", ParseIntPipe) trackId: number,
+    @Body() body: unknown,
+  ) {
+    const dto = this.parse(TRACK_CONTRIBUTORS_PATCH_DTO_SCHEMA, body);
+    return this.svc.updateContributors(id, trackId, dto.contributors);
+  }
+
+  @Post("releases/:id/tracks/reorder")
+  async reorderTracks(@Param("id", ParseIntPipe) id: number, @Body() body: unknown) {
+    return this.svc.reorderTracks(id, this.parse(TRACK_REORDER_DTO_SCHEMA, body));
+  }
+
+  @Delete("releases/:id/tracks/:trackId")
+  async deleteTrack(@Param("id", ParseIntPipe) id: number, @Param("trackId", ParseIntPipe) trackId: number) {
+    return this.svc.deleteTrack(id, trackId);
+  }
+
+  @Get("releases/:id/qc-guard")
+  async qcGuard(@Param("id", ParseIntPipe) id: number) {
+    return this.svc.qcGuard(id);
+  }
+
+  @Get("releases/:id/quota-estimate")
+  async quotaEstimate(@Param("id", ParseIntPipe) id: number) {
+    return this.svc.quotaEstimate(id);
+  }
+
+  @Post("releases/:id/submit")
+  async submit(@Param("id", ParseIntPipe) id: number) {
+    return this.svc.submit(id);
+  }
+
+  // ---------- 目录 ----------
+
+  @Get("entities")
+  async entities(@Query() query: unknown) {
+    return this.svc.entities(this.parse(LIST_ENTITY_QUERY_SCHEMA, query));
+  }
+
+  @Post("entities")
+  async createEntity(@Body() body: unknown) {
+    return this.svc.createEntity(this.parse(ENTITY_CREATE_DTO_SCHEMA, body));
+  }
+
+  @Get("genres")
+  async genres() {
+    return this.svc.genres();
+  }
+}

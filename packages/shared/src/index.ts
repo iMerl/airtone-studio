@@ -9,3 +9,4 @@ export * from "./realtime.dto.js";
 export * from "./license.dto.js";
 export * from "./app-info.dto.js";
 export * from "./forensics.dto.js";
+export * from "./distribution.dto.js";

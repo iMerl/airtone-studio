@@ -56,14 +56,30 @@
     },
     "distribution": {
       "label_en": "DISTRIBUTION",
-      "label_zh": "音乐发行",
+      "label_zh": "音楽配信",
+      "account": {
+        "label_en": "WORKPLACE ACCOUNT",
+        "label_zh": "配信アカウント"
+      },
+      "releases": {
+        "label_en": "MY RELEASES",
+        "label_zh": "マイリリース"
+      },
+      "builder": {
+        "label_en": "RELEASE BUILDER",
+        "label_zh": "リリース作成"
+      },
+      "quota": {
+        "label_en": "RELEASE QUOTA",
+        "label_zh": "リリース枠"
+      },
       "isrc": {
         "label_en": "APPLY ISRC",
-        "label_zh": "申请ISRC"
+        "label_zh": "ISRC 申請"
       },
       "release": {
         "label_en": "GLOBAL RELEASE",
-        "label_zh": "全球发行"
+        "label_zh": "グローバル配信"
       }
     },
     "settings": {

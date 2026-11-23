@@ -57,6 +57,22 @@
     "distribution": {
       "label_en": "DISTRIBUTION",
       "label_zh": "音乐发行",
+      "account": {
+        "label_en": "WORKPLACE ACCOUNT",
+        "label_zh": "发行账号"
+      },
+      "releases": {
+        "label_en": "MY RELEASES",
+        "label_zh": "我的发行"
+      },
+      "builder": {
+        "label_en": "RELEASE BUILDER",
+        "label_zh": "创建发行"
+      },
+      "quota": {
+        "label_en": "RELEASE QUOTA",
+        "label_zh": "发行额度"
+      },
       "isrc": {
         "label_en": "APPLY ISRC",
         "label_zh": "申请ISRC"

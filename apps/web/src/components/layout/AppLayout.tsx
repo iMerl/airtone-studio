@@ -4,6 +4,7 @@ import {
   LayoutDashboard, AudioLines, SlidersVertical, AudioWaveform, Music3,
   Settings as SettingsIcon, Zap, Activity, ChevronDown, UserCircle2,
   Globe2, BadgeCheck, Globe, KeyRound, FileText, FileSearch, ScanSearch, Sparkles,
+  Coins, Rocket,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -40,8 +41,12 @@ const NAV: NavItem[] = [
   ] },
   { to: "/mastering/tasks",      icon: Activity,        key: "items.tasks",         groupKey: "audio" },
   { icon: Globe2, key: "items.distribution", groupKey: "distribution", children: [
-    { to: "/distribution/isrc",    icon: BadgeCheck, key: "items.distribution.isrc" },
-    { to: "/distribution/release", icon: Globe,      key: "items.distribution.release" },
+    { to: "/distribution/account",       icon: UserCircle2, key: "items.distribution.account" },
+    { to: "/distribution/releases",      icon: Globe,       key: "items.distribution.releases" },
+    { to: "/distribution/release/new",   icon: Rocket,      key: "items.distribution.builder" },
+    { to: "/distribution/quota",         icon: Coins,       key: "items.distribution.quota" },
+    { to: "/distribution/isrc",          icon: BadgeCheck,  key: "items.distribution.isrc" },
+    { to: "/distribution/release",       icon: Globe,       key: "items.distribution.release" },
   ] },
   { to: "/settings",             icon: SettingsIcon,   key: "items.settings",      groupKey: "system" },
 ];

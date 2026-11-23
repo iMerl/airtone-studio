@@ -5,9 +5,10 @@ import type { SqljsConnectionOptions } from "typeorm/driver/sqljs/SqljsConnectio
 import * as path from "path";
 import * as os from "os";
 import * as fs from "fs";
-import { TaskEntity, TemplateEntity, IrAssetEntity, SettingKVEntity } from "./entities/all-entities";
+import { TaskEntity, TemplateEntity, IrAssetEntity, SettingKVEntity, DistributionAccountEntity, DistributionReleaseLinkEntity } from "./entities/all-entities";
 import { Initial1700000000001 } from "./migrations/1700000000001-Initial";
 import { UpdateIrAssets1700000000002 } from "./migrations/1700000000002-UpdateIrAssets";
+import { AddDistribution1700000000003 } from "./migrations/1700000000003-AddDistribution";
 
 dotenv.config({ path: path.resolve(__dirname, "../../../.env") });
 dotenv.config({ path: path.resolve(__dirname, "../../.env") });
@@ -67,8 +68,8 @@ export const DATA_SOURCE_OPTIONS: SqljsConnectionOptions = {
   synchronize: process.env.NODE_ENV === "development",
   migrationsRun: true,
   logging: process.env.NODE_ENV === "development" ? ["error", "warn"] : ["error"],
-  entities: [TaskEntity, TemplateEntity, IrAssetEntity, SettingKVEntity],
-  migrations: [Initial1700000000001, UpdateIrAssets1700000000002],
+  entities: [TaskEntity, TemplateEntity, IrAssetEntity, SettingKVEntity, DistributionAccountEntity, DistributionReleaseLinkEntity],
+  migrations: [Initial1700000000001, UpdateIrAssets1700000000002, AddDistribution1700000000003],
   subscribers: [],
 };
 

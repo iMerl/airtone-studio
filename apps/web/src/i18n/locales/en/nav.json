@@ -57,6 +57,22 @@
     "distribution": {
       "label_en": "DISTRIBUTION",
       "label_zh": "Music Distribution",
+      "account": {
+        "label_en": "WORKPLACE ACCOUNT",
+        "label_zh": "Workplace Account"
+      },
+      "releases": {
+        "label_en": "MY RELEASES",
+        "label_zh": "My Releases"
+      },
+      "builder": {
+        "label_en": "RELEASE BUILDER",
+        "label_zh": "Release Builder"
+      },
+      "quota": {
+        "label_en": "RELEASE QUOTA",
+        "label_zh": "Release Quota"
+      },
       "isrc": {
         "label_en": "APPLY ISRC",
         "label_zh": "Apply ISRC"

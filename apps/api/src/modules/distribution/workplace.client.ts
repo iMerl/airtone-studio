@@ -1,0 +1,421 @@
+import { Logger } from "@nestjs/common";
+import type { DistributionErrorCode } from "@airtone/shared";
+import { workplaceTimeoutMs } from "./distribution.config";
+
+/**
+ * 上游 Melosian Workplace 的**唯一 HTTP 出口**。
+ *
+ * 所有对上游的调用都必须经过本类：拼 URL、带 Bearer、超时、错误归一化。
+ * 上游为非官方对外契约（内部 API），契约变更时只改这里。
+ */
+
+export interface WorkplaceErrorDetail {
+  code?: string;
+  message?: string;
+  [key: string]: unknown;
+}
+
+export class WorkplaceError extends Error {
+  constructor(
+    readonly code: DistributionErrorCode,
+    message: string,
+    readonly status?: number,
+    readonly detail?: unknown,
+  ) {
+    super(message);
+    this.name = "WorkplaceError";
+  }
+}
+
+export interface WorkplacePage<T> {
+  items: T[];
+  page: number;
+  page_size: number;
+  total: number;
+}
+
+export interface WorkplaceLoginResult {
+  otpRequired: boolean;
+  accessToken: string | null;
+  tokenType: string;
+  otpTicket: string | null;
+  expiresIn: number | null;
+  resendAfter: number | null;
+}
+
+export interface WorkplaceUser {
+  id: number;
+  email: string;
+  nickname: string | null;
+  role: string;
+  releaseQuota: number;
+  distributionQuota: number;
+}
+
+interface RequestOptions {
+  method?: string;
+  query?: Record<string, string | number | boolean | undefined | null>;
+  body?: unknown;
+  form?: FormData;
+  token?: string | null;
+  redirectManual?: boolean;
+  /** 错误归一化上下文：登录/OTP 的 401 表示凭证错误而非会话过期 */
+  authContext?: "login" | "otp" | "generic";
+}
+
+const OTP_CODE_MAP: Record<string, DistributionErrorCode> = {
+  invalid_code: "AUTH_INVALID_CODE",
+  code_expired: "AUTH_CODE_EXPIRED",
+  too_many_attempts: "AUTH_TOO_MANY_ATTEMPTS",
+  rate_limited: "AUTH_RATE_LIMITED",
+  email_service_unavailable: "AUTH_MAIL_UNAVAILABLE",
+};
+
+function buildQuery(query?: RequestOptions["query"]): string {
+  if (!query) return "";
+  const usp = new URLSearchParams();
+  for (const [k, v] of Object.entries(query)) {
+    if (v === undefined || v === null || v === "") continue;
+    usp.append(k, String(v));
+  }
+  const s = usp.toString();
+  return s ? `?${s}` : "";
+}
+
+function isEnvelope(value: unknown): value is { code: number; message?: string; data?: unknown; pagination?: Record<string, unknown> } {
+  return !!value && typeof value === "object" && "code" in (value as Record<string, unknown>) && "data" in (value as Record<string, unknown>);
+}
+
+function toErrorMessage(raw: unknown, fallback: string): string {
+  if (typeof raw === "string" && raw.trim()) return raw;
+  if (raw && typeof raw === "object") {
+    const obj = raw as WorkplaceErrorDetail;
+    if (typeof obj.message === "string" && obj.message.trim()) return obj.message;
+    const detail = (obj as Record<string, unknown>).detail;
+    if (typeof detail === "string" && detail.trim()) return detail;
+  }
+  return fallback;
+}
+
+export class WorkplaceClient {
+  private readonly logger = new Logger(WorkplaceClient.name);
+  readonly baseUrl: string;
+  private readonly timeoutMs: number;
+  private readonly token: string | null;
+
+  constructor(opts: { baseUrl: string; token?: string | null; timeoutMs?: number }) {
+    this.baseUrl = opts.baseUrl.replace(/\/+$/, "");
+    this.token = opts.token ?? null;
+    this.timeoutMs = opts.timeoutMs ?? workplaceTimeoutMs();
+  }
+
+  // ---------- 底层请求 ----------
+
+  private async request(path: string, options: RequestOptions = {}): Promise<{ status: number; location: string | null; body: unknown }> {
+    const url = `${this.baseUrl}${path}${buildQuery(options.query)}`;
+    const headers: Record<string, string> = {
+      Accept: "application/json",
+      "User-Agent": "AirTone-Studio-Desktop",
+      // 上游浏览器同源请求不回传令牌；带 X-Client 强制以「原生客户端」身份返回 access_token
+      "X-Client": "mobile",
+    };
+    const token = options.token ?? this.token;
+    if (token) headers.Authorization = `Bearer ${token}`;
+
+    let payload: BodyInit | undefined;
+    if (options.form) {
+      payload = options.form;
+    } else if (options.body !== undefined) {
+      headers["Content-Type"] = "application/json";
+      payload = JSON.stringify(options.body);
+    }
+
+    let res: Response;
+    try {
+      res = await fetch(url, {
+        method: options.method ?? "GET",
+        headers,
+        body: payload,
+        redirect: options.redirectManual ? "manual" : "follow",
+        signal: AbortSignal.timeout(this.timeoutMs),
+        cache: "no-store",
+      } as RequestInit);
+    } catch (e: any) {
+      this.logger.warn(`upstream ${options.method ?? "GET"} ${path} 不可达：${e?.name ?? e?.message ?? e}`);
+      throw new WorkplaceError("UPSTREAM_UNAVAILABLE", `无法连接 Melosian Workplace（${e?.message ?? e}）`);
+    }
+
+    const text = await res.text().catch(() => "");
+    let body: unknown = null;
+    if (text) {
+      try {
+        body = JSON.parse(text);
+      } catch {
+        body = text;
+      }
+    }
+
+    if (res.status < 200 || res.status >= 300) {
+      this.throwNormalizedError(res.status, body, options.authContext ?? "generic", path);
+    }
+
+    return { status: res.status, location: res.headers.get("location"), body };
+  }
+
+  private throwNormalizedError(status: number, body: unknown, authContext: NonNullable<RequestOptions["authContext"]>, path: string): never {
+    const detail = body && typeof body === "object" ? (body as Record<string, unknown>).detail : body;
+    const detailCode = detail && typeof detail === "object" ? String((detail as WorkplaceErrorDetail).code ?? "") : "";
+    const message = toErrorMessage(detail, `上游返回 HTTP ${status}（${path}）`);
+
+    if (detailCode && OTP_CODE_MAP[detailCode]) {
+      throw new WorkplaceError(OTP_CODE_MAP[detailCode], message, status, detail);
+    }
+
+    switch (status) {
+      case 401:
+        throw new WorkplaceError(authContext === "login" ? "AUTH_INVALID_CREDENTIALS" : "AUTH_SESSION_EXPIRED", message, status, detail);
+      case 403: {
+        if (/insufficient release quota/i.test(message)) throw new WorkplaceError("QUOTA_INSUFFICIENT", message, status, detail);
+        if (authContext === "otp") throw new WorkplaceError("AUTH_INVALID_CODE", message, status, detail);
+        throw new WorkplaceError("ROLE_NOT_ALLOWED", message, status, detail);
+      }
+      case 429:
+        throw new WorkplaceError("AUTH_RATE_LIMITED", message, status, detail);
+      case 503:
+        throw new WorkplaceError("UPSTREAM_UNAVAILABLE", message, status, detail);
+      case 400:
+      case 409:
+      case 422:
+        throw new WorkplaceError("VALIDATION_FAILED", message, status, detail);
+      default:
+        throw new WorkplaceError("UPSTREAM_ERROR", message, status, detail);
+    }
+  }
+
+  private unwrap(body: unknown): unknown {
+    if (isEnvelope(body)) {
+      if (body.code !== 0) {
+        const detail = body.data as WorkplaceErrorDetail | undefined;
+        const mapped: DistributionErrorCode = (detail?.code && OTP_CODE_MAP[detail.code]) || "UPSTREAM_ERROR";
+        throw new WorkplaceError(mapped, toErrorMessage(detail, body.message ?? `上游业务错误 code=${body.code}`), undefined, detail);
+      }
+      return body.data;
+    }
+    return body;
+  }
+
+  private pagination(body: unknown, data: unknown[]): { page: number; page_size: number; total: number } {
+    const p = body && typeof body === "object" ? ((body as Record<string, unknown>).pagination as Record<string, unknown> | undefined) : undefined;
+    const num = (v: unknown, fallback: number) => (typeof v === "number" && Number.isFinite(v) ? v : fallback);
+    return {
+      page: num(p?.page, 1),
+      page_size: num(p?.page_size, data.length || 20),
+      total: num(p?.total, data.length),
+    };
+  }
+
+  // ---------- 鉴权 ----------
+
+  async authConfig(): Promise<{ emailOtpEnabled: boolean; tokenEndpointExempt: boolean }> {
+    const { body } = await this.request("/api/auth/auth-config");
+    const obj = (body ?? {}) as Record<string, unknown>;
+    return {
+      emailOtpEnabled: Boolean(obj.email_otp_enabled),
+      tokenEndpointExempt: Boolean(obj.token_endpoint_exempt ?? true),
+    };
+  }
+
+  async login(email: string, password: string): Promise<WorkplaceLoginResult> {
+    const { body } = await this.request("/api/auth/login", {
+      method: "POST",
+      body: { email, password },
+      authContext: "login",
+    });
+    const obj = (body ?? {}) as Record<string, unknown>;
+    const accessToken = typeof obj.access_token === "string" && obj.access_token ? obj.access_token : null;
+    const otpRequired = Boolean(obj.otp_required) || (!accessToken && typeof obj.otp_ticket === "string");
+    const numOrNull = (v: unknown) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+    return {
+      otpRequired,
+      accessToken,
+      tokenType: typeof obj.token_type === "string" ? obj.token_type : "bearer",
+      otpTicket: typeof obj.otp_ticket === "string" ? obj.otp_ticket : null,
+      expiresIn: numOrNull(obj.expires_in),
+      resendAfter: numOrNull(obj.resend_after),
+    };
+  }
+
+  async verifyOtp(otpTicket: string, code: string): Promise<{ accessToken: string; tokenType: string }> {
+    const { body } = await this.request("/api/auth/login/verify-otp", {
+      method: "POST",
+      body: { otp_ticket: otpTicket, code },
+      authContext: "otp",
+    });
+    const obj = (body ?? {}) as Record<string, unknown>;
+    const accessToken = typeof obj.access_token === "string" ? obj.access_token : "";
+    if (!accessToken) throw new WorkplaceError("UPSTREAM_ERROR", "上游未返回访问令牌");
+    return { accessToken, tokenType: typeof obj.token_type === "string" ? obj.token_type : "bearer" };
+  }
+
+  async sendEmailCode(email: string, purpose: string): Promise<void> {
+    await this.request("/api/auth/email/send-code", {
+      method: "POST",
+      body: { email, purpose },
+      authContext: "otp",
+    });
+  }
+
+  async logout(): Promise<void> {
+    try {
+      await this.request("/api/auth/logout", { method: "POST" });
+    } catch (e) {
+      this.logger.warn(`upstream logout 失败（本地会话仍会清除）：${e instanceof Error ? e.message : e}`);
+    }
+  }
+
+  async me(): Promise<WorkplaceUser> {
+    const { body } = await this.request("/api/mobile/v1/me");
+    const d = this.unwrap(body) as Record<string, unknown>;
+    return {
+      id: Number(d?.id ?? 0),
+      email: String(d?.email ?? ""),
+      nickname: typeof d?.nickname === "string" ? d.nickname : null,
+      role: String(d?.role ?? ""),
+      releaseQuota: Number(d?.release_quota ?? 0),
+      distributionQuota: Number(d?.distribution_quota ?? 0),
+    };
+  }
+
+  // ---------- 只读（移动网关） ----------
+
+  async quotaBalance(): Promise<{ balance: number; distributionQuota: number }> {
+    const { body } = await this.request("/api/mobile/v1/quota/balance");
+    const d = this.unwrap(body) as Record<string, unknown>;
+    return {
+      balance: Number(d?.release_quota ?? 0),
+      distributionQuota: Number(d?.distribution_quota ?? 0),
+    };
+  }
+
+  async consumptions(params: { actionType?: string; page?: number; pageSize?: number }): Promise<WorkplacePage<unknown>> {
+    const { body } = await this.request("/api/mobile/v1/quota/consumptions", {
+      query: { action_type: params.actionType, page: params.page, page_size: params.pageSize },
+    });
+    const items = (this.unwrap(body) as unknown[]) ?? [];
+    return { items: Array.isArray(items) ? items : [], ...this.pagination(body, Array.isArray(items) ? items : []) };
+  }
+
+  async myReleases(params: { status?: string; page?: number; pageSize?: number }): Promise<WorkplacePage<unknown>> {
+    const { body } = await this.request("/api/mobile/v1/releases", {
+      query: { status: params.status, page: params.page, page_size: params.pageSize },
+    });
+    const items = (this.unwrap(body) as unknown[]) ?? [];
+    return { items: Array.isArray(items) ? items : [], ...this.pagination(body, Array.isArray(items) ? items : []) };
+  }
+
+  async releaseDetailMobile(releaseId: number): Promise<Record<string, unknown>> {
+    const { body } = await this.request(`/api/mobile/v1/releases/${releaseId}`);
+    return (this.unwrap(body) ?? {}) as Record<string, unknown>;
+  }
+
+  async releaseProgress(releaseId: number): Promise<Record<string, unknown>> {
+    const { body } = await this.request(`/api/mobile/v1/releases/${releaseId}/progress`);
+    return (this.unwrap(body) ?? {}) as Record<string, unknown>;
+  }
+
+  // ---------- 发行写入（内部 API） ----------
+
+  /** 上游没有 POST 创建接口，唯一入口是 `GET /release/new`（302 → /release/{id}/edit）。 */
+  async createDraft(): Promise<number> {
+    const { status, location } = await this.request("/release/new", { redirectManual: true });
+    const match = location ? /\/release\/(\d+)\/edit/.exec(location) : null;
+    if (!match) {
+      throw new WorkplaceError("UPSTREAM_ERROR", `草稿创建失败：未取得发行 ID（HTTP ${status}）`, status, location);
+    }
+    return Number(match[1]);
+  }
+
+  async getRelease(releaseId: number): Promise<Record<string, unknown>> {
+    const { body } = await this.request(`/api/release/${releaseId}`);
+    return (body ?? {}) as Record<string, unknown>;
+  }
+
+  async patchRelease(releaseId: number, body: Record<string, unknown>): Promise<Record<string, unknown>> {
+    const res = await this.request(`/api/release/${releaseId}`, { method: "PATCH", body });
+    return (res.body ?? {}) as Record<string, unknown>;
+  }
+
+  async uploadCover(releaseId: number, file: { buffer: Buffer; filename: string; mimeType: string }): Promise<Record<string, unknown>> {
+    const form = new FormData();
+    form.append("file", new Blob([new Uint8Array(file.buffer)], { type: file.mimeType }), file.filename);
+    const res = await this.request(`/api/release/${releaseId}/cover`, { method: "POST", form });
+    return (res.body ?? {}) as Record<string, unknown>;
+  }
+
+  async uploadTracks(releaseId: number, files: Array<{ buffer: Buffer; filename: string; mimeType: string }>): Promise<Record<string, unknown>> {
+    const form = new FormData();
+    for (const f of files) {
+      form.append("files", new Blob([new Uint8Array(f.buffer)], { type: f.mimeType || "audio/wav" }), f.filename);
+    }
+    const res = await this.request(`/api/release/${releaseId}/tracks/upload-bulk`, { method: "POST", form });
+    return (res.body ?? {}) as Record<string, unknown>;
+  }
+
+  async patchTrack(releaseId: number, trackId: number, body: Record<string, unknown>): Promise<Record<string, unknown>> {
+    const res = await this.request(`/api/release/${releaseId}/tracks/${trackId}`, { method: "PATCH", body });
+    return (res.body ?? {}) as Record<string, unknown>;
+  }
+
+  async updateContributors(releaseId: number, trackId: number, contributors: unknown[]): Promise<Record<string, unknown>> {
+    const res = await this.request(`/api/release/${releaseId}/tracks/${trackId}/contributors`, {
+      method: "PATCH",
+      body: { contributors },
+    });
+    return (res.body ?? {}) as Record<string, unknown>;
+  }
+
+  async reorderTracks(releaseId: number, tracks: Array<{ track_id: number; disc_no: number; track_no: number }>): Promise<Record<string, unknown>> {
+    const res = await this.request(`/api/release/${releaseId}/tracks/reorder`, { method: "POST", body: { tracks } });
+    return (res.body ?? {}) as Record<string, unknown>;
+  }
+
+  async deleteTrack(releaseId: number, trackId: number): Promise<Record<string, unknown>> {
+    const res = await this.request(`/api/release/${releaseId}/tracks/${trackId}`, { method: "DELETE" });
+    return (res.body ?? {}) as Record<string, unknown>;
+  }
+
+  async qcGuard(releaseId: number): Promise<Record<string, unknown>> {
+    const { body } = await this.request(`/api/release/${releaseId}/qc-guard`);
+    return (body ?? {}) as Record<string, unknown>;
+  }
+
+  async submitRelease(releaseId: number): Promise<Record<string, unknown>> {
+    const res = await this.request(`/api/release/${releaseId}/submit`, { method: "POST" });
+    return (res.body ?? {}) as Record<string, unknown>;
+  }
+
+  // ---------- 目录 ----------
+
+  async listEntities(params: { entityType: string; q?: string; limit?: number }): Promise<unknown[]> {
+    const { body } = await this.request("/api/me/entities", {
+      query: { type: params.entityType, q: params.q, limit: params.limit },
+    });
+    const items = (body as Record<string, unknown> | null)?.items;
+    return Array.isArray(items) ? items : [];
+  }
+
+  async createEntity(entityType: string, name: string, country?: string): Promise<Record<string, unknown>> {
+    const { body } = await this.request("/api/me/entities", {
+      method: "POST",
+      query: { type: entityType },
+      body: { name, country },
+    });
+    return ((body as Record<string, unknown> | null)?.item ?? {}) as Record<string, unknown>;
+  }
+
+  async listGenres(): Promise<unknown[]> {
+    const { body } = await this.request("/api/genres");
+    const items = (body as Record<string, unknown> | null)?.items;
+    return Array.isArray(items) ? items : [];
+  }
+}

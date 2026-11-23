@@ -1,0 +1,241 @@
+import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import { useTranslation } from "react-i18next";
+import type {
+  ContributorDto,
+  DistributionAccountDto,
+  DistributionLoginResultDto,
+  DistributionStatusDto,
+  EntityListDto,
+  EntitySummaryDto,
+  GenreListDto,
+  QcGuardResultDto,
+  QuotaBalanceDto,
+  QuotaConsumptionPageDto,
+  ReleaseCreateResultDto,
+  ReleaseDetailViewDto,
+  ReleaseDraftDto,
+  ReleasePatchDto,
+  ReleaseQuotaEstimateDto,
+  ReleaseSubmitResultDto,
+  ReleaseSummaryPageDto,
+  TrackPatchDto,
+  TrackReorderDto,
+} from "@airtone/shared";
+import { useApiKey } from "./ApiKeyContext.js";
+
+const BASE = "/api/distribution";
+
+/** 与后端 `{error, message, detail}` 错误体对应的前端异常。 */
+export class DistributionApiError extends Error {
+  readonly code: string;
+  readonly status: number;
+  readonly detail?: unknown;
+  constructor(code: string, message: string, status: number, detail?: unknown) {
+    super(message);
+    this.name = "DistributionApiError";
+    this.code = code;
+    this.status = status;
+    this.detail = detail;
+  }
+}
+
+/** 错误码 → i18n key（`distribution` 命名空间）。 */
+export function distributionErrorKey(code: string): string {
+  switch (code) {
+    case "QUOTA_INSUFFICIENT": return "errors.quota_insufficient";
+    case "ROLE_NOT_ALLOWED": return "errors.role_not_allowed";
+    case "RELEASE_NOT_EDITABLE": return "errors.release_not_editable";
+    case "VALIDATION_FAILED": return "errors.validation";
+    case "UPSTREAM_UNAVAILABLE": return "errors.upstream_unavailable";
+    case "NOT_CONNECTED": return "account.err.not_connected";
+    case "AUTH_INVALID_CREDENTIALS": return "account.err.invalid_credentials";
+    case "AUTH_INVALID_CODE": return "account.err.invalid_code";
+    case "AUTH_CODE_EXPIRED": return "account.err.code_expired";
+    case "AUTH_TOO_MANY_ATTEMPTS": return "account.err.too_many";
+    case "AUTH_RATE_LIMITED": return "account.err.rate_limited";
+    case "AUTH_MAIL_UNAVAILABLE": return "account.err.mail_unavailable";
+    case "AUTH_SESSION_EXPIRED": return "account.err.session_expired";
+    default: return "errors.upstream";
+  }
+}
+
+function qs(params: Record<string, string | number | undefined | null>): string {
+  const usp = new URLSearchParams();
+  for (const [k, v] of Object.entries(params)) {
+    if (v === undefined || v === null || v === "") continue;
+    usp.append(k, String(v));
+  }
+  const s = usp.toString();
+  return s ? `?${s}` : "";
+}
+
+export interface DistributionApi {
+  login: (p: { base_url?: string; email: string; password: string }) => Promise<DistributionLoginResultDto>;
+  verifyOtp: (p: { otp_ticket: string; code: string }) => Promise<DistributionLoginResultDto>;
+  logout: () => Promise<void>;
+  resendCode: (p: { email: string; base_url?: string; purpose?: string }) => Promise<void>;
+  quota: () => Promise<QuotaBalanceDto>;
+  consumptions: (p?: { action_type?: string; page?: number; page_size?: number }) => Promise<QuotaConsumptionPageDto>;
+  releases: (p?: { status?: string; page?: number; page_size?: number }) => Promise<ReleaseSummaryPageDto>;
+  releaseDetail: (id: number) => Promise<ReleaseDetailViewDto>;
+  createDraft: (p: { title?: string; release_type?: string; local_source?: string }) => Promise<ReleaseCreateResultDto>;
+  getDraft: (id: number) => Promise<ReleaseDraftDto>;
+  patchRelease: (id: number, body: ReleasePatchDto) => Promise<ReleaseDraftDto>;
+  uploadCover: (id: number, file: File) => Promise<ReleaseDraftDto>;
+  uploadTracks: (id: number, files: File[]) => Promise<ReleaseDraftDto>;
+  patchTrack: (id: number, trackId: number, body: TrackPatchDto) => Promise<ReleaseDraftDto>;
+  updateContributors: (id: number, trackId: number, contributors: ContributorDto[]) => Promise<ReleaseDraftDto>;
+  reorderTracks: (id: number, body: TrackReorderDto) => Promise<ReleaseDraftDto>;
+  deleteTrack: (id: number, trackId: number) => Promise<ReleaseDraftDto>;
+  qcGuard: (id: number) => Promise<QcGuardResultDto>;
+  quotaEstimate: (id: number) => Promise<ReleaseQuotaEstimateDto>;
+  submit: (id: number) => Promise<ReleaseSubmitResultDto>;
+  entities: (p?: { entity_type?: string; q?: string; limit?: number }) => Promise<EntityListDto>;
+  createEntity: (p: { name: string; entity_type: string }) => Promise<EntitySummaryDto>;
+  genres: () => Promise<GenreListDto>;
+}
+
+interface DistributionCtxShape {
+  status: DistributionStatusDto | null;
+  account: DistributionAccountDto | null;
+  loading: boolean;
+  refresh: () => Promise<DistributionStatusDto | null>;
+  api: DistributionApi;
+}
+
+const Ctx = createContext<DistributionCtxShape | null>(null);
+
+export function DistributionProvider({ children }: { children: React.ReactNode }): React.ReactElement {
+  const { fetchWithAuth } = useApiKey();
+  const [status, setStatus] = useState<DistributionStatusDto | null>(null);
+  const [loading, setLoading] = useState(true);
+
+  const request = useCallback(
+    async <T,>(url: string, init?: RequestInit): Promise<T> => {
+      let res: Response;
+      try {
+        res = await fetchWithAuth(url, init);
+      } catch (e) {
+        throw new DistributionApiError("UPSTREAM_UNAVAILABLE", e instanceof Error ? e.message : String(e), 0);
+      }
+      const text = await res.text().catch(() => "");
+      let payload: any = null;
+      if (text) {
+        try { payload = JSON.parse(text); } catch { payload = text; }
+      }
+      if (!res.ok) {
+        const code = typeof payload?.error === "string" ? payload.error : "UPSTREAM_ERROR";
+        const message = typeof payload?.message === "string" ? payload.message : `HTTP ${res.status}`;
+        throw new DistributionApiError(code, message, res.status, payload?.detail);
+      }
+      return payload as T;
+    },
+    [fetchWithAuth],
+  );
+
+  const json = useCallback(
+    <T,>(url: string, method: string, body?: unknown): Promise<T> =>
+      request<T>(url, {
+        method,
+        headers: { "Content-Type": "application/json" },
+        body: body === undefined ? undefined : JSON.stringify(body),
+      }),
+    [request],
+  );
+
+  const refresh = useCallback(async (): Promise<DistributionStatusDto | null> => {
+    try {
+      const s = await request<DistributionStatusDto>(`${BASE}/status`);
+      setStatus(s);
+      return s;
+    } catch {
+      setStatus(null);
+      return null;
+    } finally {
+      setLoading(false);
+    }
+  }, [request]);
+
+  useEffect(() => { void refresh(); }, [refresh]);
+
+  const api = useMemo<DistributionApi>(() => ({
+    login: async (p) => {
+      const r = await json<DistributionLoginResultDto>(`${BASE}/account/login`, "POST", p);
+      if (r.connected) await refresh();
+      return r;
+    },
+    verifyOtp: async (p) => {
+      const r = await json<DistributionLoginResultDto>(`${BASE}/account/verify-otp`, "POST", p);
+      if (r.connected) await refresh();
+      return r;
+    },
+    logout: async () => {
+      await json<{ connected: boolean }>(`${BASE}/account/logout`, "POST");
+      await refresh();
+    },
+    resendCode: async (p) => { await json<{ ok: boolean }>(`${BASE}/account/resend-code`, "POST", p); },
+    quota: () => request<QuotaBalanceDto>(`${BASE}/quota`),
+    consumptions: (p = {}) => request<QuotaConsumptionPageDto>(`${BASE}/consumptions${qs(p)}`),
+    releases: (p = {}) => request<ReleaseSummaryPageDto>(`${BASE}/releases${qs(p)}`),
+    releaseDetail: (id) => request<ReleaseDetailViewDto>(`${BASE}/releases/${id}`),
+    createDraft: (p) => json<ReleaseCreateResultDto>(`${BASE}/releases`, "POST", p),
+    getDraft: (id) => request<ReleaseDraftDto>(`${BASE}/releases/${id}/draft`),
+    patchRelease: (id, body) => json<ReleaseDraftDto>(`${BASE}/releases/${id}`, "PATCH", body),
+    uploadCover: async (id, file) => {
+      const form = new FormData();
+      form.append("file", file);
+      return request<ReleaseDraftDto>(`${BASE}/releases/${id}/cover`, { method: "POST", body: form });
+    },
+    uploadTracks: async (id, files) => {
+      const form = new FormData();
+      for (const f of files) form.append("files", f);
+      return request<ReleaseDraftDto>(`${BASE}/releases/${id}/tracks`, { method: "POST", body: form });
+    },
+    patchTrack: (id, trackId, body) => json<ReleaseDraftDto>(`${BASE}/releases/${id}/tracks/${trackId}`, "PATCH", body),
+    updateContributors: (id, trackId, contributors) =>
+      json<ReleaseDraftDto>(`${BASE}/releases/${id}/tracks/${trackId}/contributors`, "PUT", { contributors }),
+    reorderTracks: (id, body) => json<ReleaseDraftDto>(`${BASE}/releases/${id}/tracks/reorder`, "POST", body),
+    deleteTrack: (id, trackId) => json<ReleaseDraftDto>(`${BASE}/releases/${id}/tracks/${trackId}`, "DELETE"),
+    qcGuard: (id) => request<QcGuardResultDto>(`${BASE}/releases/${id}/qc-guard`),
+    quotaEstimate: (id) => request<ReleaseQuotaEstimateDto>(`${BASE}/releases/${id}/quota-estimate`),
+    submit: async (id) => {
+      const r = await json<ReleaseSubmitResultDto>(`${BASE}/releases/${id}/submit`, "POST");
+      await refresh();
+      return r;
+    },
+    entities: (p = {}) => request<EntityListDto>(`${BASE}/entities${qs({ type: p.entity_type, q: p.q, limit: p.limit })}`),
+    createEntity: (p) => json<EntitySummaryDto>(`${BASE}/entities`, "POST", p),
+    genres: () => request<GenreListDto>(`${BASE}/genres`),
+  }), [json, request, refresh]);
+
+  const value = useMemo<DistributionCtxShape>(
+    () => ({ status, account: status?.account ?? null, loading, refresh, api }),
+    [status, loading, refresh, api],
+  );
+
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+export function useDistribution(): DistributionCtxShape {
+  const v = useContext(Ctx);
+  if (!v) throw new Error("DistributionProvider missing");
+  return v;
+}
+
+/** 把后端错误码翻译为本地化文案（缺失翻译时回退到后端 message）。 */
+export function useDistributionErrorMessage(): (e: unknown) => string {
+  const { t } = useTranslation(["distribution"]);
+  return useCallback(
+    (e: unknown): string => {
+      if (e instanceof DistributionApiError) {
+        const key = `distribution:${distributionErrorKey(e.code)}`;
+        const translate = t as unknown as (k: string) => string;
+        const translated = translate(key);
+        if (translated && translated !== key) return translated;
+        return e.message;
+      }
+      return e instanceof Error ? e.message : String(e);
+    },
+    [t],
+  );
+}

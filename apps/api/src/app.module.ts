@@ -7,7 +7,14 @@ import * as path from "path";
 import * as BullMQ from "bullmq";
 import RedisMockCtor = require("ioredis-mock");
 import { DATA_SOURCE_OPTIONS } from "./database/data-source";
-import { TaskEntity, TemplateEntity, IrAssetEntity, SettingKVEntity } from "./database/entities/all-entities";
+import {
+  TaskEntity,
+  TemplateEntity,
+  IrAssetEntity,
+  SettingKVEntity,
+  DistributionAccountEntity,
+  DistributionReleaseLinkEntity,
+} from "./database/entities/all-entities";
 import { SimpleApiKeyGuard } from "./common/guards/simple-api-key.guard";
 import { SettingsModule } from "./modules/settings/settings.module";
 import { DiagnosticsModule } from "./modules/diagnostics/diagnostics.module";
@@ -23,6 +30,7 @@ import { UploadModule } from "./modules/upload/upload.module";
 import { LicenseModule } from "./modules/license/license.module";
 import { AppInfoModule } from "./modules/app-info/app-info.module";
 import { ForensicsModule } from "./modules/forensics/forensics.module";
+import { DistributionModule } from "./modules/distribution/distribution.module";
 
 const bullmqMode = process.env.BULLMQ_MODE || "memory";
 
@@ -69,7 +77,14 @@ const bullRootConfig = bullmqMode === "redis"
 @Module({
   imports: [
     TypeOrmModule.forRoot(DATA_SOURCE_OPTIONS),
-    TypeOrmModule.forFeature([TaskEntity, TemplateEntity, IrAssetEntity, SettingKVEntity]),
+    TypeOrmModule.forFeature([
+      TaskEntity,
+      TemplateEntity,
+      IrAssetEntity,
+      SettingKVEntity,
+      DistributionAccountEntity,
+      DistributionReleaseLinkEntity,
+    ]),
     BullModule.forRoot(bullRootConfig),
     BullModule.registerQueue(
       { name: "mastering" },
@@ -94,6 +109,7 @@ const bullRootConfig = bullmqMode === "redis"
     LicenseModule,
     AppInfoModule,
     ForensicsModule,
+    DistributionModule,
   ],
   controllers: [],
   providers: [
