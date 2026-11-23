@@ -47,6 +47,7 @@ export function distributionErrorKey(code: string): string {
     case "RELEASE_NOT_EDITABLE": return "errors.release_not_editable";
     case "VALIDATION_FAILED": return "errors.validation";
     case "UPSTREAM_UNAVAILABLE": return "errors.upstream_unavailable";
+    case "API_UNREACHABLE": return "errors.api_unreachable";
     case "NOT_CONNECTED": return "account.err.not_connected";
     case "AUTH_INVALID_CREDENTIALS": return "account.err.invalid_credentials";
     case "AUTH_INVALID_CODE": return "account.err.invalid_code";
@@ -116,7 +117,8 @@ export function DistributionProvider({ children }: { children: React.ReactNode }
       try {
         res = await fetchWithAuth(url, init);
       } catch (e) {
-        throw new DistributionApiError("UPSTREAM_UNAVAILABLE", e instanceof Error ? e.message : String(e), 0);
+        // fetch 直接失败 = 本地 AirTone 服务不可达（未启动 / 端口不通），与上游 Melosian 无关
+        throw new DistributionApiError("API_UNREACHABLE", e instanceof Error ? e.message : String(e), 0);
       }
       const text = await res.text().catch(() => "");
       let payload: any = null;
@@ -124,6 +126,10 @@ export function DistributionProvider({ children }: { children: React.ReactNode }
         try { payload = JSON.parse(text); } catch { payload = text; }
       }
       if (!res.ok) {
+        // 无结构化错误体且状态码 >= 500：多为开发代理（Vite）拿不到本地后端
+        if (typeof payload?.error !== "string" && res.status >= 500) {
+          throw new DistributionApiError("API_UNREACHABLE", `HTTP ${res.status}`, res.status, payload);
+        }
         const code = typeof payload?.error === "string" ? payload.error : "UPSTREAM_ERROR";
         const message = typeof payload?.message === "string" ? payload.message : `HTTP ${res.status}`;
         throw new DistributionApiError(code, message, res.status, payload?.detail);

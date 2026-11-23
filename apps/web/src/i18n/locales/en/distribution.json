@@ -220,7 +220,27 @@
     "submitted_at": "Submitted at",
     "lineup": "LINEUP",
     "no_tracks": "No tracks yet",
-    "duration": "Duration"
+    "duration": "Duration",
+    "cover_none": "No cover",
+    "cover_failed": "Cover failed to load",
+    "upstream_status": "Upstream status",
+    "external_id": "External ID",
+    "qc": "Upstream QC",
+    "qc_passed": "QC passed",
+    "qc_failed": "QC failed",
+    "qc_pending": "QC pending",
+    "qc_feedback": "QC feedback",
+    "acr_alert": "Fingerprint match",
+    "acr_alert_hint": "An ACR fingerprint match was detected. Please confirm the copyright ownership.",
+    "distribute_error": "Distribution error",
+    "sync": "Sync",
+    "sync_status": {
+      "pending": "Pending",
+      "synced": "Synced",
+      "failed": "Failed",
+      "mapped": "Mapped",
+      "unbound": "Unbound"
+    }
   },
   "builder": {
     "title_en": "RELEASE BUILDER",
@@ -324,6 +344,7 @@
   },
   "errors": {
     "quota_insufficient": "Insufficient release quota. Please top up first.",
+    "api_unreachable": "Cannot reach the local AirTone service. Make sure it is running, then retry.",
     "role_not_allowed": "Your account is not allowed to perform this action.",
     "release_not_editable": "This release cannot be edited in its current status.",
     "validation": "The submitted data is invalid. Please check and retry.",

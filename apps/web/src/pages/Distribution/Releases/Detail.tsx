@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
-import { AlertCircle, ArrowLeft, CheckCircle2, Circle, Loader2, Pencil, RefreshCw, XCircle } from "lucide-react";
-import type { ReleaseDetailViewDto } from "@airtone/shared";
+import { AlertCircle, ArrowLeft, CheckCircle2, Circle, ImageIcon, Loader2, Pencil, RefreshCw, XCircle } from "lucide-react";
+import type { ReleaseDetailViewDto, ReleaseProgressMoveMusicDto, ReleaseProgressTrackDto } from "@airtone/shared";
 import { useDistribution, useDistributionErrorMessage } from "@/contexts/DistributionContext";
 import { statusLabel } from "./index.js";
 
@@ -60,6 +60,11 @@ export function ReleaseDetailPage(): React.ReactElement {
 
   const { detail, progress } = view;
 
+  const syncByTrack = new Map<number, string | null>();
+  for (const s of progress.tracks_progress) {
+    if (s.track_id !== null) syncByTrack.set(s.track_id, s.sync_status);
+  }
+
   return (
     <div className="mx-auto max-w-5xl px-6 py-8 space-y-6">
       <div className="flex items-center justify-between gap-3">
@@ -76,8 +81,9 @@ export function ReleaseDetailPage(): React.ReactElement {
 
       <section className="panel relative overflow-hidden p-8">
         <div className="pointer-events-none absolute inset-0" style={{ background: "radial-gradient(600px 280px at 90% -20%, var(--accent-weak), transparent 60%)" }} />
-        <div className="relative flex flex-wrap items-start justify-between gap-4">
-          <div className="min-w-0">
+        <div className="relative flex flex-wrap items-start gap-6">
+          <CoverPreview url={detail.cover_url} alt={detail.title} emptyLabel={tr("detail.cover_none")} errorLabel={tr("detail.cover_failed")} />
+          <div className="min-w-0 flex-1">
             <span className="chip chip-accent">{statusLabel(tr, detail.status)}</span>
             <h1 className="mt-3 text-3xl font-light tracking-tight" style={{ color: "var(--fg-primary)" }}>{detail.title || tr("releases.untitled")}</h1>
             <div className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-sm" style={{ color: "var(--fg-secondary)" }}>
@@ -120,6 +126,27 @@ export function ReleaseDetailPage(): React.ReactElement {
             );
           })}
         </div>
+        {progress.move_music || progress.tracks_progress.length > 0 ? (
+          <div className="space-y-4 border-t px-6 py-5" style={{ borderColor: "var(--border-primary)" }}>
+            <div className="grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-3">
+              <Info label={tr("detail.upstream_status")} value={progress.move_music?.upstream_status ?? "—"} />
+              <Info label={tr("detail.qc")} value={qcLabel(tr, progress.move_music)} />
+              <Info label={tr("detail.sync")} value={syncSummary(tr, progress.tracks_progress)} />
+            </div>
+            {progress.move_music?.external_id ? (
+              <Info label={tr("detail.external_id")} value={progress.move_music.external_id} />
+            ) : null}
+            {progress.move_music?.qc_feedback ? (
+              <Notice text={progress.move_music.qc_feedback} label={tr("detail.qc_feedback")} tone="warn" />
+            ) : null}
+            {progress.move_music?.has_acr_alert ? (
+              <Notice text={tr("detail.acr_alert_hint")} label={tr("detail.acr_alert")} tone="warn" />
+            ) : null}
+            {progress.move_music?.distribute_error ? (
+              <Notice text={progress.move_music.distribute_error} label={tr("detail.distribute_error")} tone="error" />
+            ) : null}
+          </div>
+        ) : null}
       </section>
 
       {/* 元数据 */}
@@ -153,6 +180,7 @@ export function ReleaseDetailPage(): React.ReactElement {
                   <th className="px-6 py-3 text-left font-mono text-[10px] uppercase tracking-widest" style={{ color: "var(--fg-muted)" }}>{tr("builder.lineup.title")}</th>
                   <th className="px-6 py-3 text-left font-mono text-[10px] uppercase tracking-widest" style={{ color: "var(--fg-muted)" }}>ISRC</th>
                   <th className="px-6 py-3 text-left font-mono text-[10px] uppercase tracking-widest" style={{ color: "var(--fg-muted)" }}>{tr("detail.genre")}</th>
+                  <th className="px-6 py-3 text-left font-mono text-[10px] uppercase tracking-widest" style={{ color: "var(--fg-muted)" }}>{tr("detail.sync")}</th>
                   <th className="px-6 py-3 text-right font-mono text-[10px] uppercase tracking-widest" style={{ color: "var(--fg-muted)" }}>{tr("detail.duration")}</th>
                 </tr>
               </thead>
@@ -163,6 +191,7 @@ export function ReleaseDetailPage(): React.ReactElement {
                     <td className="px-6 py-3" style={{ color: "var(--fg-primary)" }}>{track.title}</td>
                     <td className="px-6 py-3 font-mono" style={{ color: "var(--fg-secondary)" }}>{track.isrc ?? "—"}</td>
                     <td className="px-6 py-3" style={{ color: "var(--fg-secondary)" }}>{track.genre_display ?? track.genre_code ?? "—"}</td>
+                    <td className="px-6 py-3"><SyncBadge status={track.track_id !== null ? syncByTrack.get(track.track_id) ?? null : null} tr={tr} /></td>
                     <td className="px-6 py-3 text-right font-mono" style={{ color: "var(--fg-secondary)" }}>{formatDuration(track.duration_ms)}</td>
                   </tr>
                 ))}
@@ -190,4 +219,67 @@ function formatDuration(ms: number | null): string {
   const m = Math.floor(total / 60);
   const s = total % 60;
   return `${m}:${String(s).padStart(2, "0")}`;
+}
+
+function CoverPreview({ url, alt, emptyLabel, errorLabel }: { url: string | null; alt: string; emptyLabel: string; errorLabel: string }): React.ReactElement {
+  const [failed, setFailed] = useState(false);
+  const show = Boolean(url) && !failed;
+  return (
+    <div className="h-40 w-40 shrink-0 overflow-hidden rounded-lg border" style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-tertiary)" }}>
+      {show ? (
+        <img src={url as string} alt={alt} className="h-full w-full object-cover" loading="lazy" onError={() => setFailed(true)} />
+      ) : (
+        <div className="flex h-full w-full flex-col items-center justify-center gap-1 px-3 text-center">
+          <ImageIcon size={20} style={{ color: "var(--fg-disabled)" }} />
+          <span className="text-[11px]" style={{ color: "var(--fg-muted)" }}>{url && failed ? errorLabel : emptyLabel}</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Notice({ label, text, tone }: { label: string; text: string; tone: "warn" | "error" }): React.ReactElement {
+  const color = tone === "error" ? "#ef4444" : "#f59e0b";
+  return (
+    <div className="flex items-start gap-3 rounded-md border px-3 py-2" style={{ borderColor: color, backgroundColor: "var(--bg-tertiary)" }}>
+      <AlertCircle size={14} style={{ color }} className="mt-0.5 shrink-0" />
+      <div className="min-w-0">
+        <div className="label-mono" style={{ color }}>{label}</div>
+        <div className="mt-0.5 text-sm" style={{ color: "var(--fg-secondary)" }}>{text}</div>
+      </div>
+    </div>
+  );
+}
+
+function SyncBadge({ status, tr }: { status: string | null; tr: Tr }): React.ReactElement {
+  if (!status) return <span style={{ color: "var(--fg-muted)" }}>—</span>;
+  const key = status.toLowerCase();
+  const color = key === "synced" ? "var(--success)" : key === "failed" ? "#ef4444" : key === "mapped" ? "var(--accent)" : "var(--fg-muted)";
+  return <span className="chip" style={{ color, borderColor: color }}>{syncLabel(tr, key)}</span>;
+}
+
+function syncLabel(tr: Tr, status: string | null): string {
+  switch ((status ?? "").toLowerCase()) {
+    case "pending": return tr("detail.sync_status.pending");
+    case "synced": return tr("detail.sync_status.synced");
+    case "failed": return tr("detail.sync_status.failed");
+    case "mapped": return tr("detail.sync_status.mapped");
+    case "unbound": return tr("detail.sync_status.unbound");
+    default: return status ?? "—";
+  }
+}
+
+function qcLabel(tr: Tr, mm: ReleaseProgressMoveMusicDto | null): string {
+  if (!mm || mm.qc_passed === null) return tr("detail.qc_pending");
+  return mm.qc_passed ? tr("detail.qc_passed") : tr("detail.qc_failed");
+}
+
+function syncSummary(tr: Tr, list: ReleaseProgressTrackDto[]): string {
+  if (list.length === 0) return "—";
+  const counts = new Map<string, number>();
+  for (const t of list) {
+    const key = (t.sync_status ?? "pending").toLowerCase();
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  return [...counts.entries()].map(([k, v]) => `${syncLabel(tr, k)} ${v}`).join(" · ");
 }

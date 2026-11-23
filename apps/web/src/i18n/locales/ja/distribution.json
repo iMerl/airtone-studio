@@ -220,7 +220,27 @@
     "submitted_at": "申請日時",
     "lineup": "LINEUP · 収録曲",
     "no_tracks": "曲がありません",
-    "duration": "再生時間"
+    "duration": "再生時間",
+    "cover_none": "カバーなし",
+    "cover_failed": "カバーの読み込みに失敗しました",
+    "upstream_status": "上流ステータス",
+    "external_id": "外部 ID",
+    "qc": "上流の事前チェック",
+    "qc_passed": "事前チェック合格",
+    "qc_failed": "事前チェック不合格",
+    "qc_pending": "事前チェック未実施",
+    "qc_feedback": "事前チェックのフィードバック",
+    "acr_alert": "フィンガープリント一致",
+    "acr_alert_hint": "ACR フィンガープリントの一致が検出されました。著作権の帰属を確認してください。",
+    "distribute_error": "配信エラー",
+    "sync": "同期",
+    "sync_status": {
+      "pending": "同期待ち",
+      "synced": "同期済み",
+      "failed": "同期失敗",
+      "mapped": "マッピング済み",
+      "unbound": "未紐付け"
+    }
   },
   "builder": {
     "title_en": "RELEASE BUILDER",
@@ -324,6 +344,7 @@
   },
   "errors": {
     "quota_insufficient": "配信枠が不足しています。先にチャージしてください。",
+    "api_unreachable": "ローカルの AirTone サービスに接続できません。サービスが起動しているか確認して再試行してください。",
     "role_not_allowed": "このアカウントではこの操作を実行できません。",
     "release_not_editable": "このリリースは現在のステータスでは編集できません。",
     "validation": "送信されたデータが不正です。確認して再試行してください。",

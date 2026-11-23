@@ -189,12 +189,34 @@ export const RELEASE_DETAIL_DTO_SCHEMA = z.object({
 });
 export type ReleaseDetailDto = z.infer<typeof RELEASE_DETAIL_DTO_SCHEMA>;
 
+export const RELEASE_PROGRESS_MOVE_MUSIC_DTO_SCHEMA = z.object({
+  configured: z.boolean(),
+  external_id: z.string().nullable(),
+  upstream_status: z.string().nullable(),
+  qc_passed: z.boolean().nullable(),
+  qc_feedback: z.string().nullable(),
+  has_acr_alert: z.boolean().nullable(),
+  distribute_error: z.string().nullable(),
+});
+export type ReleaseProgressMoveMusicDto = z.infer<typeof RELEASE_PROGRESS_MOVE_MUSIC_DTO_SCHEMA>;
+
+export const RELEASE_PROGRESS_TRACK_DTO_SCHEMA = z.object({
+  track_id: z.number().nullable(),
+  track_no: z.number().nullable(),
+  title: z.string(),
+  isrc: z.string().nullable(),
+  sync_status: z.string().nullable(),
+});
+export type ReleaseProgressTrackDto = z.infer<typeof RELEASE_PROGRESS_TRACK_DTO_SCHEMA>;
+
 export const RELEASE_PROGRESS_DTO_SCHEMA = z.object({
   release_id: z.number(),
   local_status: z.string(),
   steps: z.array(z.string()),
   current_step_index: z.number(),
   failed: z.boolean(),
+  move_music: RELEASE_PROGRESS_MOVE_MUSIC_DTO_SCHEMA.nullable(),
+  tracks_progress: z.array(RELEASE_PROGRESS_TRACK_DTO_SCHEMA),
 });
 export type ReleaseProgressDto = z.infer<typeof RELEASE_PROGRESS_DTO_SCHEMA>;
 

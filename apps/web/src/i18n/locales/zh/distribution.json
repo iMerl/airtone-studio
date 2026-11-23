@@ -220,7 +220,27 @@
     "submitted_at": "提交时间",
     "lineup": "LINEUP · 曲目",
     "no_tracks": "暂无曲目",
-    "duration": "时长"
+    "duration": "时长",
+    "cover_none": "暂无封面",
+    "cover_failed": "封面加载失败",
+    "upstream_status": "上游状态",
+    "external_id": "外部 ID",
+    "qc": "上游预检",
+    "qc_passed": "预检通过",
+    "qc_failed": "预检未通过",
+    "qc_pending": "尚未预检",
+    "qc_feedback": "预检反馈",
+    "acr_alert": "指纹匹配提醒",
+    "acr_alert_hint": "检测到版权指纹（ACR）匹配，请确认版权归属。",
+    "distribute_error": "分发错误",
+    "sync": "同步",
+    "sync_status": {
+      "pending": "待同步",
+      "synced": "已同步",
+      "failed": "同步失败",
+      "mapped": "已映射",
+      "unbound": "未绑定"
+    }
   },
   "builder": {
     "title_en": "RELEASE BUILDER",
@@ -324,6 +344,7 @@
   },
   "errors": {
     "quota_insufficient": "发行额度不足，请先充值后再操作。",
+    "api_unreachable": "无法连接 AirTone 本地服务，请确认服务已启动后重试。",
     "role_not_allowed": "当前账号无权限执行该操作。",
     "release_not_editable": "该发行当前状态不可编辑。",
     "validation": "提交的数据不合法，请检查后重试。",

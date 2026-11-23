@@ -87,6 +87,23 @@ export class DistributionService {
     return typeof value === "number" && Number.isFinite(value) ? value : null;
   }
 
+  private bool(value: unknown): boolean | null {
+    return typeof value === "boolean" ? value : null;
+  }
+
+  /** 封面存储值 → 浏览器可直接加载的地址：外链透传、本地 /static 补站点前缀、私有 OSS key 换签名预览地址。 */
+  private async resolveCoverUrl(client: WorkplaceClient, value: string | null): Promise<string | null> {
+    if (!value) return null;
+    if (/^https?:\/\//i.test(value)) return value;
+    if (value.startsWith("/static/")) return `${client.baseUrl}${value}`;
+    try {
+      return await client.assetPreviewUrl(value);
+    } catch (e) {
+      this.logger.warn(`封面预览地址获取失败（${value}）：${e instanceof Error ? e.message : e}`);
+      return null;
+    }
+  }
+
   // ---------- 模块状态 / 账号 ----------
 
   async getStatus() {
@@ -228,7 +245,7 @@ export class DistributionService {
         status: String(d.status ?? ""),
         catalogue_number: this.str(d.catalogue_number),
         upc: this.str(d.upc),
-        cover_url: this.str(d.cover_url),
+        cover_url: await this.resolveCoverUrl(client, this.str(d.cover_url)),
         release_date: this.str(d.release_date),
         language: this.str(d.language),
         primary_genre: this.str(d.primary_genre),
@@ -256,12 +273,36 @@ export class DistributionService {
           : [],
       };
       const steps = Array.isArray(p.steps) ? p.steps.map((s: unknown) => String(s)) : [];
+      const mm = p.move_music && typeof p.move_music === "object" ? this.rec(p.move_music) : null;
       const progress = {
         release_id: Number(p.release_id ?? releaseId),
         local_status: String(p.local_status ?? detail.status),
         steps,
         current_step_index: Number(p.current_step_index ?? -1),
         failed: Boolean(p.failed),
+        move_music: mm
+          ? {
+              configured: Boolean(mm.configured),
+              external_id: this.str(mm.external_id),
+              upstream_status: this.str(mm.upstream_status),
+              qc_passed: this.bool(mm.qc_passed),
+              qc_feedback: this.str(mm.qc_feedback),
+              has_acr_alert: this.bool(mm.has_acr_alert),
+              distribute_error: this.str(mm.distribute_error),
+            }
+          : null,
+        tracks_progress: Array.isArray(p.tracks_progress)
+          ? p.tracks_progress.map((raw: unknown) => {
+              const t = this.rec(raw);
+              return {
+                track_id: this.num(t.track_id),
+                track_no: this.num(t.track_no),
+                title: String(t.title ?? ""),
+                isrc: this.str(t.isrc),
+                sync_status: this.str(t.sync_status),
+              };
+            })
+          : [],
       };
       await this.upsertLink({
         releaseId,

@@ -155,7 +155,9 @@ export class WorkplaceClient {
       }
     }
 
-    if (res.status < 200 || res.status >= 300) {
+    // redirectManual 场景下 3xx 是预期结果（如 /release/new、/api/assets/preview 的重定向）
+    const expectedRedirect = Boolean(options.redirectManual) && res.status >= 300 && res.status < 400;
+    if ((res.status < 200 || res.status >= 300) && !expectedRedirect) {
       this.throwNormalizedError(res.status, body, options.authContext ?? "generic", path);
     }
 
@@ -338,6 +340,16 @@ export class WorkplaceClient {
   async getRelease(releaseId: number): Promise<Record<string, unknown>> {
     const { body } = await this.request(`/api/release/${releaseId}`);
     return (body ?? {}) as Record<string, unknown>;
+  }
+
+  /** 私有 OSS 对象预览：上游校验归属后 307 重定向到带时效的签名 URL，取其 Location。 */
+  async assetPreviewUrl(key: string): Promise<string> {
+    const { location } = await this.request("/api/assets/preview", {
+      query: { key },
+      redirectManual: true,
+    });
+    if (!location) throw new WorkplaceError("UPSTREAM_ERROR", "上游未返回资源预览地址");
+    return location;
   }
 
   async patchRelease(releaseId: number, body: Record<string, unknown>): Promise<Record<string, unknown>> {
