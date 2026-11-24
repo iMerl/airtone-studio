@@ -148,6 +148,13 @@
       "avatar_uploaded": "Avatar updated",
       "avatar_hint": "Supports JPG / PNG / WEBP, up to 5MB.",
       "platforms": "External profiles",
+      "dsp_profiles": "DSP PROFILES",
+      "dist_title": "DISTRIBUTION",
+      "dist_desc": "Push this entity to downstream DSPs via Distribution. Required before any release can be submitted.",
+      "dist_sync": "SYNC",
+      "dist_syncing": "SYNCING…",
+      "dist_synced": "Entity synced",
+      "dist_id": "Distribution ID",
       "cancel": "Cancel",
       "save": "Save"
     },

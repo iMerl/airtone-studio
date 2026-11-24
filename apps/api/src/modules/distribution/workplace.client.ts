@@ -498,6 +498,15 @@ export class WorkplaceClient {
     return (res.body ?? {}) as Record<string, unknown>;
   }
 
+  /** 触发上游 Move Music（发行侧）实体同步：`POST /api/move-music/sync/entities/{id}`。 */
+  async syncEntity(entityId: number, opts: { force?: boolean } = {}): Promise<Record<string, unknown>> {
+    const res = await this.request(`/api/move-music/sync/entities/${entityId}`, {
+      method: "POST",
+      body: { execute: true, force: Boolean(opts.force) },
+    });
+    return (res.body ?? {}) as Record<string, unknown>;
+  }
+
   /** 拉取上游流派名录（仅用于脚本重建本地快照，见 scripts/sync-genres.cjs）。 */
   async listGenres(): Promise<unknown[]> {
     const { body } = await this.request("/api/genres");

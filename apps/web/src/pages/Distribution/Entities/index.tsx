@@ -12,7 +12,64 @@ type Tr = (k: string, o?: any) => string;
 const TYPES: WorkplaceEntityType[] = ["artist", "label", "publisher", "contributor"];
 const LIST_LIMIT = 200;
 
-interface FormState { name: string; country: string; notesText: string }
+/** 上游「我的实体」DSP PROFILES 平台清单，key 与实体 `notes.dsp` 的大写键一一对应。 */
+const DSP_PLATFORMS = [
+  { key: "SPOTIFY", idPlaceholder: "spotify artist/label id", urlPlaceholder: "https://open.spotify.com/..." },
+  { key: "APPLE_MUSIC", idPlaceholder: "apple music artist/label id", urlPlaceholder: "https://music.apple.com/..." },
+  { key: "YOUTUBE_MUSIC", idPlaceholder: "youtube music artist/label id", urlPlaceholder: "https://music.youtube.com/..." },
+  { key: "AMAZON_MUSIC", idPlaceholder: "amazon music artist/label id", urlPlaceholder: "https://music.amazon.com/..." },
+  { key: "DEEZER", idPlaceholder: "deezer artist/label id", urlPlaceholder: "https://www.deezer.com/..." },
+] as const;
+
+type DspKey = (typeof DSP_PLATFORMS)[number]["key"];
+type DspEntry = { id: string; url: string };
+type DspState = Record<DspKey, DspEntry>;
+
+function emptyDsp(): DspState {
+  return {
+    SPOTIFY: { id: "", url: "" },
+    APPLE_MUSIC: { id: "", url: "" },
+    YOUTUBE_MUSIC: { id: "", url: "" },
+    AMAZON_MUSIC: { id: "", url: "" },
+    DEEZER: { id: "", url: "" },
+  };
+}
+
+function toText(value: unknown): string {
+  if (typeof value === "string") return value;
+  if (value === null || value === undefined) return "";
+  return String(value);
+}
+
+/** 从实体 `notes.dsp` 回填 DSP 表单。 */
+function dspFromNotes(notes: Record<string, unknown> | null | undefined): DspState {
+  const out = emptyDsp();
+  const dsp = notes ? notes.dsp : null;
+  if (!dsp || typeof dsp !== "object" || Array.isArray(dsp)) return out;
+  for (const p of DSP_PLATFORMS) {
+    const entry = (dsp as Record<string, unknown>)[p.key];
+    if (!entry || typeof entry !== "object" || Array.isArray(entry)) continue;
+    const e = entry as Record<string, unknown>;
+    out[p.key] = { id: toText(e.id), url: toText(e.url) };
+  }
+  return out;
+}
+
+/** 把 DSP 表单合并进 notes：仅非空平台写入，全部为空则移除 `notes.dsp`（对齐上游）。 */
+function mergeDspIntoNotes(notes: Record<string, unknown> | null, dsp: DspState): Record<string, unknown> | null {
+  const next: Record<string, unknown> = notes ? { ...notes } : {};
+  const out: Record<string, { id: string | null; url: string | null }> = {};
+  for (const p of DSP_PLATFORMS) {
+    const id = dsp[p.key].id.trim();
+    const url = dsp[p.key].url.trim();
+    if (id || url) out[p.key] = { id: id || null, url: url || null };
+  }
+  if (Object.keys(out).length > 0) next.dsp = out;
+  else delete next.dsp;
+  return Object.keys(next).length > 0 ? next : null;
+}
+
+interface FormState { name: string; country: string; notesText: string; dsp: DspState }
 type ModalMode = "create" | "edit" | "view";
 
 function parseNotes(text: string): { ok: true; value: Record<string, unknown> | null } | { ok: false } {
@@ -44,9 +101,10 @@ export function EntitiesPage(): React.ReactElement {
   const [err, setErr] = useState<string | null>(null);
 
   const [modal, setModal] = useState<{ mode: ModalMode; entity: EntityDetailDto | null; type: WorkplaceEntityType } | null>(null);
-  const [form, setForm] = useState<FormState>({ name: "", country: "", notesText: "" });
+  const [form, setForm] = useState<FormState>({ name: "", country: "", notesText: "", dsp: emptyDsp() });
   const [notesInvalid, setNotesInvalid] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [syncing, setSyncing] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<{ entity: EntityDetailDto | null; busy: boolean }>({ entity: null, busy: false });
 
   useEffect(() => {
@@ -71,16 +129,21 @@ export function EntitiesPage(): React.ReactElement {
 
   const openCreate = (): void => {
     setNotesInvalid(false);
-    setForm({ name: "", country: "", notesText: "" });
+    setForm({ name: "", country: "", notesText: "", dsp: emptyDsp() });
     setModal({ mode: "create", entity: null, type });
   };
 
   const openEdit = (entity: EntityDetailDto): void => {
     setNotesInvalid(false);
+    // DSP 由独立字段维护，备注 JSON 中剔除 dsp，避免重复编辑。
+    const notes = entity.notes ?? null;
+    const rest: Record<string, unknown> = notes ? { ...notes } : {};
+    delete rest.dsp;
     setForm({
       name: entity.name,
       country: entity.country ?? "",
-      notesText: entity.notes ? JSON.stringify(entity.notes, null, 2) : "",
+      notesText: Object.keys(rest).length > 0 ? JSON.stringify(rest, null, 2) : "",
+      dsp: dspFromNotes(notes),
     });
     setModal({ mode: "edit", entity, type: entity.entity_type as WorkplaceEntityType });
   };
@@ -95,6 +158,7 @@ export function EntitiesPage(): React.ReactElement {
     const parsed = parseNotes(form.notesText);
     if (!parsed.ok) { setNotesInvalid(true); return; }
     setNotesInvalid(false);
+    const notes = mergeDspIntoNotes(parsed.value, form.dsp);
     setBusy(true);
     try {
       if (modal.mode === "create") {
@@ -102,14 +166,14 @@ export function EntitiesPage(): React.ReactElement {
           name: form.name.trim(),
           entity_type: modal.type,
           country: form.country.trim() || null,
-          notes: parsed.value,
+          notes,
         });
         toast.success({ title: tr("entities.created") });
       } else if (modal.entity) {
         await api.updateEntity(modal.entity.id, {
           name: form.name.trim(),
           country: form.country.trim() || null,
-          notes: parsed.value,
+          notes,
         });
         toast.success({ title: tr("entities.updated") });
       }
@@ -119,6 +183,25 @@ export function EntitiesPage(): React.ReactElement {
       toast.error({ title: errText(e) });
     } finally {
       setBusy(false);
+    }
+  };
+
+  const setDsp = (key: DspKey, patch: Partial<DspEntry>): void => {
+    setForm((f) => ({ ...f, dsp: { ...f.dsp, [key]: { ...f.dsp[key], ...patch } } }));
+  };
+
+  const onSync = async (): Promise<void> => {
+    if (!modal?.entity) return;
+    setSyncing(true);
+    try {
+      const updated = await api.syncEntity(modal.entity.id);
+      setModal((m) => (m ? { ...m, entity: updated } : m));
+      toast.success({ title: tr("entities.form.dist_synced") });
+      await load();
+    } catch (e) {
+      toast.error({ title: errText(e) });
+    } finally {
+      setSyncing(false);
     }
   };
 
@@ -265,7 +348,7 @@ export function EntitiesPage(): React.ReactElement {
 
       {modal ? (
         <Overlay onClose={() => (busy ? undefined : setModal(null))}>
-          <div className="panel w-full max-w-lg p-6" onClick={(e) => e.stopPropagation()}>
+          <div className="panel w-full max-w-2xl p-6" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-start justify-between gap-4">
               <div>
                 <div className="label-mono" style={{ color: "var(--fg-muted)" }}>
@@ -336,6 +419,55 @@ export function EntitiesPage(): React.ReactElement {
                       </label>
                     </div>
                     <div className="mt-1 text-xs" style={{ color: "var(--fg-muted)" }}>{tr("entities.form.avatar_hint")}</div>
+                  </Field>
+                ) : null}
+
+                <Field label={tr("entities.form.dsp_profiles")}>
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    {DSP_PLATFORMS.map((p) => (
+                      <div key={p.key} className="rounded-md border p-3" style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-tertiary)" }}>
+                        <div className="font-mono text-[10px] uppercase tracking-widest" style={{ color: "var(--accent)" }}>{p.key}</div>
+                        <div className="mt-2 space-y-2">
+                          <input
+                            value={form.dsp[p.key].id}
+                            onChange={(e) => setDsp(p.key, { id: e.target.value })}
+                            placeholder={p.idPlaceholder}
+                            className="w-full rounded-md border px-3 py-1.5 text-xs outline-none"
+                            style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-secondary)", color: "var(--fg-primary)" }}
+                          />
+                          <input
+                            value={form.dsp[p.key].url}
+                            onChange={(e) => setDsp(p.key, { url: e.target.value })}
+                            placeholder={p.urlPlaceholder}
+                            className="w-full rounded-md border px-3 py-1.5 text-xs outline-none"
+                            style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-secondary)", color: "var(--fg-primary)" }}
+                          />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </Field>
+
+                {modal.mode === "edit" && modal.entity ? (
+                  <Field label={tr("entities.form.dist_title")}>
+                    <div className="rounded-md border p-3" style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-tertiary)" }}>
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="text-xs" style={{ color: "var(--fg-muted)" }}>{tr("entities.form.dist_desc")}</div>
+                        <button className="btn-ghost shrink-0" disabled={syncing || busy} onClick={() => void onSync()}>
+                          {syncing ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />} {syncing ? tr("entities.form.dist_syncing") : tr("entities.form.dist_sync")}
+                        </button>
+                      </div>
+                      <div className="mt-3 space-y-1 text-xs">
+                        <div className="flex items-center justify-between gap-3">
+                          <span className="font-mono uppercase tracking-widest" style={{ color: "var(--fg-muted)" }}>{tr("entities.form.dist_id")}</span>
+                          <span className="font-mono" style={{ color: "var(--fg-secondary)" }}>{modal.entity.move_music?.external_id || "—"}</span>
+                        </div>
+                        <div className="flex items-center justify-between gap-3">
+                          <span className="font-mono uppercase tracking-widest" style={{ color: "var(--fg-muted)" }}>{tr("entities.col.sync")}</span>
+                          <span style={{ color: "var(--fg-secondary)" }}>{modal.entity.move_music ? syncLabel(modal.entity.move_music.sync_status, tr) : tr("entities.sync.none")}</span>
+                        </div>
+                      </div>
+                    </div>
                   </Field>
                 ) : null}
 

@@ -148,6 +148,13 @@
       "avatar_uploaded": "アバターを更新しました",
       "avatar_hint": "JPG / PNG / WEBP に対応、5MB まで。",
       "platforms": "外部プラットフォーム情報",
+      "dsp_profiles": "DSP プロフィール",
+      "dist_title": "配信同期",
+      "dist_desc": "ディストリビューション経由で本エンティティを下流 DSP にプッシュします。リリース提出前に必須です。",
+      "dist_sync": "同期",
+      "dist_syncing": "同期中…",
+      "dist_synced": "エンティティを同期しました",
+      "dist_id": "配信 ID",
       "cancel": "キャンセル",
       "save": "保存"
     },

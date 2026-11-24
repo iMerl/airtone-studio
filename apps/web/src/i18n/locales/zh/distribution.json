@@ -148,6 +148,13 @@
       "avatar_uploaded": "头像已更新",
       "avatar_hint": "支持 JPG / PNG / WEBP，不超过 5MB。",
       "platforms": "外部平台资料",
+      "dsp_profiles": "DSP 关联设置",
+      "dist_title": "分销同步",
+      "dist_desc": "通过分销将该实体推送至下游 DSP。任何发行提交前必须完成实体同步。",
+      "dist_sync": "同步",
+      "dist_syncing": "同步中…",
+      "dist_synced": "实体已同步",
+      "dist_id": "分销 ID",
       "cancel": "取消",
       "save": "保存"
     },

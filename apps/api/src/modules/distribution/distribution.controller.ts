@@ -40,6 +40,10 @@ const LIST_ENTITY_QUERY_SCHEMA = z.object({
   limit: z.coerce.number().int().positive().max(500).optional(),
 });
 
+const ENTITY_SYNC_DTO_SCHEMA = z.object({
+  force: z.boolean().optional(),
+});
+
 const RELEASE_LIST_QUERY_SCHEMA = z.object({
   status: z.string().optional(),
   page: z.coerce.number().int().positive().optional(),
@@ -297,6 +301,12 @@ export class DistributionController {
   @Delete("entities/:id")
   async deleteEntity(@Param("id", ParseIntPipe) id: number) {
     return this.svc.deleteEntity(id);
+  }
+
+  @Post("entities/:id/sync")
+  async syncEntity(@Param("id", ParseIntPipe) id: number, @Body() body: unknown) {
+    const p = this.parse(ENTITY_SYNC_DTO_SCHEMA, body);
+    return this.svc.syncEntity(id, p.force ?? false);
   }
 
   @Post("entities/:id/avatar")

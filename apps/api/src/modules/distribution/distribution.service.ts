@@ -746,6 +746,14 @@ export class DistributionService {
     });
   }
 
+  /** 触发实体向 Move Music（发行侧）同步，成功后回读最新实体视图。 */
+  async syncEntity(entityId: number, force = false): Promise<EntityDetailDto> {
+    return this.withClient(async (client) => {
+      await client.syncEntity(entityId, { force });
+      return this.mapEntity(client, await client.getEntity(entityId));
+    });
+  }
+
   async uploadEntityAvatar(entityId: number, file: UploadedFile): Promise<EntityDetailDto> {
     const mime = detectImageMime(file.buffer);
     if (!mime) {

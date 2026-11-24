@@ -111,6 +111,7 @@ export interface DistributionApi {
   updateEntity: (id: number, p: EntityUpdateDto) => Promise<EntityDetailDto>;
   deleteEntity: (id: number) => Promise<{ deleted: boolean }>;
   uploadEntityAvatar: (id: number, file: File) => Promise<EntityDetailDto>;
+  syncEntity: (id: number, force?: boolean) => Promise<EntityDetailDto>;
   genres: () => Promise<GenreListDto>;
   territories: () => Promise<TerritoryListDto>;
   languages: () => Promise<LanguageListDto>;
@@ -249,6 +250,7 @@ export function DistributionProvider({ children }: { children: React.ReactNode }
       form.append("file", file);
       return request<EntityDetailDto>(`${BASE}/entities/${id}/avatar`, { method: "POST", body: form });
     },
+    syncEntity: (id, force = false) => json<EntityDetailDto>(`${BASE}/entities/${id}/sync`, "POST", { force }),
     genres: () => request<GenreListDto>(`${BASE}/genres`),
     territories: () => request<TerritoryListDto>(`${BASE}/territories`),
     languages: () => request<LanguageListDto>(`${BASE}/languages`),
