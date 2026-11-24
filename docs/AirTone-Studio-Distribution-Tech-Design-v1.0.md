@@ -105,9 +105,18 @@
 | `POST` | `/api/distribution/releases/:id/tracks/reorder` | 曲目排序 |
 | `GET` | `/api/distribution/releases/:id/qc-guard` | QC 预检 |
 | `POST` | `/api/distribution/releases/:id/submit` | 提交发行 |
-| `GET` | `/api/distribution/entities` | 实体列表（artist/label） |
-| `POST` | `/api/distribution/entities` | 新建实体 |
+| `GET` | `/api/distribution/revenue` | 发行收益汇总 + 销售流水（分页） |
+| `GET` | `/api/distribution/entities` | 实体列表（type 必填，支持 q / limit） |
+| `POST` | `/api/distribution/entities` | 新建实体（扣配额，同名同类型返回 409） |
+| `GET` | `/api/distribution/entities/:id` | 实体详情（全局实体只读） |
+| `PATCH` | `/api/distribution/entities/:id` | 更新实体（非 owner 403） |
+| `DELETE` | `/api/distribution/entities/:id` | 删除实体 |
+| `POST` | `/api/distribution/entities/:id/avatar` | 上传实体头像（multipart 透传，JPG/PNG/WEBP ≤5MB） |
 | `GET` | `/api/distribution/genres` | 流派列表 |
+| `GET` | `/api/distribution/territories` | 发行区域目录（本地快照 `apps/api/assets/territories.json`） |
+| `GET` | `/api/distribution/languages` | 语言目录（本地快照 `apps/api/assets/languages.json`） |
+| `GET` | `/api/distribution/dsp-rules` | DSP 上架门店规则（透传上游 `GET /api/move-music/dsp-rules`） |
+| `POST` | `/api/distribution/releases/:id/declaration-evidence` | 上传内容版权声明证据（multipart：`evidence_type` + `file`；`license` 仅 PDF，`proof_of_purchase` 支持 PDF/JPG/PNG） |
 
 > 说明：`/tracks/reorder` 与 contributors 用 PUT/POST 均可，实现时以 REST 语义统一；上表为建议契约。
 
@@ -249,6 +258,8 @@ AirTone → Workplace: POST /api/auth/login/verify-otp
 | GET | `/api/mobile/v1/releases/{id}` | 发行详情 |
 | GET | `/api/mobile/v1/releases/{id}/progress` | 发行进度 |
 | GET | `/api/mobile/v1/me` | 用户信息（含配额摘要） |
+| GET | `/api/revenue/my-summary` | 发行收益汇总（总销量 / 曲目数 / 门店分布） |
+| GET | `/api/revenue/my-trends?page=&page_size=` | 销售流水（分页） |
 
 ### 6.3 发行写入（内部 API）
 
@@ -264,18 +275,30 @@ AirTone → Workplace: POST /api/auth/login/verify-otp
 | POST | `/api/release/{id}/tracks/reorder` | `TrackReorderRequest` | `ReleaseResponse` |
 | DELETE | `/api/release/{id}/tracks/{track_id}` | — | `ReleaseResponse` |
 | GET | `/api/release/{id}/qc-guard` | — | `{ok, checks[]}` |
+| POST | `/api/release/{id}/declaration-evidence` | multipart `evidence_type`（`license` / `proof_of_purchase`）+ `file` | `ReleaseResponse` |
 | POST | `/api/release/{id}/submit` | — | `{message, remaining_quota, status, upc_assigned, isrc_assigned_count, next_step}` |
 | GET | `/api/release/{id}/sync-status` | — | 状态同步信息 |
 
-### 6.4 目录
+### 6.4 目录（我的实体）
+
+用户侧实体接口**无移动网关信封**，直接返回 `{items}` / `{item}`；`type` 为必填（`artist` / `label` / `publisher` / `contributor`，非法值 400）。列表返回 owner 自己的 + 全局（`owner_id IS NULL`）实体。
 
 | 方法 | 路径 | 用途 |
 |---|---|---|
-| GET | `/api/me/entities` | 我的实体（artist/label/publisher/contributor） |
-| POST | `/api/me/entities` | 新建实体（扣 1 pt） |
+| GET | `/api/me/entities?type=&q=&limit=` | 实体列表（`limit` 上限 200） |
+| POST | `/api/me/entities?type=` | 新建实体（body `{name, country?, notes?}`，扣配额；同名同类型 409） |
+| GET | `/api/me/entities/{id}` | 实体详情（全局实体返回 403 `Read only`） |
+| PATCH | `/api/me/entities/{id}` | 更新实体（body `{name, country?, notes?}`；非 owner 403） |
+| DELETE | `/api/me/entities/{id}` | 删除实体（非 owner 403） |
+| POST | `/api/me/entities/{id}/avatar` | 上传头像（multipart `file`，JPG/PNG/WEBP ≤5MB） |
 | GET | `/api/genres` | 流派目录 |
 | POST | `/api/genres/{code}/resolve` | 流派解析/校验 |
+| GET | `/api/move-music/dsp-rules` | DSP 上架门店规则（`{items[], count, sla_cost}`；`items[]` 含 `is_mandatory` / `is_selectable` / `is_sla_plan` 等） |
+| GET | `/static/territories.json` | 发行区域目录（AirTone 本地快照，对齐上游静态资源） |
+| GET | `/static/languages.json` | 语言目录（AirTone 本地快照，对齐上游静态资源） |
 | GET | `/api/workplace/works` | 候选单曲素材（用于 Builder 引入） |
+
+> AirTone 仅集成用户侧实体 CRUD；管理员侧（`/api/admin/entities*`、canonical 映射、promote/demote）不集成。实体头像走 multipart 直传端点，OSS presign 路径不集成。
 
 ---
 
@@ -337,6 +360,32 @@ AirTone → Workplace: POST /api/auth/login/verify-otp
 |---|---|
 | `id` / `email` / `nickname` / `role` / `is_active` | 连接状态展示、角色限制提示 |
 
+### 7.5 实体（Entity）
+
+上游 `_entity_to_dict` → AirTone `EntityDetailDto`（列表与详情共用）：
+
+| Workplace | AirTone | 说明 |
+|---|---|---|
+| `id` | `id` | |
+| `name` / `normalized_name` | `name` | |
+| `entity_type` | `entity_type` | 上游返回大写（如 `ARTIST`），AirTone 统一转小写对齐 `WORKPLACE_ENTITY_TYPE` |
+| `owner_id` | `owner_id` / `is_global` | `owner_id` 为空即全局实体，前端只读 |
+| `country` | `country` | |
+| `avatar` | `avatar` / `avatar_url` | `avatar_url` 为可直接加载地址（外链透传 / 本地 `/static` 补前缀） |
+| `notes` | `notes` | 自由 `dict`，前端以 JSON 文本域编辑 |
+| `canonical_id` / `canonical_name` | `canonical_id` / `canonical_name` | 管理员侧维护 |
+| `external_profiles[]` | `external_profiles[]` | `{platform, external_id, url, verified_at}` |
+| `move_music` | `move_music` | `{external_id, sync_status, last_synced_at}`，未绑定为 `null` |
+
+**错误码补充**：上游 409 `Entity already exists` → `CONFLICT`；404 → `NOT_FOUND`；扣配额不足 403 → `QUOTA_INSUFFICIENT`。
+
+### 7.6 发行收益（Revenue）
+
+| Workplace（`/api/revenue/*`） | AirTone | 说明 |
+|---|---|---|
+| `summary.total_sales` / `distinct_tracks` / `by_store[]` | `total_sales` / `track_count` / `by_store[]` | 汇总卡片与门店分布 |
+| `trends[]`（`date` / `isrc` / `store` / `territory` / `sales`） | 销售流水分页 | 逐条销售记录 |
+
 ---
 
 ## 8. 上传设计
@@ -371,19 +420,22 @@ AirTone → Workplace: POST /api/auth/login/verify-otp
 |---|---|
 | `/distribution/account` | `pages/Distribution/Account/index.tsx` |
 | `/distribution/quota` | `pages/Distribution/Quota/index.tsx` |
+| `/distribution/revenue` | `pages/Distribution/Revenue/index.tsx` |
+| `/distribution/entities` | `pages/Distribution/Entities/index.tsx` |
 | `/distribution/releases` | `pages/Distribution/Releases/index.tsx` |
 | `/distribution/releases/:id` | `pages/Distribution/Releases/Detail.tsx` |
 | `/distribution/release/new` | `pages/Distribution/Release/Builder.tsx` |
-| `/distribution/release`（保留展示/重定向至列表） | `pages/Distribution/Release/index.tsx` |
-| `/distribution/isrc` | 保留静态页，P2 再接真实 |
 
-- 在 `AppLayout.tsx` 的 `distribution` 分组下补 `Account / MY RELEASES / RELEASE BUILDER / RELEASE QUOTA` 导航项。
+- 在 `AppLayout.tsx` 的 `distribution` 分组下补 `Account / MY RELEASES / MY ENTITIES / RELEASE QUOTA / MY REVENUE` 导航项。
 - 复用 `ApiKeyContext.fetchWithAuth` 调用本地 `/api/distribution/*`。
 
 ### 9.2 状态管理
 
 - 使用既有 `SettingsContext` 风格，新增 `DistributionContext`：账号状态、余额、发行列表缓存。
 - 向导步骤用本地 state 管理，草稿 `releaseId` 创建后缓存，刷新可恢复（依据 `distribution_release_link`）。
+- **Release Builder 严格对齐上游 4 步统一工作流**：`1 CORE IDENTIFICATION → 2 METADATA & ENTITIES → 3 ASSET UPLOAD → 4 SUBMIT & REVIEW`，顶部步骤条可点击回跳。
+- **严格门控（对齐上游）**：Step1 需 `title`（非空且非 `Untitled Release`）；Step2 需 `release_date >= today`；Step3 需已上传封面；Step4 需通过上游 QC（`_assert_release_submit_ready`：`title`、`cover_url`、`1 ≤ tracks ≤ 20`）且必选门店齐备。仅 `DRAFT` / `FIX_REQUIRED` 状态可编辑，其余只读。
+- 门店选择按上游规则：`is_mandatory` 自动锁定、`is_sla_plan` 门店因 AirTone 不销售 SLA 计划而禁用、`youtube_declaration` 联动硬编码门店（store `87` 与 `[77, 65, 81, 80]` 排除、CID 套餐 `77` 锁定）。
 
 ### 9.3 组件复用
 
@@ -403,7 +455,7 @@ distribution
 ├── quota.{title, current, buy_more, consumption, columns.*, actions.*}
 ├── releases.{title, search, filter_status, new, columns.*, empty}
 ├── detail.{progress, steps.*, lineup, review_notes, back}
-├── builder.{steps.*, details.*, lineup.*, metadata.*, submit.*, checklist.*, confirm_modal.*}
+├── builder.{gate.*, steps.{core,metadata,assets,submit}, core.*, metadata.*, assets.*, lineup.*, ai.*, roles.*, review.*, submit.*}
 ├── status.{draft, pending_review, fix_required, approved, submitted_to_dsp, published, blocked}
 └── errors.{quota_insufficient, wav_spec, duplicate_audio, missing_composer, missing_lyricist, ...}
 ```
@@ -475,9 +527,9 @@ distribution
 | 4 | 账号页（前端） | Account 页面 + i18n |
 | 5 | 配额页（P0） | 余额 + 流水 |
 | 6 | 发行列表/详情（P0） | 列表 + 详情 + 进度 |
-| 7 | 草稿创建 + 元数据编辑（P1） | Builder Step1/Step3 |
-| 8 | 曲目上传 + 元数据 + 贡献者（P1） | Builder Step2 |
-| 9 | 预检 + 配额预估 + 提交（P1） | Builder Step4 + Modal |
+| 7 | 草稿创建 + 核心标识 + 元数据/实体（P1） | Builder Step1/Step2（CORE IDENTIFICATION / METADATA & ENTITIES） |
+| 8 | 封面 + 曲目上传 + 逐轨元数据 + 贡献者（P1） | Builder Step3（ASSET UPLOAD） |
+| 9 | 摘要 + 要求清单 + 预检 + 配额预估 + 提交（P1） | Builder Step4（SUBMIT & REVIEW） |
 | 10 | 实体/流派选择与新建 | 目录对接 |
 | 11 | 三语补齐 + 错误映射 + 联调 + 契约测试 | 收尾 |
 

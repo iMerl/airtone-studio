@@ -65,6 +65,10 @@
         "label_en": "MY RELEASES",
         "label_zh": "我的发行"
       },
+      "entities": {
+        "label_en": "MY ENTITIES",
+        "label_zh": "我的实体"
+      },
       "builder": {
         "label_en": "RELEASE BUILDER",
         "label_zh": "创建发行"

@@ -4,7 +4,7 @@ import {
   LayoutDashboard, AudioLines, SlidersVertical, AudioWaveform, Music3,
   Settings as SettingsIcon, Zap, Activity, ChevronDown, UserCircle2,
   Globe2, Globe, KeyRound, FileText, FileSearch, ScanSearch, Sparkles,
-  Coins, Rocket, ChartLine,
+  Coins, Rocket, ChartLine, Users,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -43,6 +43,7 @@ const NAV: NavItem[] = [
   { icon: Globe2, key: "items.distribution", groupKey: "distribution", children: [
     { to: "/distribution/account",       icon: UserCircle2, key: "items.distribution.account" },
     { to: "/distribution/releases",      icon: Globe,       key: "items.distribution.releases" },
+    { to: "/distribution/entities",      icon: Users,       key: "items.distribution.entities" },
     { to: "/distribution/release/new",   icon: Rocket,      key: "items.distribution.builder" },
     { to: "/distribution/quota",         icon: Coins,       key: "items.distribution.quota" },
     { to: "/distribution/revenue",       icon: ChartLine,   key: "items.distribution.revenue" },

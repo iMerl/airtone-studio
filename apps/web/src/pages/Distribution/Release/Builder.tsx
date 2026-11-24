@@ -6,24 +6,142 @@ import {
   Loader2, Plus, Rocket, Trash2, Upload, XCircle,
 } from "lucide-react";
 import type {
-  ContributorDto, EntitySummaryDto, GenreDto, QcGuardResultDto, ReleaseDraftDto,
-  ReleaseQuotaEstimateDto, ReleaseSubmitResultDto,
+  ContributorDto, DspRuleDto, EntitySummaryDto, GenreDto, LanguageDto, QcGuardResultDto,
+  ReleaseDraftDto, ReleaseDraftTrackDto, ReleasePatchDto, ReleaseQuotaEstimateDto,
+  ReleaseSubmitResultDto, TerritoryGroupDto, WorkplaceEntityType,
 } from "@airtone/shared";
-import { WORKPLACE_RELEASE_TYPE, WORKPLACE_YOUTUBE_CID_STRATEGY } from "@airtone/shared";
+import {
+  WORKPLACE_AI_DECLARATION, WORKPLACE_CONTENT_DECLARATION_VALUES, WORKPLACE_RELEASE_TYPE,
+  WORKPLACE_TERRITORY_MODE, WORKPLACE_YOUTUBE_CID_STRATEGY,
+} from "@airtone/shared";
 import { useDistribution, useDistributionErrorMessage } from "@/contexts/DistributionContext";
 import { useToast } from "@/components/ui/toast";
 
 type Tr = (k: string, o?: any) => string;
 
 const INPUT = "w-full rounded-md border px-3 py-2 bg-[var(--bg-primary)] outline-none text-sm disabled:opacity-50";
-const AK_DECLARATIONS = ["none", "partly", "all"] as const;
-const CONTRIBUTOR_ROLES = ["composer", "lyricist", "producer", "arranger", "vocalist", "mixing_engineer", "mastering_engineer"] as const;
+const borderStyle: React.CSSProperties = { borderColor: "var(--border-primary)", color: "var(--fg-primary)" };
+const SMALL = "rounded-md border px-2 py-1.5 text-xs bg-[var(--bg-primary)] outline-none";
+
+/** 贡献者角色（对齐上游 release builder）。 */
+const CONTRIBUTOR_ROLES = [
+  "arranger", "composer", "conductor", "lyricist", "engineer",
+  "mixer", "orchestra", "producer", "publisher",
+] as const;
+
+/** 上游硬编码的 YouTube 相关门店 id（对齐 move_music_validation_service）。 */
+const YOUTUBE_PREMIUM_ONLY_STORE_ID = "87";
+const YOUTUBE_CID_BUNDLE_STORE_ID = "77";
+const YOUTUBE_FALSE_EXCLUDED_STORE_IDS = ["77", "65", "81", "80"];
+/** AirTone 不销售 SLA 计划，标准发行不可选 SLA 门店。 */
+const SLA_ENABLED = false;
+
+type Step = 1 | 2 | 3 | 4;
+
+function todayIso(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+/** 发行级表单（对齐上游 `form` 对象，仅保留草稿可编辑字段）。 */
+interface ReleaseForm {
+  title: string;
+  release_type: string;
+  primary_artist_id: string;
+  label_id: string;
+  publisher_id: string;
+  publisher: string;
+  publisher_year: string;
+  copyright_holder: string;
+  copyright_holder_year: string;
+  release_date: string;
+  original_date: string;
+  language: string;
+  primary_genre: string;
+  move_music_subgenre: string;
+  catalogue_number: string;
+  explicit: boolean;
+  youtube_declaration: boolean;
+  youtube_cid_strategy: string;
+  territory: string;
+  countries: string[];
+  exclusive_shop: string;
+  exclusive_date: string;
+  dolby_atmos: boolean;
+  content_declaration: number | null;
+  contributors: ContributorDto[];
+  move_music_stores: string[];
+}
+
+function formFromDraft(d: ReleaseDraftDto): ReleaseForm {
+  return {
+    title: d.title === "Untitled Release" ? "" : d.title,
+    release_type: d.release_type,
+    primary_artist_id: d.primary_artist_id != null ? String(d.primary_artist_id) : "",
+    label_id: d.label_id != null ? String(d.label_id) : "",
+    publisher_id: d.publisher_id != null ? String(d.publisher_id) : "",
+    publisher: d.publisher ?? "",
+    publisher_year: d.publisher_year ?? "",
+    copyright_holder: d.copyright_holder ?? "",
+    copyright_holder_year: d.copyright_holder_year ?? "",
+    release_date: d.release_date ?? "",
+    original_date: d.original_date ?? "",
+    language: d.language ?? "",
+    primary_genre: d.primary_genre ?? "",
+    move_music_subgenre: d.move_music_subgenre ?? "",
+    catalogue_number: d.catalogue_number ?? "",
+    explicit: d.explicit,
+    youtube_declaration: d.youtube_declaration,
+    youtube_cid_strategy: d.youtube_cid_strategy || "MONETIZE",
+    territory: d.territory ?? "worldwide",
+    countries: d.countries ?? [],
+    exclusive_shop: d.exclusive_shop != null ? String(d.exclusive_shop) : "",
+    exclusive_date: d.exclusive_date ?? "",
+    dolby_atmos: d.dolby_atmos,
+    content_declaration: d.content_declaration,
+    contributors: d.contributors,
+    move_music_stores: d.move_music_stores ?? [],
+  };
+}
+
+function buildReleasePatch(f: ReleaseForm): ReleasePatchDto {
+  return {
+    title: f.title.trim(),
+    release_type: f.release_type,
+    primary_artist_id: f.primary_artist_id ? Number(f.primary_artist_id) : null,
+    label_id: f.label_id ? Number(f.label_id) : null,
+    publisher_id: f.publisher_id ? Number(f.publisher_id) : null,
+    publisher: f.publisher.trim() || null,
+    publisher_year: f.publisher_year.trim() || null,
+    copyright_holder: f.copyright_holder.trim() || null,
+    copyright_holder_year: f.copyright_holder_year.trim() || null,
+    release_date: f.release_date || null,
+    original_date: f.original_date || null,
+    language: f.language || null,
+    primary_genre: f.primary_genre || null,
+    catalogue_number: f.catalogue_number.trim() || null,
+    explicit: f.explicit,
+    youtube_declaration: f.youtube_declaration,
+    youtube_cid_strategy: f.youtube_cid_strategy,
+    territory: f.territory || null,
+    countries: f.territory === "worldwide" ? null : f.countries,
+    exclusive_shop: f.exclusive_shop ? Number(f.exclusive_shop) : null,
+    exclusive_date: f.exclusive_date || null,
+    dolby_atmos: f.dolby_atmos,
+    content_declaration: f.content_declaration,
+    contributors: f.contributors,
+    move_music_meta: {
+      move_music_subgenre: f.move_music_subgenre || null,
+      move_music_stores: f.move_music_stores,
+    },
+  };
+}
 
 export function ReleaseBuilderPage(): React.ReactElement {
   const { api } = useDistribution();
   const errText = useDistributionErrorMessage();
   const { t, i18n } = useTranslation(["distribution", "common"]);
   const tr = t as unknown as Tr;
+  const lang = i18n.language;
   const toast = useToast();
   const nav = useNavigate();
   const [sp, setSp] = useSearchParams();
@@ -31,14 +149,20 @@ export function ReleaseBuilderPage(): React.ReactElement {
   const releaseIdParam = sp.get("id");
   const releaseId = releaseIdParam ? Number(releaseIdParam) : null;
 
-  const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
+  const [step, setStep] = useState<Step>(1);
   const [draft, setDraft] = useState<ReleaseDraftDto | null>(null);
+  const [form, setForm] = useState<ReleaseForm | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState<string | null>(null);
 
   const [genres, setGenres] = useState<GenreDto[]>([]);
+  const [languages, setLanguages] = useState<LanguageDto[]>([]);
+  const [territories, setTerritories] = useState<TerritoryGroupDto[]>([]);
+  const [dspRules, setDspRules] = useState<DspRuleDto[]>([]);
   const [artists, setArtists] = useState<EntitySummaryDto[]>([]);
   const [labels, setLabels] = useState<EntitySummaryDto[]>([]);
+  const [publishers, setPublishers] = useState<EntitySummaryDto[]>([]);
+  const [contributorEntities, setContributorEntities] = useState<EntitySummaryDto[]>([]);
 
   const [qc, setQc] = useState<QcGuardResultDto | null>(null);
   const [estimate, setEstimate] = useState<ReleaseQuotaEstimateDto | null>(null);
@@ -48,16 +172,21 @@ export function ReleaseBuilderPage(): React.ReactElement {
   const [newTitle, setNewTitle] = useState("");
   const [newType, setNewType] = useState<string>("SINGLE");
 
+  const applyDraft = useCallback((d: ReleaseDraftDto) => {
+    setDraft(d);
+    setForm(formFromDraft(d));
+  }, []);
+
   const loadDraft = useCallback(async (id: number): Promise<ReleaseDraftDto | null> => {
     try {
       const d = await api.getDraft(id);
-      setDraft(d);
+      applyDraft(d);
       return d;
     } catch (e) {
       setErr(errText(e));
       return null;
     }
-  }, [api, errText]);
+  }, [api, applyDraft, errText]);
 
   useEffect(() => {
     if (releaseId == null || !Number.isFinite(releaseId)) return;
@@ -67,9 +196,88 @@ export function ReleaseBuilderPage(): React.ReactElement {
 
   useEffect(() => {
     void api.genres().then(g => setGenres(g.items)).catch(() => {});
-    void api.entities({ entity_type: "artist", limit: 200 }).then(e => setArtists(e.items)).catch(() => {});
-    void api.entities({ entity_type: "label", limit: 200 }).then(e => setLabels(e.items)).catch(() => {});
+    void api.languages().then(l => setLanguages(l.items)).catch(() => {});
+    void api.territories().then(x => setTerritories(x.items)).catch(() => {});
+    void api.dspRules().then(r => setDspRules(r.items)).catch(() => {});
+    void api.entities({ entity_type: "artist", limit: 500 }).then(e => setArtists(e.items)).catch(() => {});
+    void api.entities({ entity_type: "label", limit: 500 }).then(e => setLabels(e.items)).catch(() => {});
+    void api.entities({ entity_type: "publisher", limit: 500 }).then(e => setPublishers(e.items)).catch(() => {});
+    void api.entities({ entity_type: "contributor", limit: 500 }).then(e => setContributorEntities(e.items)).catch(() => {});
   }, [api]);
+
+  const editable = !!draft && (draft.status === "DRAFT" || draft.status === "FIX_REQUIRED");
+  const today = todayIso();
+
+  // ===== 门控（严格对齐上游）=====
+  const gate = useMemo<{ ok: boolean; reason: string | null }>(() => {
+    if (!form || !draft) return { ok: false, reason: null };
+    if (step === 1) {
+      const ok = form.title.trim().length > 0 && form.title.trim() !== "Untitled Release";
+      return { ok, reason: ok ? null : tr("builder.gate.title") };
+    }
+    if (step === 2) {
+      const ok = !!form.release_date && form.release_date >= today;
+      return { ok, reason: ok ? null : tr("builder.gate.release_date") };
+    }
+    if (step === 3) {
+      const ok = !!draft.cover_url;
+      return { ok, reason: ok ? null : tr("builder.gate.cover") };
+    }
+    return { ok: true, reason: null };
+  }, [form, draft, step, today, tr]);
+
+  // ===== 保存 =====
+  const save = useCallback(async (): Promise<boolean> => {
+    if (!form || releaseId == null) return false;
+    setBusy(true);
+    setErr(null);
+    try {
+      const d = await api.patchRelease(releaseId, buildReleasePatch(form));
+      applyDraft(d);
+      toast.success({ title: tr("builder.saved") });
+      return true;
+    } catch (e) {
+      setErr(errText(e));
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }, [api, form, releaseId, applyDraft, errText, toast, tr]);
+
+  const goNext = useCallback(async (): Promise<void> => {
+    if (!editable) { setStep(s => (Math.min(4, s + 1) as Step)); return; }
+    if (!gate.ok) return;
+    const saved = await save();
+    if (saved) setStep(s => (Math.min(4, s + 1) as Step));
+  }, [editable, gate.ok, save]);
+
+  // ===== 资产 =====
+  const uploadCover = useCallback(async (file: File): Promise<void> => {
+    if (releaseId == null) return;
+    setBusy(true); setErr(null);
+    try { applyDraft(await api.uploadCover(releaseId, file)); toast.success({ title: tr("builder.cover_uploaded") }); }
+    catch (e) { setErr(errText(e)); }
+    finally { setBusy(false); }
+  }, [api, releaseId, applyDraft, errText, toast, tr]);
+
+  const uploadEvidence = useCallback(async (type: "license" | "proof_of_purchase", file: File): Promise<void> => {
+    if (releaseId == null) return;
+    setBusy(true); setErr(null);
+    try {
+      const d = await api.uploadDeclarationEvidence(releaseId, type, file);
+      setDraft(d);
+      toast.success({ title: tr("builder.metadata.evidence_uploaded") });
+    } catch (e) { setErr(errText(e)); }
+    finally { setBusy(false); }
+  }, [api, releaseId, errText, toast, tr]);
+
+  const uploadTracks = useCallback(async (files: File[]): Promise<void> => {
+    if (releaseId == null) return;
+    setBusy(true); setErr(null);
+    try { applyDraft(await api.uploadTracks(releaseId, files)); toast.success({ title: tr("builder.tracks_uploaded") }); }
+    catch (e) { setErr(errText(e)); throw e; }
+    finally { setBusy(false); }
+  }, [api, releaseId, applyDraft, errText, toast, tr]);
 
   // ===== 草稿创建 =====
   async function createDraft(): Promise<void> {
@@ -101,11 +309,11 @@ export function ReleaseBuilderPage(): React.ReactElement {
 
           <div className="mt-6 space-y-4">
             <label className="block">
-              <span className="label-mono">{tr("builder.details.title")}</span>
+              <span className="label-mono">{tr("builder.core.title")}</span>
               <input className={INPUT + " mt-1.5"} style={borderStyle} value={newTitle} disabled={busy} onChange={e => setNewTitle(e.target.value)} placeholder={tr("releases.untitled")} />
             </label>
             <label className="block">
-              <span className="label-mono">{tr("builder.details.release_type")}</span>
+              <span className="label-mono">{tr("builder.core.release_type")}</span>
               <select className={INPUT + " mt-1.5"} style={borderStyle} value={newType} disabled={busy} onChange={e => setNewType(e.target.value)}>
                 {WORKPLACE_RELEASE_TYPE.map(rt => <option key={rt} value={rt}>{rt}</option>)}
               </select>
@@ -132,9 +340,14 @@ export function ReleaseBuilderPage(): React.ReactElement {
         </div>
       </div>
 
-      <StepBar step={step} tr={tr} />
+      <StepBar step={step} tr={tr} onJump={(n) => setStep(n)} />
 
       {err ? <ErrorBanner text={err} /> : null}
+      {draft && !editable ? (
+        <div className="rounded-md border px-4 py-3 text-xs" style={{ borderColor: "var(--border-primary)", color: "var(--fg-muted)" }}>
+          {tr("builder.readonly")}
+        </div>
+      ) : null}
 
       {busy && !draft ? (
         <div className="panel p-8 flex items-center gap-2 text-sm" style={{ color: "var(--fg-muted)" }}>
@@ -142,58 +355,56 @@ export function ReleaseBuilderPage(): React.ReactElement {
         </div>
       ) : null}
 
-      {draft && step === 1 ? (
-        <DetailsStep
-          draft={draft} genres={genres} artists={artists} labels={labels} tr={tr} lang={i18n.language}
-          busy={busy}
-          onSave={async (patch) => {
-            setBusy(true); setErr(null);
-            try { const d = await api.patchRelease(releaseId, patch); setDraft(d); toast.success({ title: tr("builder.saved") }); return true; }
-            catch (e) { setErr(errText(e)); return false; }
-            finally { setBusy(false); }
+      {draft && form && step === 1 ? (
+        <CoreStep form={form} setForm={setForm} tr={tr} disabled={busy || !editable} />
+      ) : null}
+
+      {draft && form && step === 2 ? (
+        <MetadataStep
+          form={form} setForm={setForm} tr={tr} lang={lang} disabled={busy || !editable}
+          genres={genres} languages={languages} territories={territories} dspRules={dspRules}
+          artists={artists} labels={labels} publishers={publishers} contributorEntities={contributorEntities}
+          evidence={draft.declaration_evidence}
+          onNewEntity={async (entityType, name) => {
+            const e = await api.createEntity({ name, entity_type: entityType });
+            if (entityType === "artist") setArtists(p => [...p, e]);
+            else if (entityType === "label") setLabels(p => [...p, e]);
+            else if (entityType === "publisher") setPublishers(p => [...p, e]);
+            else setContributorEntities(p => [...p, e]);
+            return e;
           }}
-          onUploadCover={async (file) => {
-            setBusy(true); setErr(null);
-            try { const d = await api.uploadCover(releaseId, file); setDraft(d); toast.success({ title: tr("builder.cover_uploaded") }); }
-            catch (e) { setErr(errText(e)); }
-            finally { setBusy(false); }
-          }}
-          onNewArtist={async (name) => { const e = await api.createEntity({ name, entity_type: "artist" }); setArtists(prev => [...prev, e]); return e; }}
-          onNewLabel={async (name) => { const e = await api.createEntity({ name, entity_type: "label" }); setLabels(prev => [...prev, e]); return e; }}
+          onUploadEvidence={uploadEvidence}
         />
       ) : null}
 
-      {draft && step === 2 ? (
-        <LineupStep
-          draft={draft} artists={artists} genres={genres} tr={tr} lang={i18n.language} busy={busy}
-          onUploadTracks={async (files) => {
-            setBusy(true); setErr(null);
-            try { const d = await api.uploadTracks(releaseId, files); setDraft(d); toast.success({ title: tr("builder.tracks_uploaded") }); }
-            catch (e) { setErr(errText(e)); throw e; }
-            finally { setBusy(false); }
-          }}
+      {draft && step === 3 ? (
+        <AssetsStep
+          draft={draft} tr={tr} lang={lang} busy={busy} editable={editable}
+          genres={genres}
+          onUploadCover={uploadCover}
+          onUploadTracks={uploadTracks}
           onPatchTrack={async (trackId, patch) => {
             setBusy(true); setErr(null);
-            try { setDraft(await api.patchTrack(releaseId, trackId, patch)); }
+            try { applyDraft(await api.patchTrack(releaseId, trackId, patch)); }
             catch (e) { setErr(errText(e)); }
             finally { setBusy(false); }
           }}
           onContributors={async (trackId, contributors) => {
             setBusy(true); setErr(null);
-            try { setDraft(await api.updateContributors(releaseId, trackId, contributors)); }
+            try { applyDraft(await api.updateContributors(releaseId, trackId, contributors)); }
             catch (e) { setErr(errText(e)); }
             finally { setBusy(false); }
           }}
           onDeleteTrack={async (trackId) => {
             setBusy(true); setErr(null);
-            try { setDraft(await api.deleteTrack(releaseId, trackId)); toast.info({ title: tr("builder.track_deleted") }); }
+            try { applyDraft(await api.deleteTrack(releaseId, trackId)); toast.info({ title: tr("builder.track_deleted") }); }
             catch (e) { setErr(errText(e)); }
             finally { setBusy(false); }
           }}
           onReorder={async (ordered) => {
             setBusy(true); setErr(null);
             try {
-              setDraft(await api.reorderTracks(releaseId, {
+              applyDraft(await api.reorderTracks(releaseId, {
                 tracks: ordered.map((t, i) => ({ track_id: t.id, disc_no: t.disc_no, track_no: i + 1 })),
               }));
             } catch (e) { setErr(errText(e)); }
@@ -202,9 +413,10 @@ export function ReleaseBuilderPage(): React.ReactElement {
         />
       ) : null}
 
-      {draft && step === 3 ? (
-        <ReviewStep
-          draft={draft} tr={tr} busy={busy} qc={qc} estimate={estimate}
+      {draft && form && step === 4 ? (
+        <SubmitStep
+          draft={draft} form={form} tr={tr} lang={lang} busy={busy} today={today}
+          genres={genres} dspRules={dspRules} qc={qc} estimate={estimate} result={submitResult}
           onRun={async () => {
             setBusy(true); setErr(null);
             try {
@@ -213,56 +425,75 @@ export function ReleaseBuilderPage(): React.ReactElement {
             } catch (e) { setErr(errText(e)); }
             finally { setBusy(false); }
           }}
+          onSubmit={async () => {
+            setBusy(true); setErr(null);
+            try {
+              // 提交前先落盘当前表单，确保上游拿到最新值
+              await api.patchRelease(releaseId, buildReleasePatch(form));
+              const r = await api.submit(releaseId);
+              setSubmitResult(r);
+              const fresh = await api.getDraft(releaseId);
+              applyDraft(fresh);
+              toast.success({ title: tr("builder.submit_done") });
+            } catch (e) { setErr(errText(e)); }
+            finally { setBusy(false); }
+          }}
         />
-      ) : null}
-
-      {draft && step === 4 ? (
-        <SubmitStep draft={draft} tr={tr} busy={busy} result={submitResult} onSubmit={async () => {
-          setBusy(true); setErr(null);
-          try {
-            const r = await api.submit(releaseId);
-            setSubmitResult(r);
-            setDraft(await api.getDraft(releaseId));
-            toast.success({ title: tr("builder.submit_done") });
-          } catch (e) { setErr(errText(e)); }
-          finally { setBusy(false); }
-        }} />
       ) : null}
 
       {/* 底部步骤导航 */}
       {draft ? (
         <div className="flex items-center justify-between">
-          <button className="btn-ghost" disabled={busy || step === 1} onClick={() => setStep(s => (Math.max(1, (s as number) - 1) as 1 | 2 | 3 | 4))}>
+          <button className="btn-ghost" disabled={busy || step === 1} onClick={() => setStep(s => (Math.max(1, s - 1) as Step))}>
             {tr("builder.prev")}
           </button>
-          <button className="btn-primary" disabled={busy || step === 4 || (step === 2 && draft.tracks.length === 0)} onClick={() => setStep(s => (Math.min(4, (s as number) + 1) as 1 | 2 | 3 | 4))}>
-            {step === 3 ? tr("builder.goto_submit") : tr("builder.next")}
-          </button>
+          <div className="flex items-center gap-3">
+            {step !== 4 && !gate.ok && gate.reason ? (
+              <span className="text-xs" style={{ color: "var(--fg-muted)" }}>{gate.reason}</span>
+            ) : null}
+            {editable && step !== 4 ? (
+              <button className="btn-ghost" disabled={busy} onClick={() => void save()}>
+                {busy ? <Loader2 size={14} className="animate-spin" /> : null} {tr("builder.save")}
+              </button>
+            ) : null}
+            {step !== 4 ? (
+              <button className="btn-primary" disabled={busy || (editable && !gate.ok)} onClick={() => void goNext()}>
+                {tr("builder.next")}
+              </button>
+            ) : null}
+          </div>
         </div>
       ) : null}
     </div>
   );
 }
 
-const borderStyle: React.CSSProperties = { borderColor: "var(--border-primary)", color: "var(--fg-primary)" };
-
 // ===== 步骤条 =====
-function StepBar({ step, tr }: { step: number; tr: Tr }): React.ReactElement {
-  const steps = ["details", "lineup", "review", "submit"] as const;
+function StepBar({ step, tr, onJump }: { step: number; tr: Tr; onJump: (n: Step) => void }): React.ReactElement {
+  const steps: Array<{ key: string; n: Step }> = [
+    { key: "core", n: 1 },
+    { key: "metadata", n: 2 },
+    { key: "assets", n: 3 },
+    { key: "submit", n: 4 },
+  ];
   return (
     <div className="panel flex flex-wrap items-center gap-x-2 gap-y-2 p-4">
       {steps.map((s, i) => {
-        const n = i + 1;
-        const active = n === step;
-        const done = n < step;
+        const active = s.n === step;
+        const done = s.n < step;
         return (
-          <React.Fragment key={s}>
-            <div className="flex items-center gap-2 rounded-md px-3 py-1.5" style={{ backgroundColor: active ? "var(--accent-weak)" : "transparent" }}>
+          <React.Fragment key={s.key}>
+            <button
+              type="button"
+              onClick={() => s.n < step && onJump(s.n)}
+              className="flex items-center gap-2 rounded-md px-3 py-1.5"
+              style={{ backgroundColor: active ? "var(--accent-weak)" : "transparent", cursor: s.n < step ? "pointer" : "default" }}
+            >
               <span className="flex h-6 w-6 items-center justify-center rounded-full border text-xs" style={{ borderColor: active || done ? "var(--accent)" : "var(--border-primary)", color: active || done ? "var(--accent)" : "var(--fg-muted)" }}>
-                {done ? <CheckCircle2 size={13} /> : n}
+                {done ? <CheckCircle2 size={13} /> : s.n}
               </span>
-              <span className="text-sm" style={{ color: active ? "var(--fg-primary)" : "var(--fg-secondary)" }}>{tr(`builder.steps.${s}`)}</span>
-            </div>
+              <span className="text-sm" style={{ color: active ? "var(--fg-primary)" : "var(--fg-secondary)" }}>{tr(`builder.steps.${s.key}`)}</span>
+            </button>
             {i < steps.length - 1 ? <div className="h-px w-4" style={{ backgroundColor: "var(--border-primary)" }} /> : null}
           </React.Fragment>
         );
@@ -271,196 +502,595 @@ function StepBar({ step, tr }: { step: number; tr: Tr }): React.ReactElement {
   );
 }
 
-// ===== Step 1: 详情/元数据 =====
-function DetailsStep(props: {
-  draft: ReleaseDraftDto; genres: GenreDto[]; artists: EntitySummaryDto[]; labels: EntitySummaryDto[];
-  tr: Tr; lang: string; busy: boolean;
-  onSave: (patch: Record<string, unknown>) => Promise<boolean>;
-  onUploadCover: (file: File) => Promise<void>;
-  onNewArtist: (name: string) => Promise<EntitySummaryDto>;
-  onNewLabel: (name: string) => Promise<EntitySummaryDto>;
-}): React.ReactElement {
-  const { draft, tr } = props;
-  const [title, setTitle] = useState(draft.title);
-  const [releaseType, setReleaseType] = useState(draft.release_type);
-  const [releaseDate, setReleaseDate] = useState(draft.release_date ?? "");
-  const [language, setLanguage] = useState(draft.language ?? "");
-  const [genre, setGenre] = useState(draft.primary_genre ?? "");
-  const [artistId, setArtistId] = useState<string>(draft.primary_artist_id != null ? String(draft.primary_artist_id) : "");
-  const [labelId, setLabelId] = useState<string>(draft.label_id != null ? String(draft.label_id) : "");
-  const [explicit, setExplicit] = useState(draft.explicit);
-  const [copyright, setCopyright] = useState(draft.copyright_holder ?? "");
-  const [cidStrategy, setCidStrategy] = useState(draft.youtube_cid_strategy || "MONETIZE");
-  const coverRef = useRef<HTMLInputElement>(null);
+interface StepProps {
+  form: ReleaseForm;
+  setForm: React.Dispatch<React.SetStateAction<ReleaseForm | null>>;
+  tr: Tr;
+  disabled: boolean;
+}
 
-  async function save(): Promise<void> {
-    const ok = await props.onSave({
-      title: title.trim(),
-      release_type: releaseType,
-      release_date: releaseDate || null,
-      language: language || null,
-      primary_genre: genre || null,
-      primary_artist_id: artistId ? Number(artistId) : null,
-      label_id: labelId ? Number(labelId) : null,
-      explicit,
-      copyright_holder: copyright || null,
-      youtube_cid_strategy: cidStrategy,
-    });
-    void ok;
-  }
-
+// ===== Step 1: CORE IDENTIFICATION =====
+function CoreStep({ form, setForm, tr, disabled }: StepProps): React.ReactElement {
   return (
     <section className="panel">
       <div className="border-b px-6 py-4" style={{ borderColor: "var(--border-primary)" }}>
-        <span className="label-mono">{tr("builder.details.heading")}</span>
+        <span className="label-mono">{tr("builder.core.heading")}</span>
       </div>
       <div className="grid grid-cols-1 gap-5 p-6 md:grid-cols-2">
         <label className="block md:col-span-2">
-          <span className="label-mono">{tr("builder.details.title")}</span>
-          <input className={INPUT + " mt-1.5"} style={borderStyle} value={title} disabled={props.busy} onChange={e => setTitle(e.target.value)} />
+          <span className="label-mono">{tr("builder.core.title")}</span>
+          <input className={INPUT + " mt-1.5"} style={borderStyle} value={form.title} disabled={disabled}
+            onChange={e => setForm(f => f && { ...f, title: e.target.value })} placeholder={tr("builder.core.title_placeholder")} />
         </label>
         <label className="block">
-          <span className="label-mono">{tr("builder.details.release_type")}</span>
-          <select className={INPUT + " mt-1.5"} style={borderStyle} value={releaseType} disabled={props.busy} onChange={e => setReleaseType(e.target.value)}>
+          <span className="label-mono">{tr("builder.core.release_type")}</span>
+          <select className={INPUT + " mt-1.5"} style={borderStyle} value={form.release_type} disabled={disabled}
+            onChange={e => setForm(f => f && { ...f, release_type: e.target.value })}>
             {WORKPLACE_RELEASE_TYPE.map(rt => <option key={rt} value={rt}>{rt}</option>)}
           </select>
         </label>
-        <label className="block">
-          <span className="label-mono">{tr("builder.details.release_date")}</span>
-          <input type="date" className={INPUT + " mt-1.5"} style={borderStyle} value={releaseDate} disabled={props.busy} onChange={e => setReleaseDate(e.target.value)} />
-        </label>
-        <label className="block">
-          <span className="label-mono">{tr("builder.details.language")}</span>
-          <input className={INPUT + " mt-1.5"} style={borderStyle} value={language} disabled={props.busy} onChange={e => setLanguage(e.target.value)} placeholder="zh / en / ja" />
-        </label>
-        <label className="block">
-          <span className="label-mono">{tr("builder.details.genre")}</span>
-          <select className={INPUT + " mt-1.5"} style={borderStyle} value={genre} disabled={props.busy} onChange={e => setGenre(e.target.value)}>
-            <option value="">{tr("builder.details.genre_none")}</option>
-            {props.genres.map(g => <option key={g.code} value={g.code}>{genreLabel(g, props.lang)}</option>)}
-          </select>
-        </label>
-        <EntitySelect
-          label={tr("builder.details.artist")} value={artistId} onChange={setArtistId} items={props.artists} tr={tr}
-          onCreate={props.onNewArtist} disabled={props.busy}
-        />
-        <EntitySelect
-          label={tr("builder.details.label")} value={labelId} onChange={setLabelId} items={props.labels} tr={tr}
-          onCreate={props.onNewLabel} disabled={props.busy}
-        />
-        <label className="block">
-          <span className="label-mono">{tr("builder.details.copyright")}</span>
-          <input className={INPUT + " mt-1.5"} style={borderStyle} value={copyright} disabled={props.busy} onChange={e => setCopyright(e.target.value)} />
-        </label>
-        <label className="block">
-          <span className="label-mono">{tr("builder.details.cid_strategy")}</span>
-          <select className={INPUT + " mt-1.5"} style={borderStyle} value={cidStrategy} disabled={props.busy} onChange={e => setCidStrategy(e.target.value)}>
-            {WORKPLACE_YOUTUBE_CID_STRATEGY.map(s => <option key={s} value={s}>{s}</option>)}
-          </select>
-        </label>
-        <label className="flex items-center gap-2 pt-6">
-          <input type="checkbox" checked={explicit} disabled={props.busy} onChange={e => setExplicit(e.target.checked)} />
-          <span className="text-sm" style={{ color: "var(--fg-secondary)" }}>{tr("builder.details.explicit")}</span>
-        </label>
-      </div>
-
-      {/* 封面 */}
-      <div className="border-t px-6 py-5" style={{ borderColor: "var(--border-primary)" }}>
-        <div className="flex items-start gap-5">
-          <div className="flex h-28 w-28 shrink-0 items-center justify-center overflow-hidden rounded-md border" style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-tertiary)" }}>
-            {draft.cover_url ? <img src={draft.cover_url} alt="cover" className="h-full w-full object-cover" /> : <ImageIcon size={26} style={{ color: "var(--fg-muted)" }} />}
-          </div>
-          <div className="min-w-0 flex-1">
-            <span className="label-mono">{tr("builder.details.cover")}</span>
-            <p className="mt-1 text-xs" style={{ color: "var(--fg-muted)" }}>{tr("builder.details.cover_hint")}</p>
-            <input
-              ref={coverRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden"
-              onChange={e => { const f = e.target.files?.[0]; if (f) void props.onUploadCover(f); e.target.value = ""; }}
-            />
-            <button className="btn-ghost mt-3" disabled={props.busy} onClick={() => coverRef.current?.click()}>
-              <Upload size={14} /> {tr("builder.details.upload_cover")}
-            </button>
-          </div>
-        </div>
-      </div>
-
-      <div className="flex justify-end border-t px-6 py-4" style={{ borderColor: "var(--border-primary)" }}>
-        <button className="btn-primary" disabled={props.busy} onClick={() => void save()}>
-          {props.busy ? <Loader2 size={14} className="animate-spin" /> : null} {tr("builder.save")}
-        </button>
       </div>
     </section>
   );
 }
 
-// ===== Step 2: 曲目 =====
-function LineupStep(props: {
-  draft: ReleaseDraftDto; artists: EntitySummaryDto[]; genres: GenreDto[]; tr: Tr; lang: string; busy: boolean;
+// ===== Step 2: METADATA & ENTITIES =====
+function MetadataStep(props: {
+  form: ReleaseForm; setForm: React.Dispatch<React.SetStateAction<ReleaseForm | null>>; tr: Tr; lang: string; disabled: boolean;
+  genres: GenreDto[]; languages: LanguageDto[]; territories: TerritoryGroupDto[]; dspRules: DspRuleDto[];
+  artists: EntitySummaryDto[]; labels: EntitySummaryDto[]; publishers: EntitySummaryDto[]; contributorEntities: EntitySummaryDto[];
+  evidence: Record<string, unknown> | null;
+  onNewEntity: (entityType: WorkplaceEntityType, name: string) => Promise<EntitySummaryDto>;
+  onUploadEvidence: (type: "license" | "proof_of_purchase", file: File) => Promise<void>;
+}): React.ReactElement {
+  const { form, setForm, tr, disabled } = props;
+  const topGenres = useMemo(() => props.genres.filter(g => g.depth === 0), [props.genres]);
+  const subgenreGroups = useMemo(() => {
+    const parents = new Map(props.genres.filter(g => g.depth === 0).map(g => [g.code, g]));
+    const groups = new Map<string, { label: string; items: GenreDto[] }>();
+    for (const g of props.genres) {
+      if (g.depth < 1) continue;
+      const parent = g.parent_code ? parents.get(g.parent_code) : undefined;
+      const key = g.parent_code ?? "__other__";
+      const label = parent ? genreLabel(parent, props.lang) : tr("builder.metadata.subgenre_other");
+      if (!groups.has(key)) groups.set(key, { label, items: [] });
+      groups.get(key)!.items.push(g);
+    }
+    return Array.from(groups.values()).filter(g => g.items.length > 0);
+  }, [props.genres, props.lang, tr]);
+
+  const [countryQuery, setCountryQuery] = useState("");
+  const evidence = props.evidence ?? {};
+
+  return (
+    <div className="space-y-6">
+      {/* 主体 */}
+      <section className="panel">
+        <div className="border-b px-6 py-4" style={{ borderColor: "var(--border-primary)" }}>
+          <span className="label-mono">{tr("builder.metadata.entities_heading")}</span>
+        </div>
+        <div className="grid grid-cols-1 gap-5 p-6 md:grid-cols-2">
+          <EntitySelect label={tr("builder.metadata.artist")} value={form.primary_artist_id} disabled={disabled}
+            onChange={v => setForm(f => f && { ...f, primary_artist_id: v })} items={props.artists} tr={tr}
+            onCreate={n => props.onNewEntity("artist", n)} />
+          <EntitySelect label={tr("builder.metadata.label")} value={form.label_id} disabled={disabled}
+            onChange={v => setForm(f => f && { ...f, label_id: v })} items={props.labels} tr={tr}
+            onCreate={n => props.onNewEntity("label", n)} />
+          <EntitySelect label={tr("builder.metadata.publisher_entity")} value={form.publisher_id} disabled={disabled}
+            onChange={v => setForm(f => f && { ...f, publisher_id: v })} items={props.publishers} tr={tr}
+            onCreate={n => props.onNewEntity("publisher", n)} />
+          <label className="block">
+            <span className="label-mono">{tr("builder.metadata.publisher_name")}</span>
+            <input className={INPUT + " mt-1.5"} style={borderStyle} value={form.publisher} disabled={disabled}
+              onChange={e => setForm(f => f && { ...f, publisher: e.target.value })} />
+          </label>
+        </div>
+      </section>
+
+      {/* 发行信息 */}
+      <section className="panel">
+        <div className="border-b px-6 py-4" style={{ borderColor: "var(--border-primary)" }}>
+          <span className="label-mono">{tr("builder.metadata.release_heading")}</span>
+        </div>
+        <div className="grid grid-cols-1 gap-5 p-6 md:grid-cols-2">
+          <label className="block">
+            <span className="label-mono">{tr("builder.metadata.release_date")}</span>
+            <input type="date" className={INPUT + " mt-1.5"} style={borderStyle} value={form.release_date} disabled={disabled}
+              min={todayIso()} onChange={e => setForm(f => f && { ...f, release_date: e.target.value })} />
+            <span className="mt-1 block text-xs" style={{ color: "var(--fg-muted)" }}>{tr("builder.metadata.release_date_hint")}</span>
+          </label>
+          <label className="block">
+            <span className="label-mono">{tr("builder.metadata.original_date")}</span>
+            <input type="date" className={INPUT + " mt-1.5"} style={borderStyle} value={form.original_date} disabled={disabled}
+              onChange={e => setForm(f => f && { ...f, original_date: e.target.value })} />
+          </label>
+          <label className="block">
+            <span className="label-mono">{tr("builder.metadata.language")}</span>
+            <select className={INPUT + " mt-1.5"} style={borderStyle} value={form.language} disabled={disabled}
+              onChange={e => setForm(f => f && { ...f, language: e.target.value })}>
+              <option value="">—</option>
+              {props.languages.map(l => <option key={l.code} value={l.code}>{languageLabel(l, props.lang)}</option>)}
+            </select>
+          </label>
+          <label className="block">
+            <span className="label-mono">{tr("builder.metadata.catalogue_number")}</span>
+            <input className={INPUT + " mt-1.5"} style={borderStyle} value={form.catalogue_number} disabled={disabled}
+              onChange={e => setForm(f => f && { ...f, catalogue_number: e.target.value })} />
+          </label>
+          <label className="block">
+            <span className="label-mono">{tr("builder.metadata.genre")}</span>
+            <select className={INPUT + " mt-1.5"} style={borderStyle} value={form.primary_genre} disabled={disabled}
+              onChange={e => setForm(f => f && { ...f, primary_genre: e.target.value })}>
+              <option value="">{tr("builder.metadata.genre_none")}</option>
+              {topGenres.map(g => <option key={g.code} value={g.code}>{genreLabel(g, props.lang)}</option>)}
+            </select>
+          </label>
+          <label className="block">
+            <span className="label-mono">{tr("builder.metadata.subgenre")}</span>
+            <select className={INPUT + " mt-1.5"} style={borderStyle} value={form.move_music_subgenre} disabled={disabled}
+              onChange={e => setForm(f => f && { ...f, move_music_subgenre: e.target.value })}>
+              <option value="">{tr("builder.metadata.subgenre_none")}</option>
+              {subgenreGroups.map(grp => (
+                <optgroup key={grp.label} label={grp.label}>
+                  {grp.items.map(g => <option key={g.code} value={g.code}>{genreLabel(g, props.lang)}</option>)}
+                </optgroup>
+              ))}
+            </select>
+          </label>
+          <label className="flex items-center gap-2 pt-6">
+            <input type="checkbox" checked={form.explicit} disabled={disabled} onChange={e => setForm(f => f && { ...f, explicit: e.target.checked })} />
+            <span className="text-sm" style={{ color: "var(--fg-secondary)" }}>{tr("builder.metadata.explicit")}</span>
+          </label>
+          <label className="flex items-center gap-2 pt-6">
+            <input type="checkbox" checked={form.dolby_atmos} disabled={disabled} onChange={e => setForm(f => f && { ...f, dolby_atmos: e.target.checked })} />
+            <span className="text-sm" style={{ color: "var(--fg-secondary)" }}>{tr("builder.metadata.dolby_atmos")}</span>
+          </label>
+        </div>
+      </section>
+
+      {/* 版权与声明 */}
+      <section className="panel">
+        <div className="border-b px-6 py-4" style={{ borderColor: "var(--border-primary)" }}>
+          <span className="label-mono">{tr("builder.metadata.rights_heading")}</span>
+        </div>
+        <div className="grid grid-cols-1 gap-5 p-6 md:grid-cols-2">
+          <label className="block">
+            <span className="label-mono">{tr("builder.metadata.publisher_year")}</span>
+            <input className={INPUT + " mt-1.5"} style={borderStyle} value={form.publisher_year} disabled={disabled}
+              onChange={e => setForm(f => f && { ...f, publisher_year: e.target.value })} placeholder="2026" />
+          </label>
+          <label className="block">
+            <span className="label-mono">{tr("builder.metadata.copyright_holder")}</span>
+            <input className={INPUT + " mt-1.5"} style={borderStyle} value={form.copyright_holder} disabled={disabled}
+              onChange={e => setForm(f => f && { ...f, copyright_holder: e.target.value })} />
+          </label>
+          <label className="block">
+            <span className="label-mono">{tr("builder.metadata.copyright_holder_year")}</span>
+            <input className={INPUT + " mt-1.5"} style={borderStyle} value={form.copyright_holder_year} disabled={disabled}
+              onChange={e => setForm(f => f && { ...f, copyright_holder_year: e.target.value })} placeholder="2026" />
+          </label>
+          <label className="block">
+            <span className="label-mono">{tr("builder.metadata.cid_strategy")}</span>
+            <select className={INPUT + " mt-1.5"} style={borderStyle} value={form.youtube_cid_strategy} disabled={disabled}
+              onChange={e => setForm(f => f && { ...f, youtube_cid_strategy: e.target.value })}>
+              {WORKPLACE_YOUTUBE_CID_STRATEGY.map(s => <option key={s} value={s}>{s}</option>)}
+            </select>
+          </label>
+          <label className="flex items-start gap-2 md:col-span-2">
+            <input type="checkbox" className="mt-1" checked={form.youtube_declaration} disabled={disabled}
+              onChange={e => setForm(f => f && { ...f, youtube_declaration: e.target.checked })} />
+            <span>
+              <span className="text-sm" style={{ color: "var(--fg-secondary)" }}>{tr("builder.metadata.youtube_declaration")}</span>
+              <span className="mt-0.5 block text-xs" style={{ color: "var(--fg-muted)" }}>{tr("builder.metadata.youtube_declaration_hint")}</span>
+            </span>
+          </label>
+        </div>
+      </section>
+
+      {/* 贡献者（发行级） */}
+      <ContributorsPanel
+        tr={tr} disabled={disabled} contributors={form.contributors}
+        entities={props.contributorEntities}
+        onChange={c => setForm(f => f && { ...f, contributors: c })}
+        heading={tr("builder.metadata.contributors_heading")}
+      />
+
+      {/* 区域 */}
+      <section className="panel">
+        <div className="border-b px-6 py-4" style={{ borderColor: "var(--border-primary)" }}>
+          <span className="label-mono">{tr("builder.metadata.territory_heading")}</span>
+        </div>
+        <div className="space-y-4 p-6">
+          <label className="block max-w-xs">
+            <span className="label-mono">{tr("builder.metadata.territory_mode")}</span>
+            <select className={INPUT + " mt-1.5"} style={borderStyle} value={form.territory} disabled={disabled}
+              onChange={e => setForm(f => f && { ...f, territory: e.target.value })}>
+              {WORKPLACE_TERRITORY_MODE.map(m => <option key={m} value={m}>{tr(`builder.metadata.territory_${m}`)}</option>)}
+            </select>
+          </label>
+          {form.territory !== "worldwide" ? (
+            <div>
+              <input className={INPUT + " max-w-xs"} style={borderStyle} value={countryQuery} disabled={disabled}
+                onChange={e => setCountryQuery(e.target.value)} placeholder={tr("builder.metadata.country_search")} />
+              <div className="mt-3 max-h-72 space-y-3 overflow-y-auto rounded-md border p-3" style={{ borderColor: "var(--border-primary)" }}>
+                {props.territories.map(grp => {
+                  const q = countryQuery.trim().toLowerCase();
+                  const items = q ? grp.countries.filter(c => c.name.toLowerCase().includes(q) || c.code.toLowerCase().includes(q)) : grp.countries;
+                  if (items.length === 0) return null;
+                  return (
+                    <div key={grp.continent}>
+                      <div className="label-mono">{grp.continent}</div>
+                      <div className="mt-1 grid grid-cols-2 gap-1 sm:grid-cols-3">
+                        {items.map(c => {
+                          const checked = form.countries.includes(c.code);
+                          return (
+                            <label key={c.code} className="flex items-center gap-2 text-xs" style={{ color: "var(--fg-secondary)" }}>
+                              <input type="checkbox" checked={checked} disabled={disabled} onChange={e => {
+                                setForm(f => {
+                                  if (!f) return f;
+                                  const next = e.target.checked ? [...f.countries, c.code] : f.countries.filter(x => x !== c.code);
+                                  return { ...f, countries: next };
+                                });
+                              }} />
+                              <span className="truncate">{c.name} · {c.code}</span>
+                            </label>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+              <p className="mt-2 text-xs" style={{ color: "var(--fg-muted)" }}>
+                {tr("builder.metadata.countries_selected", { n: form.countries.length })}
+              </p>
+            </div>
+          ) : null}
+        </div>
+      </section>
+
+      {/* 独占 */}
+      <section className="panel">
+        <div className="border-b px-6 py-4" style={{ borderColor: "var(--border-primary)" }}>
+          <span className="label-mono">{tr("builder.metadata.exclusive_heading")}</span>
+        </div>
+        <div className="grid grid-cols-1 gap-5 p-6 md:grid-cols-2">
+          <label className="block">
+            <span className="label-mono">{tr("builder.metadata.exclusive_shop")}</span>
+            <input type="number" className={INPUT + " mt-1.5"} style={borderStyle} value={form.exclusive_shop} disabled={disabled}
+              onChange={e => setForm(f => f && { ...f, exclusive_shop: e.target.value })} />
+          </label>
+          <label className="block">
+            <span className="label-mono">{tr("builder.metadata.exclusive_date")}</span>
+            <input type="date" className={INPUT + " mt-1.5"} style={borderStyle} value={form.exclusive_date} disabled={disabled}
+              onChange={e => setForm(f => f && { ...f, exclusive_date: e.target.value })} />
+          </label>
+        </div>
+      </section>
+
+      {/* 内容版权声明 */}
+      <section className="panel">
+        <div className="border-b px-6 py-4" style={{ borderColor: "var(--border-primary)" }}>
+          <span className="label-mono">{tr("builder.metadata.declaration_heading")}</span>
+        </div>
+        <div className="space-y-3 p-6">
+          {WORKPLACE_CONTENT_DECLARATION_VALUES.map(v => (
+            <label key={v} className="flex items-start gap-2">
+              <input type="radio" className="mt-1" name="content_declaration" checked={form.content_declaration === v}
+                disabled={disabled} onChange={() => setForm(f => f && { ...f, content_declaration: v })} />
+              <span className="text-sm" style={{ color: "var(--fg-secondary)" }}>{tr(`builder.metadata.declaration_${v}`)}</span>
+            </label>
+          ))}
+
+          {form.content_declaration === 4 || form.content_declaration === 5 ? (
+            <div className="mt-3 rounded-md border p-4" style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-tertiary)" }}>
+              <span className="label-mono">
+                {form.content_declaration === 4 ? tr("builder.metadata.evidence_license") : tr("builder.metadata.evidence_proof")}
+              </span>
+              <p className="mt-1 text-xs" style={{ color: "var(--fg-muted)" }}>
+                {form.content_declaration === 4 ? tr("builder.metadata.evidence_license_hint") : tr("builder.metadata.evidence_proof_hint")}
+              </p>
+              <EvidenceUpload
+                tr={tr} disabled={disabled}
+                type={form.content_declaration === 4 ? "license" : "proof_of_purchase"}
+                uploaded={!!(evidence[form.content_declaration === 4 ? "license" : "proof_of_purchase"])}
+                onUpload={props.onUploadEvidence}
+              />
+            </div>
+          ) : null}
+        </div>
+      </section>
+
+      {/* 上架门店 */}
+      <StoresPanel
+        tr={tr} disabled={disabled} rules={props.dspRules}
+        youtubeDeclaration={form.youtube_declaration}
+        selected={form.move_music_stores}
+        onChange={ids => setForm(f => f && { ...f, move_music_stores: ids })}
+      />
+    </div>
+  );
+}
+
+// ===== 贡献者面板 =====
+function ContributorsPanel(props: {
+  tr: Tr; disabled: boolean; contributors: ContributorDto[]; entities: EntitySummaryDto[];
+  onChange: (c: ContributorDto[]) => void; heading: string;
+}): React.ReactElement {
+  const { tr, disabled } = props;
+  return (
+    <section className="panel">
+      <div className="flex items-center justify-between border-b px-6 py-4" style={{ borderColor: "var(--border-primary)" }}>
+        <span className="label-mono">{props.heading}</span>
+        <button className="btn-ghost !px-2 !py-1 text-xs" disabled={disabled}
+          onClick={() => props.onChange([...props.contributors, { role: "composer", entity_type: "artist", entity_id: null, entity_name: null, name: null }])}>
+          <Plus size={12} /> {tr("builder.metadata.add_contributor")}
+        </button>
+      </div>
+      <div className="p-6">
+        {props.contributors.length === 0 ? (
+          <p className="text-xs" style={{ color: "var(--fg-muted)" }}>{tr("builder.metadata.no_contributors")}</p>
+        ) : (
+          <div className="space-y-2">
+            {props.contributors.map((c, idx) => (
+              <div key={idx} className="flex items-center gap-2">
+                <select className={SMALL} style={borderStyle} value={c.role} disabled={disabled}
+                  onChange={e => props.onChange(props.contributors.map((x, i) => (i === idx ? { ...x, role: e.target.value } : x)))}>
+                  {CONTRIBUTOR_ROLES.map(r => <option key={r} value={r}>{tr(`builder.roles.${r}`)}</option>)}
+                </select>
+                <select className={SMALL + " flex-1"} style={borderStyle}
+                  value={c.entity_id != null ? String(c.entity_id) : ""} disabled={disabled}
+                  onChange={e => {
+                    const id = e.target.value ? Number(e.target.value) : null;
+                    const name = props.entities.find(a => a.id === id)?.name ?? null;
+                    props.onChange(props.contributors.map((x, i) => (i === idx ? { ...x, entity_type: "contributor", entity_id: id, entity_name: name } : x)));
+                  }}>
+                  <option value="">{tr("builder.metadata.free_name")}</option>
+                  {props.entities.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
+                </select>
+                <input className={SMALL + " flex-1"} style={borderStyle}
+                  value={c.entity_id != null ? "" : (c.name ?? "")} placeholder={tr("builder.metadata.name_placeholder")}
+                  disabled={disabled || c.entity_id != null}
+                  onChange={e => props.onChange(props.contributors.map((x, i) => (i === idx ? { ...x, name: e.target.value } : x)))} />
+                <button className="btn-ghost !px-2 !py-1" disabled={disabled}
+                  onClick={() => props.onChange(props.contributors.filter((_, i) => i !== idx))}>
+                  <Trash2 size={12} />
+                </button>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+    </section>
+  );
+}
+
+// ===== 声明证据上传 =====
+function EvidenceUpload(props: {
+  tr: Tr; disabled: boolean; type: "license" | "proof_of_purchase"; uploaded: boolean;
+  onUpload: (type: "license" | "proof_of_purchase", file: File) => Promise<void>;
+}): React.ReactElement {
+  const ref = useRef<HTMLInputElement>(null);
+  const accept = props.type === "license" ? "application/pdf" : "application/pdf,image/jpeg,image/png";
+  return (
+    <div className="mt-3 flex items-center gap-3">
+      <input ref={ref} type="file" accept={accept} className="hidden"
+        onChange={e => { const f = e.target.files?.[0]; if (f) void props.onUpload(props.type, f); e.target.value = ""; }} />
+      <button className="btn-ghost" disabled={props.disabled} onClick={() => ref.current?.click()}>
+        <Upload size={14} /> {props.tr("builder.metadata.evidence_upload")}
+      </button>
+      {props.uploaded ? (
+        <span className="flex items-center gap-1 text-xs" style={{ color: "var(--success)" }}>
+          <CheckCircle2 size={13} /> {props.tr("builder.metadata.evidence_attached")}
+        </span>
+      ) : (
+        <span className="text-xs" style={{ color: "var(--fg-muted)" }}>{props.tr("builder.metadata.evidence_missing")}</span>
+      )}
+    </div>
+  );
+}
+
+// ===== 门店面板 =====
+function StoresPanel(props: {
+  tr: Tr; disabled: boolean; rules: DspRuleDto[]; youtubeDeclaration: boolean;
+  selected: string[]; onChange: (ids: string[]) => void;
+}): React.ReactElement {
+  const { tr, rules, youtubeDeclaration } = props;
+  const selectedSet = useMemo(() => new Set(props.selected), [props.selected]);
+
+  const isDisabled = useCallback((r: DspRuleDto): boolean => {
+    if (r.is_sla_plan && !SLA_ENABLED) return true;
+    const sid = r.store_id;
+    if (youtubeDeclaration) return sid === YOUTUBE_PREMIUM_ONLY_STORE_ID;
+    return YOUTUBE_FALSE_EXCLUDED_STORE_IDS.includes(sid);
+  }, [youtubeDeclaration]);
+
+  const isLocked = useCallback((r: DspRuleDto): boolean => {
+    if (isDisabled(r)) return false;
+    if (youtubeDeclaration && r.store_id === YOUTUBE_CID_BUNDLE_STORE_ID) return true;
+    return r.is_mandatory;
+  }, [youtubeDeclaration, isDisabled]);
+
+  const groups = useMemo(() => {
+    const g = { mandatory: [] as DspRuleDto[], sla: [] as DspRuleDto[], optional: [] as DspRuleDto[] };
+    for (const r of rules) {
+      if (r.is_mandatory) g.mandatory.push(r);
+      else if (r.is_sla_plan) g.sla.push(r);
+      else g.optional.push(r);
+    }
+    return g;
+  }, [rules]);
+
+  // 锁定项必须始终选中；失效项必须移除
+  useEffect(() => {
+    const next = new Set(props.selected);
+    let changed = false;
+    for (const r of rules) {
+      if (isDisabled(r) && next.has(r.store_id)) { next.delete(r.store_id); changed = true; }
+      if (isLocked(r) && !next.has(r.store_id)) { next.add(r.store_id); changed = true; }
+    }
+    if (changed) props.onChange(Array.from(next));
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rules, youtubeDeclaration]);
+
+  function toggle(r: DspRuleDto, on: boolean): void {
+    const next = new Set(props.selected);
+    if (on) next.add(r.store_id); else next.delete(r.store_id);
+    props.onChange(Array.from(next));
+  }
+
+  function toggleAllOptional(on: boolean): void {
+    const next = new Set(props.selected);
+    for (const r of groups.optional) {
+      if (isDisabled(r) || isLocked(r)) continue;
+      if (on) next.add(r.store_id); else next.delete(r.store_id);
+    }
+    props.onChange(Array.from(next));
+  }
+
+  const renderGroup = (label: string, items: DspRuleDto[]): React.ReactNode => {
+    if (items.length === 0) return null;
+    return (
+      <div>
+        <div className="label-mono">{label} · {items.length}</div>
+        <div className="mt-2 grid grid-cols-1 gap-1 sm:grid-cols-2">
+          {items.map(r => {
+            const disabled = isDisabled(r);
+            const locked = isLocked(r);
+            const checked = locked || selectedSet.has(r.store_id);
+            return (
+              <label key={r.store_id} className="flex items-center gap-2 text-xs" style={{ color: disabled ? "var(--fg-muted)" : "var(--fg-secondary)", opacity: disabled ? 0.5 : 1 }}>
+                <input type="checkbox" checked={checked} disabled={props.disabled || disabled || locked}
+                  onChange={e => toggle(r, e.target.checked)} />
+                <span className="truncate">{r.dsp_name}{r.is_sla_plan ? ` · SLA` : ""}</span>
+              </label>
+            );
+          })}
+        </div>
+      </div>
+    );
+  };
+
+  return (
+    <section className="panel">
+      <div className="flex items-center justify-between border-b px-6 py-4" style={{ borderColor: "var(--border-primary)" }}>
+        <span className="label-mono">{tr("builder.metadata.stores_heading")}</span>
+        <label className="flex items-center gap-2 text-xs" style={{ color: "var(--fg-secondary)" }}>
+          <input type="checkbox" disabled={props.disabled}
+            checked={groups.optional.length > 0 && groups.optional.filter(r => !isDisabled(r) && !isLocked(r)).every(r => selectedSet.has(r.store_id))}
+            onChange={e => toggleAllOptional(e.target.checked)} />
+          {tr("builder.metadata.stores_select_all")}
+        </label>
+      </div>
+      <div className="space-y-4 p-6">
+        <p className="text-xs" style={{ color: "var(--fg-muted)" }}>{tr("builder.metadata.stores_hint")}</p>
+        {rules.length === 0 ? (
+          <p className="text-xs" style={{ color: "var(--fg-muted)" }}>{tr("builder.metadata.stores_empty")}</p>
+        ) : (
+          <>
+            {renderGroup(tr("builder.metadata.stores_mandatory"), groups.mandatory)}
+            {renderGroup(tr("builder.metadata.stores_sla"), groups.sla)}
+            {renderGroup(tr("builder.metadata.stores_optional"), groups.optional)}
+          </>
+        )}
+      </div>
+    </section>
+  );
+}
+
+// ===== Step 3: ASSET UPLOAD =====
+function AssetsStep(props: {
+  draft: ReleaseDraftDto; tr: Tr; lang: string; busy: boolean; editable: boolean; genres: GenreDto[];
+  onUploadCover: (file: File) => Promise<void>;
   onUploadTracks: (files: File[]) => Promise<void>;
   onPatchTrack: (trackId: number, patch: Record<string, unknown>) => Promise<void>;
   onContributors: (trackId: number, contributors: ContributorDto[]) => Promise<void>;
   onDeleteTrack: (trackId: number) => Promise<void>;
-  onReorder: (tracks: ReleaseDraftDto["tracks"]) => Promise<void>;
+  onReorder: (tracks: ReleaseDraftTrackDto[]) => Promise<void>;
 }): React.ReactElement {
   const { draft, tr } = props;
+  const coverRef = useRef<HTMLInputElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const [expanded, setExpanded] = useState<number | null>(null);
+  const disabled = props.busy || !props.editable;
 
   return (
-    <section className="panel">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b px-6 py-4" style={{ borderColor: "var(--border-primary)" }}>
-        <span className="label-mono">{tr("builder.lineup.heading")} · {draft.tracks.length}</span>
-        <div>
-          <input
-            ref={fileRef} type="file" accept=".wav,audio/wav,audio/x-wav" multiple className="hidden"
-            onChange={e => { const files = Array.from(e.target.files ?? []); if (files.length) void props.onUploadTracks(files).catch(() => {}); e.target.value = ""; }}
-          />
-          <button className="btn-ghost" disabled={props.busy} onClick={() => fileRef.current?.click()}>
-            {props.busy ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />} {tr("builder.lineup.upload")}
-          </button>
+    <div className="space-y-6">
+      {/* 封面 */}
+      <section className="panel">
+        <div className="border-b px-6 py-4" style={{ borderColor: "var(--border-primary)" }}>
+          <span className="label-mono">{tr("builder.assets.cover_heading")}</span>
         </div>
-      </div>
+        <div className="flex items-start gap-5 p-6">
+          <div className="flex h-32 w-32 shrink-0 items-center justify-center overflow-hidden rounded-md border" style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-tertiary)" }}>
+            {draft.cover_url ? <img src={draft.cover_url} alt="cover" className="h-full w-full object-cover" /> : <ImageIcon size={28} style={{ color: "var(--fg-muted)" }} />}
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className="text-xs" style={{ color: "var(--fg-muted)" }}>{tr("builder.assets.cover_hint")}</p>
+            <input ref={coverRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden"
+              onChange={e => { const f = e.target.files?.[0]; if (f) void props.onUploadCover(f); e.target.value = ""; }} />
+            <button className="btn-ghost mt-3" disabled={disabled} onClick={() => coverRef.current?.click()}>
+              {props.busy ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />} {tr("builder.assets.upload_cover")}
+            </button>
+            {!draft.cover_url ? <span className="ml-3 text-xs" style={{ color: "var(--fg-muted)" }}>{tr("builder.assets.cover_required")}</span> : null}
+          </div>
+        </div>
+      </section>
 
-      <p className="px-6 pt-4 text-xs" style={{ color: "var(--fg-muted)" }}>{tr("builder.lineup.hint")}</p>
+      {/* 曲目 */}
+      <section className="panel">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-b px-6 py-4" style={{ borderColor: "var(--border-primary)" }}>
+          <span className="label-mono">{tr("builder.lineup.heading")} · {draft.tracks.length}</span>
+          <div>
+            <input ref={fileRef} type="file" accept=".wav,audio/wav,audio/x-wav" multiple className="hidden"
+              onChange={e => { const files = Array.from(e.target.files ?? []); if (files.length) void props.onUploadTracks(files).catch(() => {}); e.target.value = ""; }} />
+            <button className="btn-ghost" disabled={disabled} onClick={() => fileRef.current?.click()}>
+              {props.busy ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />} {tr("builder.lineup.upload")}
+            </button>
+          </div>
+        </div>
 
-      {draft.tracks.length === 0 ? (
-        <div className="p-8 text-center text-sm" style={{ color: "var(--fg-muted)" }}>
-          <FileAudio size={26} className="mx-auto" />
-          <div className="mt-2">{tr("builder.lineup.empty")}</div>
-        </div>
-      ) : (
-        <div className="divide-y" style={{ borderColor: "var(--border-primary)" }}>
-          {draft.tracks.map((track, i) => (
-            <TrackRow
-              key={track.id} index={i} track={track} total={draft.tracks.length}
-              artists={props.artists} genres={props.genres} tr={tr} lang={props.lang} busy={props.busy}
-              expanded={expanded === track.id}
-              onToggle={() => setExpanded(cur => (cur === track.id ? null : track.id))}
-              onPatch={p => props.onPatchTrack(track.id, p)}
-              onContributors={c => props.onContributors(track.id, c)}
-              onDelete={() => props.onDeleteTrack(track.id)}
-              onMove={dir => {
-                const next = [...draft.tracks];
-                const target = i + dir;
-                if (target < 0 || target >= next.length) return;
-                const a = next[i];
-                const b = next[target];
-                if (!a || !b) return;
-                next[i] = b;
-                next[target] = a;
-                void props.onReorder(next);
-              }}
-            />
-          ))}
-        </div>
-      )}
-    </section>
+        <p className="px-6 pt-4 text-xs" style={{ color: "var(--fg-muted)" }}>{tr("builder.lineup.hint")}</p>
+
+        {draft.tracks.length === 0 ? (
+          <div className="p-8 text-center text-sm" style={{ color: "var(--fg-muted)" }}>
+            <FileAudio size={26} className="mx-auto" />
+            <div className="mt-2">{tr("builder.lineup.empty")}</div>
+          </div>
+        ) : (
+          <div className="divide-y" style={{ borderColor: "var(--border-primary)" }}>
+            {draft.tracks.map((track, i) => (
+              <TrackRow
+                key={track.id} index={i} track={track} total={draft.tracks.length}
+                genres={props.genres} tr={tr} lang={props.lang} busy={disabled}
+                expanded={expanded === track.id}
+                onToggle={() => setExpanded(cur => (cur === track.id ? null : track.id))}
+                onPatch={p => props.onPatchTrack(track.id, p)}
+                onContributors={c => props.onContributors(track.id, c)}
+                onDelete={() => props.onDeleteTrack(track.id)}
+                onMove={dir => {
+                  const next = [...draft.tracks];
+                  const target = i + dir;
+                  if (target < 0 || target >= next.length) return;
+                  const a = next[i];
+                  const b = next[target];
+                  if (!a || !b) return;
+                  next[i] = b;
+                  next[target] = a;
+                  void props.onReorder(next);
+                }}
+              />
+            ))}
+          </div>
+        )}
+      </section>
+    </div>
   );
 }
 
 function TrackRow(props: {
-  index: number; track: ReleaseDraftDto["tracks"][number]; total: number;
-  artists: EntitySummaryDto[]; genres: GenreDto[]; tr: Tr; lang: string; busy: boolean; expanded: boolean;
+  index: number; track: ReleaseDraftTrackDto; total: number;
+  genres: GenreDto[]; tr: Tr; lang: string; busy: boolean; expanded: boolean;
   onToggle: () => void;
   onPatch: (patch: Record<string, unknown>) => Promise<void>;
   onContributors: (c: ContributorDto[]) => Promise<void>;
@@ -471,16 +1101,60 @@ function TrackRow(props: {
   const [title, setTitle] = useState(track.title);
   const [language, setLanguage] = useState(track.language ?? "");
   const [genre, setGenre] = useState(track.genre_code ?? "");
+  const [subgenre, setSubgenre] = useState(track.subgenre_code ?? "");
   const [aiDeclaration, setAiDeclaration] = useState(track.ai_declaration ?? "none");
+  const [explicit, setExplicit] = useState(track.explicit);
+  const [albumOnly, setAlbumOnly] = useState(track.album_only);
+  const [mixName, setMixName] = useState(track.mix_name ?? "");
+  const [keywords, setKeywords] = useState(track.keywords ?? "");
+  const [caption, setCaption] = useState(track.caption ?? "");
   const [contributors, setContributors] = useState<ContributorDto[]>(track.contributors);
 
   useEffect(() => {
     setTitle(track.title);
     setLanguage(track.language ?? "");
     setGenre(track.genre_code ?? "");
+    setSubgenre(track.subgenre_code ?? "");
     setAiDeclaration(track.ai_declaration ?? "none");
+    setExplicit(track.explicit);
+    setAlbumOnly(track.album_only);
+    setMixName(track.mix_name ?? "");
+    setKeywords(track.keywords ?? "");
+    setCaption(track.caption ?? "");
     setContributors(track.contributors);
   }, [track]);
+
+  const subgenreGroups = useMemo(() => {
+    const parents = new Map(props.genres.filter(g => g.depth === 0).map(g => [g.code, g]));
+    const groups = new Map<string, { label: string; items: GenreDto[] }>();
+    for (const g of props.genres) {
+      if (g.depth < 1) continue;
+      const parent = g.parent_code ? parents.get(g.parent_code) : undefined;
+      const key = g.parent_code ?? "__other__";
+      const label = parent ? genreLabel(parent, props.lang) : tr("builder.metadata.subgenre_other");
+      if (!groups.has(key)) groups.set(key, { label, items: [] });
+      groups.get(key)!.items.push(g);
+    }
+    return Array.from(groups.values()).filter(g => g.items.length > 0);
+  }, [props.genres, props.lang, tr]);
+
+  async function save(): Promise<void> {
+    await props.onPatch({
+      title: title.trim(),
+      language: language || null,
+      genre_code: genre || null,
+      keywords: keywords || null,
+      caption: caption || null,
+      ai_declaration: aiDeclaration as (typeof WORKPLACE_AI_DECLARATION)[number],
+      meta_data: {
+        subgenre_code: subgenre || null,
+        explicit,
+        album_only: albumOnly,
+        mix_name: mixName.trim() || null,
+      },
+    });
+    await props.onContributors(contributors);
+  }
 
   return (
     <div className="px-6 py-4">
@@ -500,21 +1174,54 @@ function TrackRow(props: {
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             <label className="block">
               <span className="label-mono">{tr("builder.lineup.language")}</span>
-              <input className={INPUT + " mt-1.5"} style={borderStyle} value={language} disabled={props.busy} onChange={e => setLanguage(e.target.value)} />
+              <input className={INPUT + " mt-1.5"} style={borderStyle} value={language} disabled={props.busy} onChange={e => setLanguage(e.target.value)} placeholder="zxx" />
             </label>
             <label className="block">
               <span className="label-mono">{tr("builder.lineup.genre")}</span>
               <select className={INPUT + " mt-1.5"} style={borderStyle} value={genre} disabled={props.busy} onChange={e => setGenre(e.target.value)}>
                 <option value="">—</option>
-                {props.genres.map(g => <option key={g.code} value={g.code}>{genreLabel(g, props.lang)}</option>)}
+                {props.genres.filter(g => g.depth === 0).map(g => <option key={g.code} value={g.code}>{genreLabel(g, props.lang)}</option>)}
+              </select>
+            </label>
+            <label className="block">
+              <span className="label-mono">{tr("builder.lineup.subgenre")}</span>
+              <select className={INPUT + " mt-1.5"} style={borderStyle} value={subgenre} disabled={props.busy} onChange={e => setSubgenre(e.target.value)}>
+                <option value="">—</option>
+                {subgenreGroups.map(grp => (
+                  <optgroup key={grp.label} label={grp.label}>
+                    {grp.items.map(g => <option key={g.code} value={g.code}>{genreLabel(g, props.lang)}</option>)}
+                  </optgroup>
+                ))}
               </select>
             </label>
             <label className="block">
               <span className="label-mono">{tr("builder.lineup.ai_declaration")}</span>
               <select className={INPUT + " mt-1.5"} style={borderStyle} value={aiDeclaration} disabled={props.busy} onChange={e => setAiDeclaration(e.target.value)}>
-                {AK_DECLARATIONS.map(a => <option key={a} value={a}>{tr(`builder.ai.${a}`)}</option>)}
+                {WORKPLACE_AI_DECLARATION.map(a => <option key={a} value={a}>{tr(`builder.ai.${a}`)}</option>)}
               </select>
             </label>
+            <label className="block">
+              <span className="label-mono">{tr("builder.lineup.mix_name")}</span>
+              <input className={INPUT + " mt-1.5"} style={borderStyle} value={mixName} disabled={props.busy} onChange={e => setMixName(e.target.value)} />
+            </label>
+            <label className="block">
+              <span className="label-mono">{tr("builder.lineup.keywords")}</span>
+              <input className={INPUT + " mt-1.5"} style={borderStyle} value={keywords} disabled={props.busy} onChange={e => setKeywords(e.target.value)} />
+            </label>
+            <label className="block md:col-span-2">
+              <span className="label-mono">{tr("builder.lineup.caption")}</span>
+              <input className={INPUT + " mt-1.5"} style={borderStyle} value={caption} disabled={props.busy} onChange={e => setCaption(e.target.value)} />
+            </label>
+            <div className="flex flex-col gap-2 pt-6">
+              <label className="flex items-center gap-2 text-xs" style={{ color: "var(--fg-secondary)" }}>
+                <input type="checkbox" checked={explicit} disabled={props.busy} onChange={e => setExplicit(e.target.checked)} />
+                {tr("builder.lineup.explicit")}
+              </label>
+              <label className="flex items-center gap-2 text-xs" style={{ color: "var(--fg-secondary)" }}>
+                <input type="checkbox" checked={albumOnly} disabled={props.busy} onChange={e => setAlbumOnly(e.target.checked)} />
+                {tr("builder.lineup.album_only")}
+              </label>
+            </div>
           </div>
 
           {/* 贡献者 */}
@@ -532,25 +1239,13 @@ function TrackRow(props: {
               <div className="mt-2 space-y-2">
                 {contributors.map((c, idx) => (
                   <div key={idx} className="flex items-center gap-2">
-                    <select className="rounded-md border px-2 py-1.5 text-xs bg-[var(--bg-primary)] outline-none" style={borderStyle}
-                      value={c.role} disabled={props.busy}
+                    <select className={SMALL} style={borderStyle} value={c.role} disabled={props.busy}
                       onChange={e => setContributors(list => list.map((x, i2) => (i2 === idx ? { ...x, role: e.target.value } : x)))}>
                       {CONTRIBUTOR_ROLES.map(r => <option key={r} value={r}>{tr(`builder.roles.${r}`)}</option>)}
                     </select>
-                    <select className="flex-1 rounded-md border px-2 py-1.5 text-xs bg-[var(--bg-primary)] outline-none" style={borderStyle}
-                      value={c.entity_id != null ? String(c.entity_id) : ""} disabled={props.busy}
-                      onChange={e => {
-                        const id = e.target.value ? Number(e.target.value) : null;
-                        const name = props.artists.find(a => a.id === id)?.name ?? null;
-                        setContributors(list => list.map((x, i2) => (i2 === idx ? { ...x, entity_type: "artist", entity_id: id, entity_name: name } : x)));
-                      }}>
-                      <option value="">{tr("builder.lineup.free_name")}</option>
-                      {props.artists.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
-                    </select>
-                    <input className="flex-1 rounded-md border px-2 py-1.5 text-xs bg-[var(--bg-primary)] outline-none" style={borderStyle}
-                      value={c.entity_id != null ? "" : (c.name ?? "")} placeholder={tr("builder.lineup.name_placeholder")}
-                      disabled={props.busy || c.entity_id != null}
-                      onChange={e => setContributors(list => list.map((x, i2) => (i2 === idx ? { ...x, name: e.target.value } : x)))} />
+                    <input className={SMALL + " flex-1"} style={borderStyle}
+                      value={c.name ?? ""} placeholder={tr("builder.lineup.name_placeholder")} disabled={props.busy}
+                      onChange={e => setContributors(list => list.map((x, i2) => (i2 === idx ? { ...x, name: e.target.value, entity_id: null, entity_name: null } : x)))} />
                     <button className="btn-ghost !px-2 !py-1" disabled={props.busy} onClick={() => setContributors(list => list.filter((_, i2) => i2 !== idx))}>
                       <Trash2 size={12} />
                     </button>
@@ -564,10 +1259,7 @@ function TrackRow(props: {
             <button className="btn-ghost" disabled={props.busy} onClick={() => void props.onDelete()}>
               <Trash2 size={13} /> {tr("builder.lineup.delete")}
             </button>
-            <button className="btn-primary" disabled={props.busy} onClick={() => void (async () => {
-              await props.onPatch({ title: title.trim(), language: language || null, genre_code: genre || null, ai_declaration: aiDeclaration });
-              await props.onContributors(contributors);
-            })()}>
+            <button className="btn-primary" disabled={props.busy} onClick={() => void save()}>
               {props.busy ? <Loader2 size={14} className="animate-spin" /> : null} {tr("builder.save")}
             </button>
           </div>
@@ -577,99 +1269,157 @@ function TrackRow(props: {
   );
 }
 
-// ===== Step 3: 预检 =====
-function ReviewStep(props: {
-  draft: ReleaseDraftDto; tr: Tr; busy: boolean; qc: QcGuardResultDto | null; estimate: ReleaseQuotaEstimateDto | null;
-  onRun: () => Promise<void>;
-}): React.ReactElement {
-  const { qc, estimate, tr } = props;
-  return (
-    <section className="panel">
-      <div className="flex items-center justify-between border-b px-6 py-4" style={{ borderColor: "var(--border-primary)" }}>
-        <span className="label-mono">{tr("builder.review.heading")}</span>
-        <button className="btn-ghost" disabled={props.busy} onClick={() => void props.onRun()}>
-          {props.busy ? <Loader2 size={14} className="animate-spin" /> : null} {tr("builder.review.run")}
-        </button>
-      </div>
-
-      <div className="p-6 space-y-5">
-        {qc ? (
-          <div>
-            <div className="flex items-center gap-2">
-              {qc.ok ? <CheckCircle2 size={16} style={{ color: "var(--success)" }} /> : <XCircle size={16} style={{ color: "#ef4444" }} />}
-              <span className="text-sm" style={{ color: "var(--fg-primary)" }}>{qc.ok ? tr("builder.review.qc_ok") : tr("builder.review.qc_fail")}</span>
-            </div>
-            <div className="mt-3 space-y-2">
-              {qc.checks.map(c => (
-                <div key={c.key} className="flex items-start gap-3 rounded-md border px-4 py-3" style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-tertiary)" }}>
-                  {c.passed ? <CheckCircle2 size={14} style={{ color: "var(--success)" }} className="mt-0.5 shrink-0" /> : <AlertCircle size={14} style={{ color: "#ef4444" }} className="mt-0.5 shrink-0" />}
-                  <div className="min-w-0">
-                    <div className="text-sm" style={{ color: "var(--fg-primary)" }}>{c.label}</div>
-                    {c.issues.length > 0 ? <ul className="mt-1 list-disc pl-4 text-xs" style={{ color: "var(--fg-secondary)" }}>{c.issues.map((it, i) => <li key={i}>{it}</li>)}</ul> : null}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        ) : <p className="text-sm" style={{ color: "var(--fg-muted)" }}>{tr("builder.review.qc_pending")}</p>}
-
-        {estimate ? (
-          <div className="rounded-md border p-5" style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-tertiary)" }}>
-            <span className="label-mono">{tr("builder.review.quota")}</span>
-            <div className="mt-3 grid grid-cols-2 gap-4 sm:grid-cols-4">
-              <Metric label={tr("builder.review.track_count")} value={String(estimate.track_count)} />
-              <Metric label={tr("builder.review.missing_isrc")} value={String(estimate.missing_isrc_count)} />
-              <Metric label={tr("builder.review.cost")} value={estimate.total_points.toLocaleString()} accent />
-              <Metric label={tr("builder.review.balance")} value={estimate.balance != null ? estimate.balance.toLocaleString() : "—"} />
-            </div>
-            {estimate.sufficient === false ? (
-              <div className="mt-3 flex items-center gap-2 text-xs" style={{ color: "#ef4444" }}>
-                <AlertCircle size={13} /> {tr("builder.review.insufficient")}
-              </div>
-            ) : null}
-          </div>
-        ) : null}
-      </div>
-    </section>
-  );
-}
-
-// ===== Step 4: 提交 =====
+// ===== Step 4: SUBMIT & REVIEW =====
 function SubmitStep(props: {
-  draft: ReleaseDraftDto; tr: Tr; busy: boolean; result: ReleaseSubmitResultDto | null; onSubmit: () => Promise<void>;
+  draft: ReleaseDraftDto; form: ReleaseForm; tr: Tr; lang: string; busy: boolean; today: string;
+  genres: GenreDto[]; dspRules: DspRuleDto[]; qc: QcGuardResultDto | null; estimate: ReleaseQuotaEstimateDto | null;
+  result: ReleaseSubmitResultDto | null;
+  onRun: () => Promise<void>;
+  onSubmit: () => Promise<void>;
 }): React.ReactElement {
-  const { result, tr } = props;
-  if (result) {
+  const { draft, form, tr } = props;
+
+  const missingMandatoryStores = useMemo(() => {
+    const selected = new Set(form.move_music_stores);
+    return props.dspRules.filter(r => r.is_mandatory && !selected.has(r.store_id)).map(r => r.dsp_name);
+  }, [props.dspRules, form.move_music_stores]);
+
+  const checks = useMemo(() => {
+    const hasTitle = form.title.trim().length > 0 && form.title.trim() !== "Untitled Release";
+    const hasCover = !!draft.cover_url;
+    const hasTracks = draft.tracks.length > 0 && draft.tracks.length <= 20;
+    const hasDate = !!form.release_date && form.release_date >= props.today;
+    const hasStores = missingMandatoryStores.length === 0 && form.move_music_stores.length > 0;
+    const hasDeclaration = form.content_declaration != null;
+    return [
+      { key: "title", ok: hasTitle },
+      { key: "cover", ok: hasCover },
+      { key: "tracks", ok: hasTracks },
+      { key: "date", ok: hasDate },
+      { key: "stores", ok: hasStores },
+      { key: "declaration", ok: hasDeclaration },
+      { key: "qc", ok: !!props.qc?.ok },
+    ];
+  }, [draft, form, props.today, missingMandatoryStores, props.qc]);
+
+  const ready = checks.every(c => c.ok);
+
+  if (props.result) {
     return (
       <section className="panel p-8 text-center">
         <CheckCircle2 size={36} style={{ color: "var(--success)" }} className="mx-auto" />
         <h2 className="mt-4 text-xl" style={{ color: "var(--fg-primary)" }}>{tr("builder.submit_success_title")}</h2>
-        <p className="mt-2 text-sm" style={{ color: "var(--fg-secondary)" }}>{result.message}</p>
+        <p className="mt-2 text-sm" style={{ color: "var(--fg-secondary)" }}>{props.result.message}</p>
         <div className="mt-4 flex flex-wrap justify-center gap-4 text-xs" style={{ color: "var(--fg-muted)" }}>
-          <span>{tr("builder.submit_status")}: <b style={{ color: "var(--fg-primary)" }}>{tr(`status.${props.draft.status.toLowerCase()}`)}</b></span>
-          {result.upc_assigned ? <span>UPC: <b className="font-mono" style={{ color: "var(--fg-primary)" }}>{props.draft.upc ?? "—"}</b></span> : null}
-          {result.remaining_quota != null ? <span>{tr("builder.review.balance")}: <b className="font-mono" style={{ color: "var(--fg-primary)" }}>{result.remaining_quota.toLocaleString()}</b></span> : null}
+          <span>{tr("builder.submit_status")}: <b style={{ color: "var(--fg-primary)" }}>{tr(`status.${draft.status.toLowerCase()}`)}</b></span>
+          {props.result.upc_assigned ? <span>UPC: <b className="font-mono" style={{ color: "var(--fg-primary)" }}>{draft.upc ?? "—"}</b></span> : null}
+          {props.result.remaining_quota != null ? <span>{tr("builder.review.balance")}: <b className="font-mono" style={{ color: "var(--fg-primary)" }}>{props.result.remaining_quota.toLocaleString()}</b></span> : null}
         </div>
       </section>
     );
   }
+
   return (
-    <section className="panel p-8">
-      <div className="flex items-start gap-4">
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md border" style={{ borderColor: "var(--accent)", color: "var(--accent)", backgroundColor: "var(--accent-weak)" }}>
-          <Rocket size={18} />
+    <div className="space-y-6">
+      {/* 摘要 */}
+      <section className="panel">
+        <div className="border-b px-6 py-4" style={{ borderColor: "var(--border-primary)" }}>
+          <span className="label-mono">{tr("builder.submit.summary_heading")}</span>
         </div>
-        <div>
-          <h2 className="text-lg" style={{ color: "var(--fg-primary)" }}>{tr("builder.submit_title")}</h2>
-          <p className="mt-1 text-sm leading-relaxed" style={{ color: "var(--fg-secondary)" }}>{tr("builder.submit_hint")}</p>
+        <div className="grid grid-cols-2 gap-4 p-6 sm:grid-cols-3">
+          <Summary label={tr("builder.core.title")} value={form.title || "—"} />
+          <Summary label={tr("builder.core.release_type")} value={form.release_type} />
+          <Summary label={tr("builder.metadata.release_date")} value={form.release_date || "—"} />
+          <Summary label={tr("builder.metadata.genre")} value={genreName(props.genres, form.primary_genre, props.lang)} />
+          <Summary label={tr("builder.metadata.subgenre")} value={genreName(props.genres, form.move_music_subgenre, props.lang)} />
+          <Summary label={tr("builder.metadata.language")} value={form.language || "—"} />
+          <Summary label={tr("builder.lineup.heading")} value={String(draft.tracks.length)} />
+          <Summary label={tr("builder.metadata.stores_heading")} value={String(form.move_music_stores.length)} />
+          <Summary label={tr("builder.metadata.declaration_heading")} value={form.content_declaration != null ? tr(`builder.metadata.declaration_${form.content_declaration}`) : "—"} />
         </div>
-      </div>
-      <div className="mt-6 flex justify-end">
-        <button className="btn-primary" disabled={props.busy} onClick={() => void props.onSubmit()}>
-          {props.busy ? <Loader2 size={14} className="animate-spin" /> : <Rocket size={14} />} {tr("builder.submit_button")}
-        </button>
-      </div>
-    </section>
+      </section>
+
+      {/* 要求清单 */}
+      <section className="panel">
+        <div className="border-b px-6 py-4" style={{ borderColor: "var(--border-primary)" }}>
+          <span className="label-mono">{tr("builder.submit.checklist_heading")}</span>
+        </div>
+        <div className="space-y-2 p-6">
+          {checks.map(c => (
+            <div key={c.key} className="flex items-center gap-2 text-sm" style={{ color: "var(--fg-secondary)" }}>
+              {c.ok ? <CheckCircle2 size={15} style={{ color: "var(--success)" }} /> : <XCircle size={15} style={{ color: "#ef4444" }} />}
+              {tr(`builder.submit.check_${c.key}`)}
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* 预检 */}
+      <section className="panel">
+        <div className="flex items-center justify-between border-b px-6 py-4" style={{ borderColor: "var(--border-primary)" }}>
+          <span className="label-mono">{tr("builder.review.heading")}</span>
+          <button className="btn-ghost" disabled={props.busy} onClick={() => void props.onRun()}>
+            {props.busy ? <Loader2 size={14} className="animate-spin" /> : null} {tr("builder.review.run")}
+          </button>
+        </div>
+        <div className="p-6 space-y-5">
+          {props.qc ? (
+            <div>
+              <div className="flex items-center gap-2">
+                {props.qc.ok ? <CheckCircle2 size={16} style={{ color: "var(--success)" }} /> : <XCircle size={16} style={{ color: "#ef4444" }} />}
+                <span className="text-sm" style={{ color: "var(--fg-primary)" }}>{props.qc.ok ? tr("builder.review.qc_ok") : tr("builder.review.qc_fail")}</span>
+              </div>
+              <div className="mt-3 space-y-2">
+                {props.qc.checks.map(c => (
+                  <div key={c.key} className="flex items-start gap-3 rounded-md border px-4 py-3" style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-tertiary)" }}>
+                    {c.passed ? <CheckCircle2 size={14} style={{ color: "var(--success)" }} className="mt-0.5 shrink-0" /> : <AlertCircle size={14} style={{ color: "#ef4444" }} className="mt-0.5 shrink-0" />}
+                    <div className="min-w-0">
+                      <div className="text-sm" style={{ color: "var(--fg-primary)" }}>{c.label}</div>
+                      {c.issues.length > 0 ? <ul className="mt-1 list-disc pl-4 text-xs" style={{ color: "var(--fg-secondary)" }}>{c.issues.map((it, i) => <li key={i}>{it}</li>)}</ul> : null}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          ) : <p className="text-sm" style={{ color: "var(--fg-muted)" }}>{tr("builder.review.qc_pending")}</p>}
+
+          {props.estimate ? (
+            <div className="rounded-md border p-5" style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-tertiary)" }}>
+              <span className="label-mono">{tr("builder.review.quota")}</span>
+              <div className="mt-3 grid grid-cols-2 gap-4 sm:grid-cols-4">
+                <Metric label={tr("builder.review.track_count")} value={String(props.estimate.track_count)} />
+                <Metric label={tr("builder.review.missing_isrc")} value={String(props.estimate.missing_isrc_count)} />
+                <Metric label={tr("builder.review.cost")} value={props.estimate.total_points.toLocaleString()} accent />
+                <Metric label={tr("builder.review.balance")} value={props.estimate.balance != null ? props.estimate.balance.toLocaleString() : "—"} />
+              </div>
+              {props.estimate.sufficient === false ? (
+                <div className="mt-3 flex items-center gap-2 text-xs" style={{ color: "#ef4444" }}>
+                  <AlertCircle size={13} /> {tr("builder.review.insufficient")}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+        </div>
+      </section>
+
+      {/* 提交 */}
+      <section className="panel p-8">
+        <div className="flex items-start gap-4">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md border" style={{ borderColor: "var(--accent)", color: "var(--accent)", backgroundColor: "var(--accent-weak)" }}>
+            <Rocket size={18} />
+          </div>
+          <div>
+            <h2 className="text-lg" style={{ color: "var(--fg-primary)" }}>{tr("builder.submit_title")}</h2>
+            <p className="mt-1 text-sm leading-relaxed" style={{ color: "var(--fg-secondary)" }}>{tr("builder.submit_hint")}</p>
+          </div>
+        </div>
+        <div className="mt-6 flex justify-end">
+          <button className="btn-primary" disabled={props.busy || !ready} onClick={() => void props.onSubmit()}>
+            {props.busy ? <Loader2 size={14} className="animate-spin" /> : <Rocket size={14} />} {tr("builder.submit_button")}
+          </button>
+        </div>
+      </section>
+    </div>
   );
 }
 
@@ -697,7 +1447,7 @@ function EntitySelect(props: {
       <div className="flex items-center justify-between">
         <span className="label-mono">{props.label}</span>
         <button className="text-xs hover:text-[var(--accent)]" style={{ color: "var(--fg-muted)" }} disabled={props.disabled} onClick={() => setAdding(a => !a)}>
-          <Plus size={12} className="inline" /> {props.tr("builder.details.new_entity")}
+          <Plus size={12} className="inline" /> {props.tr("builder.metadata.new_entity")}
         </button>
       </div>
       <select className={INPUT + " mt-1.5"} style={borderStyle} value={props.value} disabled={props.disabled} onChange={e => props.onChange(e.target.value)}>
@@ -706,12 +1456,21 @@ function EntitySelect(props: {
       </select>
       {adding ? (
         <div className="mt-2 flex gap-2">
-          <input className={INPUT} style={borderStyle} value={name} placeholder={props.tr("builder.details.entity_name")} onChange={e => setName(e.target.value)} />
+          <input className={INPUT} style={borderStyle} value={name} placeholder={props.tr("builder.metadata.entity_name")} onChange={e => setName(e.target.value)} />
           <button className="btn-ghost" disabled={busy} onClick={() => void create()}>
-            {busy ? <Loader2 size={13} className="animate-spin" /> : props.tr("builder.details.entity_add")}
+            {busy ? <Loader2 size={13} className="animate-spin" /> : props.tr("builder.metadata.entity_add")}
           </button>
         </div>
       ) : null}
+    </div>
+  );
+}
+
+function Summary({ label, value }: { label: string; value: string }): React.ReactElement {
+  return (
+    <div>
+      <div className="label-mono">{label}</div>
+      <div className="mt-1 truncate text-sm" style={{ color: "var(--fg-primary)" }}>{value}</div>
     </div>
   );
 }
@@ -737,4 +1496,15 @@ function Metric({ label, value, accent }: { label: string; value: string; accent
 function genreLabel(g: GenreDto, lang: string): string {
   if (lang.startsWith("zh")) return g.name_zh ?? g.name_en ?? g.code;
   return g.name_en ?? g.name_zh ?? g.code;
+}
+
+function languageLabel(l: LanguageDto, lang: string): string {
+  const name = lang.startsWith("zh") ? (l.name_zh || l.name_en) : (l.name_en || l.name_zh);
+  return name ? `${l.code} · ${name}` : l.code;
+}
+
+function genreName(genres: GenreDto[], code: string | null, lang: string): string {
+  if (!code) return "—";
+  const g = genres.find(x => x.code === code);
+  return g ? genreLabel(g, lang) : code;
 }

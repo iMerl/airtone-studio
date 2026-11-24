@@ -23,11 +23,13 @@ import {
   DISTRIBUTION_STATUS_DTO_SCHEMA,
   DISTRIBUTION_VERIFY_OTP_DTO_SCHEMA,
   ENTITY_CREATE_DTO_SCHEMA,
+  ENTITY_UPDATE_DTO_SCHEMA,
   RELEASE_CREATE_DTO_SCHEMA,
   RELEASE_PATCH_DTO_SCHEMA,
   TRACK_CONTRIBUTORS_PATCH_DTO_SCHEMA,
   TRACK_PATCH_DTO_SCHEMA,
   TRACK_REORDER_DTO_SCHEMA,
+  WORKPLACE_DECLARATION_EVIDENCE_TYPE,
   WORKPLACE_ENTITY_TYPE,
 } from "@airtone/shared";
 import { DistributionService, type UploadedFile } from "./distribution.service";
@@ -56,6 +58,10 @@ const CONSUMPTION_EXPORT_QUERY_SCHEMA = z.object({
 
 const GENRE_LIST_QUERY_SCHEMA = z.object({
   refresh: z.enum(["1", "true"]).optional(),
+});
+
+const DECLARATION_EVIDENCE_MULTIPART_SCHEMA = z.object({
+  evidence_type: z.enum(WORKPLACE_DECLARATION_EVIDENCE_TYPE),
 });
 
 const REVENUE_TREND_QUERY_SCHEMA = z.object({
@@ -187,6 +193,26 @@ export class DistributionController {
     return this.svc.uploadCover(id, file);
   }
 
+  @Post("releases/:id/declaration-evidence")
+  async uploadDeclarationEvidence(@Param("id", ParseIntPipe) id: number, @Req() req: any) {
+    let evidenceType = "";
+    let file: UploadedFile | null = null;
+    for await (const part of req.parts?.() ?? []) {
+      if (part.type === "file") {
+        file = {
+          buffer: await part.toBuffer(),
+          filename: part.filename || "evidence",
+          mimeType: part.mimetype || "application/octet-stream",
+        };
+      } else if (part.fieldname === "evidence_type") {
+        evidenceType = String(part.value ?? "");
+      }
+    }
+    if (!file) throw new BadRequestException({ error: "VALIDATION_FAILED", message: "未收到证据文件" });
+    const { evidence_type } = this.parse(DECLARATION_EVIDENCE_MULTIPART_SCHEMA, { evidence_type: evidenceType });
+    return this.svc.uploadDeclarationEvidence(id, evidence_type, file);
+  }
+
   @Post("releases/:id/tracks")
   async uploadTracks(@Param("id", ParseIntPipe) id: number, @Req() req: any) {
     const files: UploadedFile[] = [];
@@ -249,7 +275,8 @@ export class DistributionController {
 
   @Get("entities")
   async entities(@Query() query: unknown) {
-    return this.svc.entities(this.parse(LIST_ENTITY_QUERY_SCHEMA, query));
+    const p = this.parse(LIST_ENTITY_QUERY_SCHEMA, query);
+    return this.svc.entities({ entity_type: p.type, q: p.q, limit: p.limit });
   }
 
   @Post("entities")
@@ -257,9 +284,51 @@ export class DistributionController {
     return this.svc.createEntity(this.parse(ENTITY_CREATE_DTO_SCHEMA, body));
   }
 
+  @Get("entities/:id")
+  async entityDetail(@Param("id", ParseIntPipe) id: number) {
+    return this.svc.entityDetail(id);
+  }
+
+  @Patch("entities/:id")
+  async updateEntity(@Param("id", ParseIntPipe) id: number, @Body() body: unknown) {
+    return this.svc.updateEntity(id, this.parse(ENTITY_UPDATE_DTO_SCHEMA, body));
+  }
+
+  @Delete("entities/:id")
+  async deleteEntity(@Param("id", ParseIntPipe) id: number) {
+    return this.svc.deleteEntity(id);
+  }
+
+  @Post("entities/:id/avatar")
+  async uploadEntityAvatar(@Param("id", ParseIntPipe) id: number, @Req() req: any) {
+    const part = await req.file?.();
+    if (!part) throw new BadRequestException({ error: "VALIDATION_FAILED", message: "未收到头像文件" });
+    const file: UploadedFile = {
+      buffer: await part.toBuffer(),
+      filename: part.filename || "avatar",
+      mimeType: part.mimetype || "application/octet-stream",
+    };
+    return this.svc.uploadEntityAvatar(id, file);
+  }
+
   @Get("genres")
   async genres(@Query() query: unknown) {
     const { refresh } = this.parse(GENRE_LIST_QUERY_SCHEMA, query);
     return this.svc.genres({ refresh: refresh !== undefined });
+  }
+
+  @Get("territories")
+  async territories() {
+    return this.svc.territories();
+  }
+
+  @Get("languages")
+  async languages() {
+    return this.svc.languages();
+  }
+
+  @Get("dsp-rules")
+  async dspRules() {
+    return this.svc.dspRules();
   }
 }

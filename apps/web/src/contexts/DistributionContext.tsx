@@ -5,9 +5,13 @@ import type {
   DistributionAccountDto,
   DistributionLoginResultDto,
   DistributionStatusDto,
+  DspRuleListDto,
+  EntityCreateDto,
+  EntityDetailDto,
   EntityListDto,
-  EntitySummaryDto,
+  EntityUpdateDto,
   GenreListDto,
+  LanguageListDto,
   QcGuardResultDto,
   QuotaBalanceDto,
   QuotaConsumptionPageDto,
@@ -20,8 +24,10 @@ import type {
   ReleaseSummaryPageDto,
   RevenueSummaryDto,
   RevenueTrendPageDto,
+  TerritoryListDto,
   TrackPatchDto,
   TrackReorderDto,
+  WorkplaceDeclarationEvidenceType,
 } from "@airtone/shared";
 import { useApiKey } from "./ApiKeyContext.js";
 
@@ -46,6 +52,8 @@ export function distributionErrorKey(code: string): string {
   switch (code) {
     case "QUOTA_INSUFFICIENT": return "errors.quota_insufficient";
     case "ROLE_NOT_ALLOWED": return "errors.role_not_allowed";
+    case "NOT_FOUND": return "errors.not_found";
+    case "CONFLICT": return "errors.conflict";
     case "RELEASE_NOT_EDITABLE": return "errors.release_not_editable";
     case "VALIDATION_FAILED": return "errors.validation";
     case "UPSTREAM_UNAVAILABLE": return "errors.upstream_unavailable";
@@ -88,6 +96,7 @@ export interface DistributionApi {
   getDraft: (id: number) => Promise<ReleaseDraftDto>;
   patchRelease: (id: number, body: ReleasePatchDto) => Promise<ReleaseDraftDto>;
   uploadCover: (id: number, file: File) => Promise<ReleaseDraftDto>;
+  uploadDeclarationEvidence: (id: number, evidenceType: WorkplaceDeclarationEvidenceType, file: File) => Promise<ReleaseDraftDto>;
   uploadTracks: (id: number, files: File[]) => Promise<ReleaseDraftDto>;
   patchTrack: (id: number, trackId: number, body: TrackPatchDto) => Promise<ReleaseDraftDto>;
   updateContributors: (id: number, trackId: number, contributors: ContributorDto[]) => Promise<ReleaseDraftDto>;
@@ -97,8 +106,15 @@ export interface DistributionApi {
   quotaEstimate: (id: number) => Promise<ReleaseQuotaEstimateDto>;
   submit: (id: number) => Promise<ReleaseSubmitResultDto>;
   entities: (p?: { entity_type?: string; q?: string; limit?: number }) => Promise<EntityListDto>;
-  createEntity: (p: { name: string; entity_type: string }) => Promise<EntitySummaryDto>;
+  createEntity: (p: EntityCreateDto) => Promise<EntityDetailDto>;
+  entityDetail: (id: number) => Promise<EntityDetailDto>;
+  updateEntity: (id: number, p: EntityUpdateDto) => Promise<EntityDetailDto>;
+  deleteEntity: (id: number) => Promise<{ deleted: boolean }>;
+  uploadEntityAvatar: (id: number, file: File) => Promise<EntityDetailDto>;
   genres: () => Promise<GenreListDto>;
+  territories: () => Promise<TerritoryListDto>;
+  languages: () => Promise<LanguageListDto>;
+  dspRules: () => Promise<DspRuleListDto>;
 }
 
 interface DistributionCtxShape {
@@ -200,6 +216,12 @@ export function DistributionProvider({ children }: { children: React.ReactNode }
       form.append("file", file);
       return request<ReleaseDraftDto>(`${BASE}/releases/${id}/cover`, { method: "POST", body: form });
     },
+    uploadDeclarationEvidence: async (id, evidenceType, file) => {
+      const form = new FormData();
+      form.append("evidence_type", evidenceType);
+      form.append("file", file);
+      return request<ReleaseDraftDto>(`${BASE}/releases/${id}/declaration-evidence`, { method: "POST", body: form });
+    },
     uploadTracks: async (id, files) => {
       const form = new FormData();
       for (const f of files) form.append("files", f);
@@ -218,8 +240,19 @@ export function DistributionProvider({ children }: { children: React.ReactNode }
       return r;
     },
     entities: (p = {}) => request<EntityListDto>(`${BASE}/entities${qs({ type: p.entity_type, q: p.q, limit: p.limit })}`),
-    createEntity: (p) => json<EntitySummaryDto>(`${BASE}/entities`, "POST", p),
+    createEntity: (p) => json<EntityDetailDto>(`${BASE}/entities`, "POST", p),
+    entityDetail: (id) => request<EntityDetailDto>(`${BASE}/entities/${id}`),
+    updateEntity: (id, p) => json<EntityDetailDto>(`${BASE}/entities/${id}`, "PATCH", p),
+    deleteEntity: (id) => json<{ deleted: boolean }>(`${BASE}/entities/${id}`, "DELETE"),
+    uploadEntityAvatar: async (id, file) => {
+      const form = new FormData();
+      form.append("file", file);
+      return request<EntityDetailDto>(`${BASE}/entities/${id}/avatar`, { method: "POST", body: form });
+    },
     genres: () => request<GenreListDto>(`${BASE}/genres`),
+    territories: () => request<TerritoryListDto>(`${BASE}/territories`),
+    languages: () => request<LanguageListDto>(`${BASE}/languages`),
+    dspRules: () => request<DspRuleListDto>(`${BASE}/dsp-rules`),
   }), [json, request, refresh]);
 
   const value = useMemo<DistributionCtxShape>(

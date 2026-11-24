@@ -185,8 +185,11 @@ export class WorkplaceClient {
         throw new WorkplaceError("AUTH_RATE_LIMITED", message, status, detail);
       case 503:
         throw new WorkplaceError("UPSTREAM_UNAVAILABLE", message, status, detail);
-      case 400:
+      case 404:
+        throw new WorkplaceError("NOT_FOUND", message, status, detail);
       case 409:
+        throw new WorkplaceError("CONFLICT", message, status, detail);
+      case 400:
       case 422:
         throw new WorkplaceError("VALIDATION_FAILED", message, status, detail);
       default:
@@ -388,6 +391,18 @@ export class WorkplaceClient {
     return (res.body ?? {}) as Record<string, unknown>;
   }
 
+  async uploadDeclarationEvidence(
+    releaseId: number,
+    evidenceType: string,
+    file: { buffer: Buffer; filename: string; mimeType: string },
+  ): Promise<Record<string, unknown>> {
+    const form = new FormData();
+    form.append("evidence_type", evidenceType);
+    form.append("file", new Blob([new Uint8Array(file.buffer)], { type: file.mimeType }), file.filename);
+    const res = await this.request(`/api/release/${releaseId}/declaration-evidence`, { method: "POST", form });
+    return (res.body ?? {}) as Record<string, unknown>;
+  }
+
   async uploadTracks(releaseId: number, files: Array<{ buffer: Buffer; filename: string; mimeType: string }>): Promise<Record<string, unknown>> {
     const form = new FormData();
     for (const f of files) {
@@ -431,6 +446,7 @@ export class WorkplaceClient {
   }
 
   // ---------- 目录 ----------
+  // 用户侧实体（`/api/me/entities*`）直接返回 `{items}` / `{item}`，无移动网关信封。
 
   async listEntities(params: { entityType: string; q?: string; limit?: number }): Promise<unknown[]> {
     const { body } = await this.request("/api/me/entities", {
@@ -440,13 +456,46 @@ export class WorkplaceClient {
     return Array.isArray(items) ? items : [];
   }
 
-  async createEntity(entityType: string, name: string, country?: string): Promise<Record<string, unknown>> {
+  async getEntity(entityId: number): Promise<Record<string, unknown>> {
+    const { body } = await this.request(`/api/me/entities/${entityId}`);
+    return ((body as Record<string, unknown> | null)?.item ?? {}) as Record<string, unknown>;
+  }
+
+  async createEntity(
+    entityType: string,
+    payload: { name: string; country?: string | null; notes?: Record<string, unknown> | null },
+  ): Promise<Record<string, unknown>> {
     const { body } = await this.request("/api/me/entities", {
       method: "POST",
       query: { type: entityType },
-      body: { name, country },
+      body: { name: payload.name, country: payload.country, notes: payload.notes },
     });
     return ((body as Record<string, unknown> | null)?.item ?? {}) as Record<string, unknown>;
+  }
+
+  async updateEntity(
+    entityId: number,
+    payload: { name: string; country?: string | null; notes?: Record<string, unknown> | null },
+  ): Promise<Record<string, unknown>> {
+    const { body } = await this.request(`/api/me/entities/${entityId}`, {
+      method: "PATCH",
+      body: { name: payload.name, country: payload.country, notes: payload.notes },
+    });
+    return ((body as Record<string, unknown> | null)?.item ?? {}) as Record<string, unknown>;
+  }
+
+  async deleteEntity(entityId: number): Promise<void> {
+    await this.request(`/api/me/entities/${entityId}`, { method: "DELETE" });
+  }
+
+  async uploadEntityAvatar(
+    entityId: number,
+    file: { buffer: Buffer; filename: string; mimeType: string },
+  ): Promise<Record<string, unknown>> {
+    const form = new FormData();
+    form.append("file", new Blob([new Uint8Array(file.buffer)], { type: file.mimeType }), file.filename);
+    const res = await this.request(`/api/me/entities/${entityId}/avatar`, { method: "POST", form });
+    return (res.body ?? {}) as Record<string, unknown>;
   }
 
   /** 拉取上游流派名录（仅用于脚本重建本地快照，见 scripts/sync-genres.cjs）。 */
@@ -454,5 +503,14 @@ export class WorkplaceClient {
     const { body } = await this.request("/api/genres");
     const items = (body as Record<string, unknown> | null)?.items;
     return Array.isArray(items) ? items : [];
+  }
+
+  /** 拉取上游 DSP 上架门店规则（含 mandatory / SLA / optional 标记）。 */
+  async listDspRules(): Promise<{ items: unknown[]; slaCost: number | null }> {
+    const { body } = await this.request("/api/move-music/dsp-rules");
+    const raw = (body ?? {}) as Record<string, unknown>;
+    const items = Array.isArray(raw.items) ? raw.items : [];
+    const slaCost = typeof raw.sla_cost === "number" && Number.isFinite(raw.sla_cost) ? raw.sla_cost : null;
+    return { items, slaCost };
   }
 }

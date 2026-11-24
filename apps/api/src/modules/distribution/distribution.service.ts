@@ -3,8 +3,12 @@ import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
 import type {
   ContributorDto,
-  EntitySummaryDto,
+  DspRuleListDto,
+  EntityCreateDto,
+  EntityDetailDto,
+  EntityUpdateDto,
   GenreDto,
+  LanguageDto,
   QcGuardResultDto,
   QuotaBalanceDto,
   QuotaConsumptionDto,
@@ -18,8 +22,10 @@ import type {
   ReleaseSummaryPageDto,
   RevenueSummaryDto,
   RevenueTrendPageDto,
+  TerritoryGroupDto,
   TrackPatchDto,
   TrackReorderDto,
+  WorkplaceDeclarationEvidenceType,
 } from "@airtone/shared";
 import { QUOTA_COST_DEFAULTS } from "@airtone/shared";
 import * as fs from "node:fs";
@@ -49,7 +55,8 @@ function toHttpException(e: WorkplaceError): HttpException {
     : e.code === "AUTH_TOO_MANY_ATTEMPTS" || e.code === "AUTH_RATE_LIMITED" || e.status === 429 ? HttpStatus.TOO_MANY_REQUESTS
     : e.code === "QUOTA_INSUFFICIENT" || e.code === "ROLE_NOT_ALLOWED" || e.status === 403 ? HttpStatus.FORBIDDEN
     : e.code === "VALIDATION_FAILED" || e.status === 400 || e.status === 422 ? HttpStatus.BAD_REQUEST
-    : e.status === 404 ? HttpStatus.NOT_FOUND
+    : e.code === "NOT_FOUND" || e.status === 404 ? HttpStatus.NOT_FOUND
+    : e.code === "CONFLICT" || e.status === 409 ? HttpStatus.CONFLICT
     : e.code === "UPSTREAM_UNAVAILABLE" || e.status === 503 ? HttpStatus.SERVICE_UNAVAILABLE
     : HttpStatus.BAD_GATEWAY;
   return new HttpException({ error: e.code, message: e.message, detail: e.detail }, status);
@@ -60,6 +67,10 @@ export class DistributionService {
   private readonly logger = new Logger(DistributionService.name);
   /** 流派名录本地快照缓存（进程内只读一次）。 */
   private genreCatalog: GenreDto[] | null = null;
+  /** 区域（国家/地区）本地快照缓存。 */
+  private territoryCatalog: TerritoryGroupDto[] | null = null;
+  /** 语言目录本地快照缓存。 */
+  private languageCatalog: LanguageDto[] | null = null;
 
   constructor(
     private readonly session: WorkplaceSessionService,
@@ -98,15 +109,15 @@ export class DistributionService {
     return typeof value === "boolean" ? value : null;
   }
 
-  /** 封面存储值 → 浏览器可直接加载的地址：外链透传、本地 /static 补站点前缀、私有 OSS key 换签名预览地址。 */
-  private async resolveCoverUrl(client: WorkplaceClient, value: string | null): Promise<string | null> {
+  /** 资源存储值 → 浏览器可直接加载的地址：外链透传、本地 /static 补站点前缀、私有 OSS key 换签名预览地址。 */
+  private async resolveAssetUrl(client: WorkplaceClient, value: string | null): Promise<string | null> {
     if (!value) return null;
     if (/^https?:\/\//i.test(value)) return value;
     if (value.startsWith("/static/")) return `${client.baseUrl}${value}`;
     try {
       return await client.assetPreviewUrl(value);
     } catch (e) {
-      this.logger.warn(`封面预览地址获取失败（${value}）：${e instanceof Error ? e.message : e}`);
+      this.logger.warn(`资源预览地址获取失败（${value}）：${e instanceof Error ? e.message : e}`);
       return null;
     }
   }
@@ -338,7 +349,7 @@ export class DistributionService {
         status: String(d.status ?? ""),
         catalogue_number: this.str(d.catalogue_number),
         upc: this.str(d.upc),
-        cover_url: await this.resolveCoverUrl(client, this.str(d.cover_url)),
+        cover_url: await this.resolveAssetUrl(client, this.str(d.cover_url)),
         release_date: this.str(d.release_date),
         language: this.str(d.language),
         primary_genre: this.str(d.primary_genre),
@@ -465,6 +476,51 @@ export class DistributionService {
     });
   }
 
+  /**
+   * 上传内容版权声明的证据文件（对齐上游 `POST /api/release/{id}/declaration-evidence`）。
+   *
+   * - `license`：声明选项 4，仅 PDF。
+   * - `proof_of_purchase`：声明选项 5，PDF / JPG / PNG。
+   */
+  async uploadDeclarationEvidence(
+    releaseId: number,
+    evidenceType: WorkplaceDeclarationEvidenceType,
+    file: UploadedFile,
+  ): Promise<ReleaseDraftDto> {
+    const isPdf = file.buffer.length >= 5 && file.buffer.toString("ascii", 0, 5) === "%PDF-";
+    const imageMime = detectImageMime(file.buffer);
+    let mimeType: string;
+    if (evidenceType === "license") {
+      if (!isPdf) {
+        throw new BadRequestException({
+          error: "VALIDATION_FAILED",
+          message: "授权文件（license）仅支持 PDF",
+          detail: { filename: file.filename },
+        });
+      }
+      mimeType = "application/pdf";
+    } else if (isPdf) {
+      mimeType = "application/pdf";
+    } else if (imageMime === "image/jpeg" || imageMime === "image/png") {
+      mimeType = imageMime;
+    } else {
+      throw new BadRequestException({
+        error: "VALIDATION_FAILED",
+        message: "购买证明（proof_of_purchase）仅支持 PDF / JPG / PNG",
+        detail: { filename: file.filename },
+      });
+    }
+    const ext = mimeType === "application/pdf" ? "pdf" : mimeType === "image/png" ? "png" : "jpg";
+    return this.withClient(async (client) => {
+      const updated = await client.uploadDeclarationEvidence(releaseId, evidenceType, {
+        buffer: file.buffer,
+        filename: `declaration_${evidenceType}.${ext}`,
+        mimeType,
+      });
+      return this.flattenDraft(updated);
+    });
+  }
+
   async uploadTracks(releaseId: number, files: UploadedFile[]): Promise<ReleaseDraftDto> {
     if (files.length === 0) throw new BadRequestException({ error: "VALIDATION_FAILED", message: "未收到音频文件" });
 
@@ -503,12 +559,16 @@ export class DistributionService {
       if (dto.language !== undefined) body.language = dto.language;
       if (dto.genre_code !== undefined) body.genre_code = dto.genre_code;
       else if (dto.genre !== undefined) body.genre = dto.genre;
+      if (dto.keywords !== undefined) body.keywords = dto.keywords;
+      if (dto.caption !== undefined) body.caption = dto.caption;
 
-      if (dto.ai_declaration !== undefined) {
+      if (dto.meta_data !== undefined || dto.ai_declaration !== undefined) {
         // 上游 meta_data 为整体替换，先读回现值再合并，避免丢失其他键
         const current = this.flattenDraft(await client.getRelease(releaseId));
         const track = current.tracks.find((t) => t.id === trackId);
-        body.meta_data = { ...(track?.meta_data ?? {}), ai_declaration: dto.ai_declaration };
+        const merged: Record<string, unknown> = { ...(track?.meta_data ?? {}), ...(dto.meta_data ?? {}) };
+        if (dto.ai_declaration !== undefined) merged.ai_declaration = dto.ai_declaration;
+        body.meta_data = merged;
       }
       if (Object.keys(body).length === 0) return this.flattenDraft(await client.getRelease(releaseId));
       return this.flattenDraft(await client.patchTrack(releaseId, trackId, body));
@@ -603,38 +663,101 @@ export class DistributionService {
 
   // ---------- 目录 ----------
 
-  async entities(params: { entity_type?: string; q?: string; limit?: number }): Promise<{ items: EntitySummaryDto[] }> {
+  /** 上游实体 dict → 前端视图（含头像可加载地址）。 */
+  private async mapEntity(client: WorkplaceClient, raw: unknown): Promise<EntityDetailDto> {
+    const e = this.rec(raw);
+    const ownerId = this.num(e.owner_id);
+    const avatar = this.str(e.avatar);
+    const mmRaw = e.move_music && typeof e.move_music === "object" ? this.rec(e.move_music) : null;
+    return {
+      id: Number(e.id ?? 0),
+      name: String(e.name ?? ""),
+      entity_type: String(e.entity_type ?? "").toLowerCase(),
+      avatar,
+      avatar_url: await this.resolveAssetUrl(client, avatar),
+      country: this.str(e.country),
+      owner_id: ownerId,
+      is_global: ownerId === null,
+      notes: e.notes && typeof e.notes === "object" ? (e.notes as Record<string, unknown>) : null,
+      canonical_id: this.num(e.canonical_id),
+      canonical_name: this.str(e.canonical_name),
+      external_profiles: Array.isArray(e.external_profiles)
+        ? e.external_profiles.map((rawProfile: unknown) => {
+            const p = this.rec(rawProfile);
+            return {
+              platform: String(p.platform ?? ""),
+              external_id: this.str(p.external_id),
+              url: this.str(p.url),
+              verified_at: this.str(p.verified_at),
+            };
+          })
+        : [],
+      move_music: mmRaw
+        ? {
+            external_id: this.str(mmRaw.external_id),
+            sync_status: this.str(mmRaw.sync_status),
+            last_synced_at: this.str(mmRaw.last_synced_at),
+          }
+        : null,
+    };
+  }
+
+  async entities(params: { entity_type?: string; q?: string; limit?: number }): Promise<{ items: EntityDetailDto[] }> {
     return this.withClient(async (client) => {
       const items = await client.listEntities({
         entityType: params.entity_type ?? "artist",
         q: params.q,
         limit: params.limit ?? 100,
       });
-      return {
-        items: items.map((raw) => {
-          const e = this.rec(raw);
-          return {
-            id: Number(e.id ?? 0),
-            name: String(e.name ?? ""),
-            entity_type: String(e.entity_type ?? ""),
-            avatar: this.str(e.avatar),
-            country: this.str(e.country),
-          };
-        }),
-      };
+      return { items: await Promise.all(items.map((raw) => this.mapEntity(client, raw))) };
     });
   }
 
-  async createEntity(dto: { name: string; entity_type: string }): Promise<EntitySummaryDto> {
+  async entityDetail(entityId: number): Promise<EntityDetailDto> {
+    return this.withClient(async (client) => this.mapEntity(client, await client.getEntity(entityId)));
+  }
+
+  async createEntity(dto: EntityCreateDto): Promise<EntityDetailDto> {
     return this.withClient(async (client) => {
-      const created = this.rec(await client.createEntity(dto.entity_type, dto.name));
-      return {
-        id: Number(created.id ?? 0),
-        name: String(created.name ?? dto.name),
-        entity_type: String(created.entity_type ?? dto.entity_type),
-        avatar: this.str(created.avatar),
-        country: this.str(created.country),
-      };
+      const created = await client.createEntity(dto.entity_type, {
+        name: dto.name,
+        country: dto.country ?? null,
+        notes: dto.notes ?? null,
+      });
+      return this.mapEntity(client, created);
+    });
+  }
+
+  async updateEntity(entityId: number, dto: EntityUpdateDto): Promise<EntityDetailDto> {
+    return this.withClient(async (client) => {
+      const updated = await client.updateEntity(entityId, {
+        name: dto.name,
+        country: dto.country ?? null,
+        notes: dto.notes ?? null,
+      });
+      return this.mapEntity(client, updated);
+    });
+  }
+
+  async deleteEntity(entityId: number): Promise<{ deleted: boolean }> {
+    return this.withClient(async (client) => {
+      await client.deleteEntity(entityId);
+      return { deleted: true };
+    });
+  }
+
+  async uploadEntityAvatar(entityId: number, file: UploadedFile): Promise<EntityDetailDto> {
+    const mime = detectImageMime(file.buffer);
+    if (!mime) {
+      throw new BadRequestException({ error: "VALIDATION_FAILED", message: "头像仅支持 JPG / PNG / WEBP", detail: { filename: file.filename } });
+    }
+    return this.withClient(async (client) => {
+      await client.uploadEntityAvatar(entityId, {
+        buffer: file.buffer,
+        filename: `avatar.${extensionForImageMime(mime)}`,
+        mimeType: mime,
+      });
+      return this.mapEntity(client, await client.getEntity(entityId));
     });
   }
 
@@ -678,6 +801,92 @@ export class DistributionService {
       this.logger.warn(
         `流派名录快照读取失败（${file}）：${e instanceof Error ? e.message : e}；请运行 node scripts/sync-genres.cjs 生成`,
       );
+      return [];
+    }
+  }
+
+  /**
+   * 区域（国家/地区）分组名录。
+   *
+   * 与流派一致：数据近乎静态（对齐上游 `/static/territories.json`），读本地快照，
+   * 令牌过期时也能正常渲染发行区域选择。
+   */
+  territories(): { items: TerritoryGroupDto[] } {
+    return { items: this.loadTerritoryCatalog() };
+  }
+
+  /** 语言目录（对齐上游 `/static/languages.json`）。 */
+  languages(): { items: LanguageDto[] } {
+    return { items: this.loadLanguageCatalog() };
+  }
+
+  /** DSP 上架门店规则（直连上游，随 Move Music 门店同步变化）。 */
+  async dspRules(): Promise<DspRuleListDto> {
+    return this.withClient(async (client) => {
+      const { items, slaCost } = await client.listDspRules();
+      return {
+        items: items.map((raw) => {
+          const r = this.rec(raw);
+          return {
+            store_id: String(r.store_id ?? "").trim(),
+            dsp_name: String(r.dsp_name ?? ""),
+            availability: this.str(r.availability),
+            rule_type: this.str(r.rule_type),
+            rule_detail: this.str(r.rule_detail),
+            is_mandatory: Boolean(r.is_mandatory),
+            is_selectable: Boolean(r.is_selectable),
+            is_conditional: Boolean(r.is_conditional),
+            is_sla_plan: Boolean(r.is_sla_plan),
+            is_bulk_route: Boolean(r.is_bulk_route),
+            is_upcoming: Boolean(r.is_upcoming),
+          };
+        }),
+        sla_cost: slaCost,
+      };
+    });
+  }
+
+  private loadTerritoryCatalog(): TerritoryGroupDto[] {
+    if (this.territoryCatalog) return this.territoryCatalog;
+    const file = path.resolve(__dirname, "../../../assets/territories.json");
+    try {
+      const raw = JSON.parse(fs.readFileSync(file, "utf8")) as unknown;
+      const groups = Array.isArray(raw) ? raw : [];
+      this.territoryCatalog = groups.map((item) => {
+        const g = this.rec(item);
+        const countries = Array.isArray(g.countries) ? g.countries : [];
+        return {
+          continent: String(g.continent ?? ""),
+          countries: countries.map((c: unknown) => {
+            const country = this.rec(c);
+            return { code: String(country.code ?? ""), name: String(country.name ?? "") };
+          }),
+        };
+      });
+      return this.territoryCatalog;
+    } catch (e) {
+      this.logger.warn(`区域名录快照读取失败（${file}）：${e instanceof Error ? e.message : e}`);
+      return [];
+    }
+  }
+
+  private loadLanguageCatalog(): LanguageDto[] {
+    if (this.languageCatalog) return this.languageCatalog;
+    const file = path.resolve(__dirname, "../../../assets/languages.json");
+    try {
+      const raw = JSON.parse(fs.readFileSync(file, "utf8")) as unknown;
+      const langs = Array.isArray(raw) ? raw : [];
+      this.languageCatalog = langs.map((item) => {
+        const l = this.rec(item);
+        return {
+          code: String(l.code ?? ""),
+          name_en: this.str(l.name_en),
+          name_zh: this.str(l.name_zh),
+        };
+      });
+      return this.languageCatalog;
+    } catch (e) {
+      this.logger.warn(`语言目录快照读取失败（${file}）：${e instanceof Error ? e.message : e}`);
       return [];
     }
   }
@@ -733,6 +942,7 @@ export class DistributionService {
       ? r.tracks.map((rawTrack: unknown) => {
           const rt = this.rec(rawTrack);
           const t = this.rec(rt.track);
+          const md = this.rec(t.meta_data);
           const contributorsRaw = rt.contributors ?? t.contributors;
           return {
             id: Number(t.id ?? 0),
@@ -744,12 +954,21 @@ export class DistributionService {
             audio_url: this.str(t.audio_url),
             language: this.str(t.language),
             genre_code: this.str(t.genre_code),
-            ai_declaration: this.str(this.rec(t.meta_data).ai_declaration),
-            meta_data: this.rec(t.meta_data),
+            subgenre_code: this.str(md.subgenre_code),
+            keywords: this.str(t.keywords),
+            caption: this.str(t.caption),
+            ai_declaration: this.str(md.ai_declaration),
+            explicit: Boolean(md.explicit),
+            album_only: Boolean(md.album_only),
+            mix_name: this.str(md.mix_name),
+            meta_data: md,
             contributors: Array.isArray(contributorsRaw) ? contributorsRaw.map((c) => this.flattenContributor(c)) : [],
           };
         })
       : [];
+    const moveMusic = this.rec(r.move_music_meta);
+    const contributorList = Array.isArray(r.contributors) ? r.contributors : [];
+    const stores = moveMusic.move_music_stores;
     return {
       id: Number(r.id ?? 0),
       title: String(r.title ?? ""),
@@ -770,7 +989,17 @@ export class DistributionService {
       countries: Array.isArray(r.countries) ? r.countries.map((c: unknown) => String(c)) : null,
       youtube_declaration: Boolean(r.youtube_declaration),
       copyright_holder: this.str(r.copyright_holder),
+      copyright_holder_year: this.str(r.copyright_holder_year),
+      publisher: this.str(r.publisher),
+      publisher_year: this.str(r.publisher_year),
+      exclusive_shop: this.num(r.exclusive_shop),
+      exclusive_date: this.str(r.exclusive_date),
+      dolby_atmos: Boolean(r.dolby_atmos),
       content_declaration: this.num(r.content_declaration),
+      declaration_evidence: r.declaration_evidence && typeof r.declaration_evidence === "object" ? (r.declaration_evidence as Record<string, unknown>) : null,
+      move_music_subgenre: this.str(moveMusic.move_music_subgenre),
+      move_music_stores: Array.isArray(stores) ? stores.map((s: unknown) => String(s)) : null,
+      contributors: contributorList.map((c) => this.flattenContributor(c)),
       youtube_cid_strategy: String(r.youtube_cid_strategy ?? "MONETIZE"),
       submitted_at: this.str(r.submitted_at),
       created_at: this.str(r.created_at),

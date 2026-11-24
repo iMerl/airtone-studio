@@ -65,6 +65,10 @@
         "label_en": "MY RELEASES",
         "label_zh": "My Releases"
       },
+      "entities": {
+        "label_en": "MY ENTITIES",
+        "label_zh": "My Entities"
+      },
       "builder": {
         "label_en": "RELEASE BUILDER",
         "label_zh": "Release Builder"

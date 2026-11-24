@@ -18,7 +18,7 @@
 
 ### 1.1 背景
 
-AirTone Studio 现有 `Distribution/Release`（全球 DSP 发行）与 `Distribution/Isrc`（申请 ISRC）两个页面**仅为静态展示壳**，无任何数据与交互。与此同时，Melosian Workplace 已建成完整的用户端发行体系（素材库 → 发行编排 → 提交审核 → 配额计费 → 上游分发），且 AirTone 已被 Workplace 侧栏作为官方能力入口（`/airtone`）。
+AirTone Studio 的发行模块此前仅有 `Distribution/Release`（全球 DSP 发行）与 `Distribution/Isrc`（申请 ISRC）两个**静态展示壳**，无任何数据与交互（该两页现已移除）。与此同时，Melosian Workplace 已建成完整的用户端发行体系（素材库 → 发行编排 → 提交审核 → 配额计费 → 上游分发），且 AirTone 已被 Workplace 侧栏作为官方能力入口（`/airtone`）。
 
 本次要把 AirTone 从「本地音频加工工具」延伸为「**制作 → 发行**一体化入口」：在 AirTone 内以 Workplace 账号登录，直接完成发行创建与提交，并追踪发行状态。
 
@@ -44,8 +44,8 @@ AirTone Studio 现有 `Distribution/Release`（全球 DSP 发行）与 `Distribu
 
 | 优先级 | 能力 |
 |---|---|
-| **P0** | Workplace 账号登录（含 OTP）、RELEASE QUOTA 余额与流水、MY RELEASES 列表与详情 |
-| **P1** | RELEASE BUILDER 发行创建向导（草稿 → 元数据 → 封面/曲目上传 → 预检 → 提交）、艺人/厂牌实体选择与新建、流派选择 |
+| **P0** | Workplace 账号登录（含 OTP）、RELEASE QUOTA 余额与流水、MY RELEASES 列表与详情、MY REVENUE 发行收益 |
+| **P1** | RELEASE BUILDER 发行创建向导（严格对齐上游 4 步统一工作流：CORE IDENTIFICATION → METADATA & ENTITIES → ASSET UPLOAD → SUBMIT & REVIEW）、艺人/厂牌/发行商实体选择与新建、发行区域/语言/上架门店选择、MY ENTITIES 实体管理与维护、流派选择 |
 
 ### 2.2 明确不做（本期非目标）
 
@@ -63,14 +63,16 @@ AirTone Studio 现有 `Distribution/Release`（全球 DSP 发行）与 `Distribu
 
 ```
 音乐发行 (DISTRIBUTION)
-├── 发行工作台 (MY RELEASES)          /distribution/releases
-│   └── 发行详情 / 进度                /distribution/releases/:id
-├── 创建发行 (RELEASE BUILDER)         /distribution/release/new
-├── 发行配额 (RELEASE QUOTA)           /distribution/quota
-└── 申请 ISRC (保留展示 · P2 接真实)    /distribution/isrc
+├── 发行账号 (WORKPLACE ACCOUNT)       /distribution/account
+├── 发行工作台 (MY RELEASES)           /distribution/releases
+│   └── 发行详情 / 进度                 /distribution/releases/:id
+├── 创建发行 (RELEASE BUILDER)          /distribution/release/new
+├── 我的实体 (MY ENTITIES)              /distribution/entities
+├── 发行配额 (RELEASE QUOTA)            /distribution/quota
+└── 发行收益 (MY REVENUE)              /distribution/revenue
 ```
 
-> 术语沿用行业口径：**Release / Track / Lineup / Asset / Deliverable / Sequence / DSP / Release Quota**。
+> 术语沿用行业口径：**Release / Track / Lineup / Asset / Deliverable / Sequence / DSP / Release Quota / Entity**。
 
 ---
 
@@ -191,64 +193,54 @@ AirTone Studio 现有 `Distribution/Release`（全球 DSP 发行）与 `Distribu
 
 ### 4.5 发行创建向导（RELEASE BUILDER）`/distribution/release/new`
 
-四步向导，顶部步骤条 `1 DETAILS · 2 LINEUP · 3 METADATA · 4 SUBMIT`：
+**严格对齐 Melosian Workplace 的 4 步统一工作流**，顶部步骤条 `1 CORE IDENTIFICATION · 2 METADATA & ENTITIES · 3 ASSET UPLOAD · 4 SUBMIT & REVIEW`，可点击回跳；仅 `DRAFT` / `FIX_REQUIRED` 状态可编辑，其余只读。
+
+**严格门控（对齐上游）**：Step1 需标题（非空且非 `Untitled Release`）；Step2 需 `release_date >= today`；Step3 需已上传封面；Step4 需通过上游 QC（`_assert_release_submit_ready`：`title`、`cover_url`、`1 ≤ tracks ≤ 20`）且必选门店齐备。
 
 ```
-STEP 1 · DETAILS
-  RELEASE TITLE*           [ ____________________ ]
+STEP 1 · CORE IDENTIFICATION
+  RELEASE TITLE*           [ ____________________ ]   （不得为 Untitled Release）
   RELEASE FORMAT*          ( SINGLE ) ( EP ) ( ALBUM ) ( COMPILATION )
-  RELEASE DATE*            [ 2026-11-28 ]  (默认 = 今日 + 3 个工作日)
-  ORIGINAL DATE            [ 2026-11-24 ]
+```
+
+```
+STEP 2 · METADATA & ENTITIES   （需 RELEASE DATE ≥ 今日 才可进入下一步）
   PRIMARY ARTIST*          [ 选择实体 ▾ ] [ + 新建艺人 ]
   LABEL                    [ 选择实体 ▾ ] [ + 新建厂牌 ]
-  LANGUAGE*                [ 选择 ▾ ]
-  PRIMARY GENRE*           [ 选择 ▾ ]
-  EXPLICIT                 ( ) 否  ( ) 是
+  PUBLISHER                [ 选择实体 ▾ ] [ + 新建发行商 ] / 名称
+  RELEASE DATE*            [ 2026-11-28 ]  （≥ 今日）
+  ORIGINAL DATE            [ 2026-11-24 ]
+  LANGUAGE                 [ 选择 ▾ ]
+  CATALOGUE NUMBER         [ __________ ]
+  PRIMARY GENRE / SUBGENRE [ 选择 ▾ ] / [ 选择 ▾ ]
+  EXPLICIT / DOLBY ATMOS   ( ) 否  ( ) 是
+  RIGHTS                   PUBLISHER YEAR / COPYRIGHT HOLDER(_YEAR)
+  YOUTUBE CID STRATEGY     ( MONETIZE / TRACK / BLOCK ) + YOUTUBE DECLARATION
+  CONTRIBUTORS（发行级）    role ∈ {Arranger, Composer, Conductor, Lyricist,
+                                  Engineer, Mixer, Orchestra, Producer, Publisher}
+  TERRITORY                ( worldwide / select / deselect ) + COUNTRIES（可搜索）
+  EXCLUSIVE                EXCLUSIVE SHOP / EXCLUSIVE DATE
+  CONTENT DECLARATION*     ( 1–6 )
+      4 = 已获授权（含翻唱）→ 须上传 License PDF
+      5 = 合法采样/免版税  → 须上传 Proof of Purchase（PDF/JPG/PNG）
+  STORES                   mandatory（自动锁定）/ SLA（需签约，AirTone 不可选）/ optional
 ```
 
 ```
-STEP 2 · LINEUP  (曲目编排，1–20 轨)
-  ┌ 本地素材 (AirTone 已处理音频) ──────────────┐
-  │  拖入 / 选择 WAV  → 自动校验 44.1kHz/16bit  │
-  └────────────────────────────────────────────┘
-  ┌ Workplace 候选素材 (CANDIDATE WORKS) ───────┐
-  │  [ 搜索 ] [ 引入选中作品 → 作为曲目 ]        │
-  └────────────────────────────────────────────┘
-  曲目列表（可拖拽排序）
-  ┌──┬────────────┬───────┬────────┬──────┬──────┐
-  │# │ TITLE      │ 时长  │ SOURCE │ LANG │ 操作 │
-  └──┴────────────┴───────┴────────┴──────┴──────┘
+STEP 3 · ASSET UPLOAD   （需已上传封面才可进入下一步）
+  COVER ART*   [ 上传 JPG/PNG/WEBP · 建议正方形 ≥1400×1400 ]
+  曲目列表（1–20 轨，仅未压缩 WAV 44.1kHz/16-bit PCM）
+    逐轨：GENRE / SUBGENRE / LANGUAGE（纯音乐 ZXX）/ AI DECLARATION（none|partly|all）
+         / MIX NAME / KEYWORDS / CAPTION / EXPLICIT / ALBUM ONLY / CONTRIBUTORS
 ```
 
 ```
-STEP 3 · METADATA  (封面 + 逐轨元数据 + 声明)
-  COVER ART*   [ 上传 JPG/PNG/WEBP ≤10MB · 建议 3000×3000 ]
-  逐轨元数据（紧凑行 + 展开详情）
-    - GENRE*（每轨主流派）
-    - LANGUAGE*（纯音乐可选 ZXX）
-    - AI DECLARATION*（none / partly / all）
-    - CONTRIBUTORS*：Composer 必填；有人声须 Lyricist
-  发行声明
-    - CONTENT DECLARATION* (1–6)
-      4 = 封面授权 → 须上传 License PDF
-      5 = 采样包   → 须上传购买证明
-    - YOUTUBE CID STRATEGY (MONETIZE / TRACK / BLOCK)
-    - TERRITORY (worldwide / select / deselect) + COUNTRIES
-```
-
-```
-STEP 4 · SUBMIT
-  FINAL CHECKLIST
-    ✓ Title
-    ✓ Cover art
-    ✓ At least 1 track
-    ✓ Primary genre
-    ✓ Per-track WAV / AI declaration / genre / language / Composer
-    ✓ Content declaration
-    ✓ Distribution store rules
-  QC PRE-CHECK  [ 运行预检 ]  → 列出阻断项（Apple 3.8 命名 / 流派一致性 / 撞名）
-  配额预估：基础 1 + UPC 1 + ISRC×n + SLA×m = __ pts   （余额 __ pts）
-  [ SUBMIT RELEASE ]  → 二次确认 Modal（工业红/琥珀金）
+STEP 4 · SUBMIT & REVIEW
+  SUMMARY               发行信息概览（标题 / 类型 / 日期 / 流派 / 语言 / 曲目数 / 门店数 / 声明）
+  REQUIREMENTS 清单     ✓ Title  ✓ Cover  ✓ 1–20 轨  ✓ 发行日期  ✓ 必选门店  ✓ 内容声明  ✓ QC
+  QC PRE-CHECK          [ 运行预检 ] → 列出阻断项
+  配额预估              基础 1 + UPC 1 + ISRC×n + SLA×m = __ pts（余额 __ pts）
+  [ SUBMIT RELEASE ]    → 二次确认 Modal（工业红/琥珀金）
 ```
 
 **提交二次确认 Modal**（高危操作必备）：
@@ -260,6 +252,65 @@ STEP 4 · SUBMIT
 │  提交后不可编辑（除非被退回）。          │
 │              [ CANCEL ]  [ SUBMIT ]    │
 └────────────────────────────────────────┘
+```
+
+### 4.6 我的实体页（MY ENTITIES）`/distribution/entities`
+
+管理发行元数据中使用的实体（艺人 / 厂牌 / 发行商 / 贡献者）。上游同时返回「自己创建的私有实体」与「平台全局实体」，二者以归属标签区分，全局实体只读。
+
+```
+┌──────────────────────────────────────────────────────────────┐
+│  [MY ENTITIES]  我的实体                                       │
+│  管理发行中使用的艺人、厂牌、发行商与贡献者实体。                │
+│                                    [ 刷新 ]  [ + 新建实体 ]   │
+├──────────────────────────────────────────────────────────────┤
+│  [艺人] [厂牌] [发行商] [贡献者]              🔍 搜索名称      │
+├──────────────────────────────────────────────────────────────┤
+│  NAME                     COUNTRY  SCOPE   CANONICAL  SYNC    │
+│  ◯ Rita Alcázar / ARTIST   ES       🔒私有   —        已同步   │
+│  ◯ Candela Ríos / ARTIST   ES       🌐全局   —        已同步   │
+└──────────────────────────────────────────────────────────────┘
+```
+
+- **类型 Tab**：artist / label / publisher / contributor（对应上游 `type`，必填）。
+- **归属**：`owner_id` 存在为「私有」（可编辑/删除/传头像）；为空为「全局」（仅「查看」）。
+- **操作**：私有实体 → 编辑（弹窗改名称 / 国家 / 备注 JSON + 上传头像）、删除（二次确认）；全局实体 → 查看（只读，含外部平台资料）。
+
+**新建 / 编辑弹窗**：
+
+```
+┌────────────────────────────────────────┐
+│  NEW ENTITY / EDIT ENTITY       [ X ]  │
+│  名称*        [____________________]   │
+│  国家/地区    [____________________]   │
+│  备注(JSON)   [ { "isni": "..." }   ]   │
+│  头像         ◯  [ 上传头像 ]           │
+│  外部平台资料 （只读，编辑时展示）       │
+│              [ CANCEL ]  [ SAVE ]      │
+└────────────────────────────────────────┘
+```
+
+### 4.7 发行收益页（MY REVENUE）`/distribution/revenue`
+
+汇总各门店销售数据，展示总销量、去重曲目数、门店分布与逐条销售流水。
+
+```
+┌──────────────────────────────────────────────────────────────┐
+│  [MY REVENUE]  发行收益                                       │
+│  汇总各门店销售数据，展示总销量、曲目数、门店分布与流水。        │
+│                                                    [ 刷新 ]   │
+├──────────────────────────┬───────────────────────────────────┤
+│  TOTAL SALES · 总销量     │  TRACKS · 曲目数                   │
+│  1,234                   │  56                                │
+│  全部门店累计销售次数      │  产生销售记录的去重曲目数           │
+├──────────────────────────┴───────────────────────────────────┤
+│  BY STORE · 门店分布                                           │
+│  Spotify ████████  620   Apple Music ████  310   …            │
+├──────────────────────────────────────────────────────────────┤
+│  RECENT SALES · 销售流水                                       │
+│  DATE        ISRC           STORE       TERRITORY   SALES     │
+│  2026-11-20  USRC17607839   Spotify     US          42        │
+└──────────────────────────────────────────────────────────────┘
 ```
 
 ---
@@ -419,5 +470,5 @@ NEW RELEASE → 创建草稿(GET /release/new，解析重定向取 release_id)
 |---|---|
 | M1 | 基础设施 + 鉴权（登录 / OTP / 会话 / 加密存储） |
 | M2 | P0 只读：RELEASE QUOTA + MY RELEASES 列表/详情 |
-| M3 | P1 写入：RELEASE BUILDER 向导（草稿 → 元数据 → 上传 → 预检 → 提交） |
+| M3 | P1 写入：RELEASE BUILDER 向导（严格对齐上游 4 步统一工作流：核心标识 → 元数据与实体 → 素材上传 → 提交与预检） |
 | M4 | 实体/流派、错误映射、Modal、三语补齐、契约测试与联调 |

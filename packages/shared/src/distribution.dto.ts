@@ -25,6 +25,22 @@ export type WorkplaceYoutubeCidStrategy = (typeof WORKPLACE_YOUTUBE_CID_STRATEGY
 export const WORKPLACE_ENTITY_TYPE = ["artist", "label", "publisher", "contributor"] as const;
 export type WorkplaceEntityType = (typeof WORKPLACE_ENTITY_TYPE)[number];
 
+/** 区域模式，对齐上游 territory 字段。 */
+export const WORKPLACE_TERRITORY_MODE = ["worldwide", "select", "deselect"] as const;
+export type WorkplaceTerritoryMode = (typeof WORKPLACE_TERRITORY_MODE)[number];
+
+/** 曲目 AI 声明，对齐上游 meta_data.ai_declaration。 */
+export const WORKPLACE_AI_DECLARATION = ["none", "partly", "all"] as const;
+export type WorkplaceAiDeclaration = (typeof WORKPLACE_AI_DECLARATION)[number];
+
+/** 内容版权声明 1-6，对齐 Move Music user_declaration。 */
+export const WORKPLACE_CONTENT_DECLARATION_VALUES = [1, 2, 3, 4, 5, 6] as const;
+export type WorkplaceContentDeclaration = (typeof WORKPLACE_CONTENT_DECLARATION_VALUES)[number];
+
+/** 内容版权声明的证据类型：4 → license，5 → proof_of_purchase。 */
+export const WORKPLACE_DECLARATION_EVIDENCE_TYPE = ["license", "proof_of_purchase"] as const;
+export type WorkplaceDeclarationEvidenceType = (typeof WORKPLACE_DECLARATION_EVIDENCE_TYPE)[number];
+
 export const WORKPLACE_ENVIRONMENTS = [
   { key: "intl", base_url: "https://workplace.melosian.com" },
   { key: "cn", base_url: "https://workplace.melosian.cn" },
@@ -272,7 +288,16 @@ export const RELEASE_DRAFT_TRACK_DTO_SCHEMA = z.object({
   audio_url: z.string().nullable(),
   language: z.string().nullable(),
   genre_code: z.string().nullable(),
+  /** 曲目子流派代码（上游 meta_data.subgenre_code）。 */
+  subgenre_code: z.string().nullable(),
+  keywords: z.string().nullable(),
+  caption: z.string().nullable(),
   ai_declaration: z.string().nullable(),
+  explicit: z.boolean(),
+  /** 仅专辑可发布（上游 meta_data.album_only）。 */
+  album_only: z.boolean(),
+  /** 混音名称（上游 meta_data.mix_name）。 */
+  mix_name: z.string().nullable(),
   meta_data: z.record(z.unknown()).optional(),
   contributors: z.array(CONTRIBUTOR_DTO_SCHEMA),
 });
@@ -298,7 +323,17 @@ export const RELEASE_DRAFT_DTO_SCHEMA = z.object({
   countries: z.array(z.string()).nullable(),
   youtube_declaration: z.boolean(),
   copyright_holder: z.string().nullable(),
+  copyright_holder_year: z.string().nullable(),
+  publisher: z.string().nullable(),
+  publisher_year: z.string().nullable(),
+  exclusive_shop: z.number().nullable(),
+  exclusive_date: z.string().nullable(),
+  dolby_atmos: z.boolean(),
   content_declaration: z.number().nullable(),
+  declaration_evidence: z.record(z.unknown()).nullable(),
+  move_music_subgenre: z.string().nullable(),
+  move_music_stores: z.array(z.string()).nullable(),
+  contributors: z.array(CONTRIBUTOR_DTO_SCHEMA),
   youtube_cid_strategy: z.string(),
   submitted_at: z.string().nullable(),
   created_at: z.string().nullable(),
@@ -335,7 +370,17 @@ export const RELEASE_PATCH_DTO_SCHEMA = z.object({
   territory: z.string().nullable().optional(),
   countries: z.array(z.string()).nullable().optional(),
   copyright_holder: z.string().nullable().optional(),
+  copyright_holder_year: z.string().nullable().optional(),
+  catalogue_number: z.string().nullable().optional(),
+  publisher: z.string().nullable().optional(),
+  publisher_year: z.string().nullable().optional(),
+  exclusive_shop: z.number().nullable().optional(),
+  exclusive_date: z.string().nullable().optional(),
+  dolby_atmos: z.boolean().optional(),
   content_declaration: z.number().nullable().optional(),
+  declaration_evidence: z.record(z.unknown()).nullable().optional(),
+  contributors: z.array(CONTRIBUTOR_DTO_SCHEMA).optional(),
+  move_music_meta: z.record(z.unknown()).nullable().optional(),
   youtube_cid_strategy: z.string().nullable().optional(),
   youtube_declaration: z.boolean().optional(),
 });
@@ -347,7 +392,11 @@ export const TRACK_PATCH_DTO_SCHEMA = z.object({
   language: z.string().nullable().optional(),
   genre: z.string().nullable().optional(),
   genre_code: z.string().nullable().optional(),
-  ai_declaration: z.enum(["none", "partly", "all"]).optional(),
+  keywords: z.string().nullable().optional(),
+  caption: z.string().nullable().optional(),
+  ai_declaration: z.enum(WORKPLACE_AI_DECLARATION).optional(),
+  /** 曲目扩展元数据（整体替换，前端提交前需合并现值）。 */
+  meta_data: z.record(z.unknown()).optional(),
 });
 export type TrackPatchDto = z.infer<typeof TRACK_PATCH_DTO_SCHEMA>;
 
@@ -416,16 +465,62 @@ export const ENTITY_SUMMARY_DTO_SCHEMA = z.object({
 });
 export type EntitySummaryDto = z.infer<typeof ENTITY_SUMMARY_DTO_SCHEMA>;
 
+/** 实体已绑定的外部平台资料（上游为只读，由管理员维护）。 */
+export const ENTITY_EXTERNAL_PROFILE_DTO_SCHEMA = z.object({
+  platform: z.string(),
+  external_id: z.string().nullable(),
+  url: z.string().nullable(),
+  verified_at: z.string().nullable(),
+});
+export type EntityExternalProfileDto = z.infer<typeof ENTITY_EXTERNAL_PROFILE_DTO_SCHEMA>;
+
+/** 实体与 Move Music（发行侧）的绑定状态。 */
+export const ENTITY_MOVE_MUSIC_DTO_SCHEMA = z.object({
+  external_id: z.string().nullable(),
+  sync_status: z.string().nullable(),
+  last_synced_at: z.string().nullable(),
+});
+export type EntityMoveMusicDto = z.infer<typeof ENTITY_MOVE_MUSIC_DTO_SCHEMA>;
+
+/** 「我的实体」完整视图（列表与详情共用）。 */
+export const ENTITY_DETAIL_DTO_SCHEMA = z.object({
+  id: z.number(),
+  name: z.string(),
+  entity_type: z.string(),
+  avatar: z.string().nullable().optional(),
+  /** 头像可直接加载的地址（本地 /static 补站点前缀，私有 OSS key 换签名地址）。 */
+  avatar_url: z.string().nullable(),
+  country: z.string().nullable().optional(),
+  owner_id: z.number().nullable(),
+  /** 全局实体（owner_id 为空）对用户只读。 */
+  is_global: z.boolean(),
+  notes: z.record(z.unknown()).nullable(),
+  canonical_id: z.number().nullable(),
+  canonical_name: z.string().nullable(),
+  external_profiles: z.array(ENTITY_EXTERNAL_PROFILE_DTO_SCHEMA),
+  move_music: ENTITY_MOVE_MUSIC_DTO_SCHEMA.nullable(),
+});
+export type EntityDetailDto = z.infer<typeof ENTITY_DETAIL_DTO_SCHEMA>;
+
 export const ENTITY_LIST_DTO_SCHEMA = z.object({
-  items: z.array(ENTITY_SUMMARY_DTO_SCHEMA),
+  items: z.array(ENTITY_DETAIL_DTO_SCHEMA),
 });
 export type EntityListDto = z.infer<typeof ENTITY_LIST_DTO_SCHEMA>;
 
 export const ENTITY_CREATE_DTO_SCHEMA = z.object({
   name: z.string().min(1),
   entity_type: z.enum(WORKPLACE_ENTITY_TYPE),
+  country: z.string().nullable().optional(),
+  notes: z.record(z.unknown()).nullable().optional(),
 });
 export type EntityCreateDto = z.infer<typeof ENTITY_CREATE_DTO_SCHEMA>;
+
+export const ENTITY_UPDATE_DTO_SCHEMA = z.object({
+  name: z.string().min(1),
+  country: z.string().nullable().optional(),
+  notes: z.record(z.unknown()).nullable().optional(),
+});
+export type EntityUpdateDto = z.infer<typeof ENTITY_UPDATE_DTO_SCHEMA>;
 
 export const GENRE_DTO_SCHEMA = z.object({
   code: z.string(),
@@ -441,6 +536,59 @@ export const GENRE_LIST_DTO_SCHEMA = z.object({
 });
 export type GenreListDto = z.infer<typeof GENRE_LIST_DTO_SCHEMA>;
 
+// 区域（国家/地区）分组，对齐上游 /static/territories.json
+export const TERRITORY_COUNTRY_DTO_SCHEMA = z.object({
+  code: z.string(),
+  name: z.string(),
+});
+export type TerritoryCountryDto = z.infer<typeof TERRITORY_COUNTRY_DTO_SCHEMA>;
+
+export const TERRITORY_GROUP_DTO_SCHEMA = z.object({
+  continent: z.string(),
+  countries: z.array(TERRITORY_COUNTRY_DTO_SCHEMA),
+});
+export type TerritoryGroupDto = z.infer<typeof TERRITORY_GROUP_DTO_SCHEMA>;
+
+export const TERRITORY_LIST_DTO_SCHEMA = z.object({
+  items: z.array(TERRITORY_GROUP_DTO_SCHEMA),
+});
+export type TerritoryListDto = z.infer<typeof TERRITORY_LIST_DTO_SCHEMA>;
+
+// 语言目录，对齐上游 /static/languages.json
+export const LANGUAGE_DTO_SCHEMA = z.object({
+  code: z.string(),
+  name_en: z.string().nullable(),
+  name_zh: z.string().nullable(),
+});
+export type LanguageDto = z.infer<typeof LANGUAGE_DTO_SCHEMA>;
+
+export const LANGUAGE_LIST_DTO_SCHEMA = z.object({
+  items: z.array(LANGUAGE_DTO_SCHEMA),
+});
+export type LanguageListDto = z.infer<typeof LANGUAGE_LIST_DTO_SCHEMA>;
+
+// DSP 上架门店规则，对齐上游 /api/move-music/dsp-rules
+export const DSP_RULE_DTO_SCHEMA = z.object({
+  store_id: z.string(),
+  dsp_name: z.string(),
+  availability: z.string().nullable(),
+  rule_type: z.string().nullable(),
+  rule_detail: z.string().nullable(),
+  is_mandatory: z.boolean(),
+  is_selectable: z.boolean(),
+  is_conditional: z.boolean(),
+  is_sla_plan: z.boolean(),
+  is_bulk_route: z.boolean(),
+  is_upcoming: z.boolean(),
+});
+export type DspRuleDto = z.infer<typeof DSP_RULE_DTO_SCHEMA>;
+
+export const DSP_RULE_LIST_DTO_SCHEMA = z.object({
+  items: z.array(DSP_RULE_DTO_SCHEMA),
+  sla_cost: z.number().nullable(),
+});
+export type DspRuleListDto = z.infer<typeof DSP_RULE_LIST_DTO_SCHEMA>;
+
 // ===== 统一错误码 =====
 
 export const DISTRIBUTION_ERROR_CODE = [
@@ -454,6 +602,8 @@ export const DISTRIBUTION_ERROR_CODE = [
   "AUTH_SESSION_EXPIRED",
   "UPSTREAM_UNAVAILABLE",
   "UPSTREAM_ERROR",
+  "NOT_FOUND",
+  "CONFLICT",
   "QUOTA_INSUFFICIENT",
   "ROLE_NOT_ALLOWED",
   "RELEASE_NOT_EDITABLE",
