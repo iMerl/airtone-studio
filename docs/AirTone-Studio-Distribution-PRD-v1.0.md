@@ -420,6 +420,28 @@ NEW RELEASE → 创建草稿(GET /release/new，解析重定向取 release_id)
 | `PUBLISHED` | 已上线 | 绿 | 只读 |
 | `BLOCKED` | 已阻塞 | 红 | 只读 |
 
+### 8.1 详情页进度呈现（单条进度条 · MMD 为准）
+
+发行详情页 `PROGRESS` 区块只保留**一条进度条**，规则如下：
+
+- 发行尚未进入分发阶段（无 MMD 状态，或本地为 `FIX_REQUIRED` / `BLOCKED` 失败态）时，进度条为本系统 5 步状态机：`DRAFT → PENDING_REVIEW → APPROVED → SUBMITTED_TO_DSP → PUBLISHED`。
+- 一旦上游 MMD（Move Music Distribution）返回分发状态，进度条**以 MMD 为准**切换为其 7 步轨道：`offline → ready → approval → locked → delivering → distributed → live`。
+
+两条状态分别以只读信息行展示：**本系统状态**（本地状态机）与**分发状态**（MMD）。MMD 状态一律经本地化映射，**不得直接暴露上游内部码**。
+
+| MMD 状态 | 展示文案 | 说明 |
+|---|---|---|
+| `offline` | 完整性校验中 | 主线 |
+| `ready` | 待分发 | 主线 |
+| `approval` | QC 审核中 | 主线 |
+| `locked` | 处理中 | 主线 |
+| `delivering` | 投递中 | 主线 |
+| `distributed` | 已分发 | 主线 |
+| `live` | 已上架 | 主线 |
+| `takedown_request` / `taken_down` | 已申请下架 / 已下架 | 分支态 |
+| `re_delivery-editing` / `re_delivery-delivery` | 再投递（编辑中）/ 再投递中 | 分支态 |
+| `unlocked` | 已解锁 | 分支态 |
+
 ---
 
 ## 9. 术语表

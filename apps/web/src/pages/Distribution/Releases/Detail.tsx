@@ -10,6 +10,9 @@ type Tr = (k: string, o?: any) => string;
 
 const EDITABLE = new Set(["DRAFT", "FIX_REQUIRED", "PENDING_REVIEW"]);
 
+/** 上游 MMD（Move Music Distribution）分发状态主线，顺序对齐上游 admin mmStatusSteps。 */
+const MMD_STEPS = ["offline", "ready", "approval", "locked", "delivering", "distributed", "live"] as const;
+
 export function ReleaseDetailPage(): React.ReactElement {
   const { id } = useParams<{ id: string }>();
   const releaseId = Number(id);
@@ -74,6 +77,24 @@ export function ReleaseDetailPage(): React.ReactElement {
     if (s.track_id !== null) syncByTrack.set(s.track_id, s.sync_status);
   }
 
+  // MMD 分发状态：存在且非本地失败态时，进度条以 MMD 为准驱动（其余情况回到本系统 5 步）。
+  const mmRaw = progress.move_music?.upstream_status ?? "";
+  const mmStatus = mmRaw.toLowerCase();
+  const hasMm = mmStatus.length > 0;
+  const mmIndex = (MMD_STEPS as readonly string[]).indexOf(mmStatus);
+  const mmDriven = mmIndex >= 0 && !progress.failed;
+  const mmText = hasMm ? mmLabel(tr, mmRaw) : "—";
+  const barSteps: Array<{ key: string; label: string }> = mmDriven
+    ? MMD_STEPS.map(s => ({ key: s, label: mmLabel(tr, s) }))
+    : progress.steps.map(s => ({ key: s, label: statusLabel(tr, s) }));
+  const barIndex = mmDriven ? mmIndex : progress.current_step_index;
+  const showMmDetail = Boolean(
+    progress.move_music?.external_id ||
+    progress.move_music?.qc_feedback ||
+    progress.move_music?.has_acr_alert ||
+    progress.move_music?.distribute_error
+  );
+
   return (
     <div className="mx-auto max-w-5xl px-6 py-8 space-y-6">
       <div className="flex items-center justify-between gap-3">
@@ -105,17 +126,17 @@ export function ReleaseDetailPage(): React.ReactElement {
         </div>
       </section>
 
-      {/* 进度 */}
+      {/* 进度：单条进度条；MMD 分发状态生效时以 MMD 为准驱动 */}
       <section className="panel">
         <div className="border-b px-6 py-4" style={{ borderColor: "var(--border-primary)" }}>
           <span className="label-mono">{tr("detail.progress")}</span>
         </div>
         <div className="flex flex-wrap items-center gap-x-3 gap-y-3 p-6">
-          {progress.steps.map((step, i) => {
-            const done = i < progress.current_step_index;
-            const current = i === progress.current_step_index;
+          {barSteps.map((step, i) => {
+            const done = i < barIndex;
+            const current = i === barIndex;
             return (
-              <React.Fragment key={step}>
+              <React.Fragment key={step.key}>
                 <div className="flex items-center gap-2">
                   {progress.failed && current ? (
                     <XCircle size={16} style={{ color: "#ef4444" }} />
@@ -127,21 +148,22 @@ export function ReleaseDetailPage(): React.ReactElement {
                     <Circle size={16} style={{ color: "var(--fg-disabled)" }} />
                   )}
                   <span className="text-sm" style={{ color: current ? "var(--fg-primary)" : done ? "var(--fg-secondary)" : "var(--fg-muted)" }}>
-                    {statusLabel(tr, step)}
+                    {step.label}
                   </span>
                 </div>
-                {i < progress.steps.length - 1 ? <div className="h-px w-6" style={{ backgroundColor: "var(--border-primary)" }} /> : null}
+                {i < barSteps.length - 1 ? <div className="h-px w-6" style={{ backgroundColor: "var(--border-primary)" }} /> : null}
               </React.Fragment>
             );
           })}
         </div>
-        {progress.move_music || progress.tracks_progress.length > 0 ? (
+        <div className="grid grid-cols-1 gap-x-8 gap-y-4 border-t px-6 py-5 sm:grid-cols-2 lg:grid-cols-4" style={{ borderColor: "var(--border-primary)" }}>
+          <Info label={tr("detail.local_status")} value={statusLabel(tr, progress.local_status)} />
+          <Info label={tr("detail.distribution_status")} value={mmText} />
+          <Info label={tr("detail.qc")} value={qcLabel(tr, progress.move_music)} />
+          <Info label={tr("detail.sync")} value={syncSummary(tr, progress.tracks_progress)} />
+        </div>
+        {showMmDetail ? (
           <div className="space-y-4 border-t px-6 py-5" style={{ borderColor: "var(--border-primary)" }}>
-            <div className="grid grid-cols-1 gap-x-8 gap-y-4 sm:grid-cols-3">
-              <Info label={tr("detail.upstream_status")} value={progress.move_music?.upstream_status ?? "—"} />
-              <Info label={tr("detail.qc")} value={qcLabel(tr, progress.move_music)} />
-              <Info label={tr("detail.sync")} value={syncSummary(tr, progress.tracks_progress)} />
-            </div>
             {progress.move_music?.external_id ? (
               <Info label={tr("detail.external_id")} value={progress.move_music.external_id} />
             ) : null}
@@ -294,6 +316,15 @@ function syncLabel(tr: Tr, status: string | null): string {
     case "unbound": return tr("detail.sync_status.unbound");
     default: return status ?? "—";
   }
+}
+
+/** MMD 分发状态码 → 本地化标签（对齐上游 releases.mm_* / admin mm 标签）。未知码原样返回。 */
+function mmLabel(tr: Tr, status: string | null | undefined): string {
+  if (!status) return "—";
+  const key = status.toLowerCase().replace(/-/g, "_");
+  const i18nKey = `detail.mm_status.${key}`;
+  const v = tr(i18nKey);
+  return v === i18nKey ? status : v;
 }
 
 function qcLabel(tr: Tr, mm: ReleaseProgressMoveMusicDto | null): string {
