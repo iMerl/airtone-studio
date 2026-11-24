@@ -37,7 +37,8 @@
 │  Melosian Workplace                         │
 │  /api/auth/*           登录 / OTP / me       │
 │  /api/release/*        发行读写（内部 API）   │
-│  /api/me/entities      实体                   │
+│  /api/me/entities      实体（CRUD + 头像）     │
+│  /api/move-music/sync/entities  实体 → MMD 同步 │
 │  /api/genres           流派                   │
 │  /api/mobile/v1/*      只读网关（配额/发行）   │
 │  /release/new          草稿创建（302 重定向）  │
@@ -112,6 +113,7 @@
 | `PATCH` | `/api/distribution/entities/:id` | 更新实体（非 owner 403） |
 | `DELETE` | `/api/distribution/entities/:id` | 删除实体 |
 | `POST` | `/api/distribution/entities/:id/avatar` | 上传实体头像（multipart 透传，JPG/PNG/WEBP ≤5MB） |
+| `POST` | `/api/distribution/entities/:id/sync` | 触发实体向 Move Music（发行侧）同步（body `{force?}`），返回同步后的实体详情 |
 | `GET` | `/api/distribution/genres` | 流派列表 |
 | `GET` | `/api/distribution/territories` | 发行区域目录（本地快照 `apps/api/assets/territories.json`） |
 | `GET` | `/api/distribution/languages` | 语言目录（本地快照 `apps/api/assets/languages.json`） |
@@ -152,6 +154,10 @@ class WorkplaceClient {
   // 目录
   listEntities(params): Promise<Paged<EntitySummary>>
   createEntity(body): Promise<EntitySummary>
+  getEntity(id): Promise<Record<string, unknown>>
+  updateEntity(id, body): Promise<Record<string, unknown>>
+  uploadEntityAvatar(id, file): Promise<Record<string, unknown>>   // POST /api/me/entities/{id}/avatar
+  syncEntity(id, opts?): Promise<Record<string, unknown>>          // POST /api/move-music/sync/entities/{id}
   listGenres(): Promise<Genre[]>
 }
 ```
@@ -291,6 +297,7 @@ AirTone → Workplace: POST /api/auth/login/verify-otp
 | PATCH | `/api/me/entities/{id}` | 更新实体（body `{name, country?, notes?}`；非 owner 403） |
 | DELETE | `/api/me/entities/{id}` | 删除实体（非 owner 403） |
 | POST | `/api/me/entities/{id}/avatar` | 上传头像（multipart `file`，JPG/PNG/WEBP ≤5MB） |
+| POST | `/api/move-music/sync/entities/{id}` | 触发实体向 Move Music 同步（非 `/api/me` 前缀）。body `{execute?: true, force?: false, method?: "patch"\|"put"}`；已有映射且 `force=false` 时直接返回 `{mode:"cached", external_id, idempotent:true}`；`label` 类型同步前必须有头像，否则 400 `Label logo (avatar) is required before Move Music label sync`；未配置 Move Music 时 503 |
 | GET | `/api/genres` | 流派目录 |
 | POST | `/api/genres/{code}/resolve` | 流派解析/校验 |
 | GET | `/api/move-music/dsp-rules` | DSP 上架门店规则（`{items[], count, sla_cost}`；`items[]` 含 `is_mandatory` / `is_selectable` / `is_sla_plan` 等） |
@@ -298,7 +305,7 @@ AirTone → Workplace: POST /api/auth/login/verify-otp
 | GET | `/static/languages.json` | 语言目录（AirTone 本地快照，对齐上游静态资源） |
 | GET | `/api/workplace/works` | 候选单曲素材（用于 Builder 引入） |
 
-> AirTone 仅集成用户侧实体 CRUD；管理员侧（`/api/admin/entities*`、canonical 映射、promote/demote）不集成。实体头像走 multipart 直传端点，OSS presign 路径不集成。
+> AirTone 仅集成用户侧实体 CRUD 与「实体 → Move Music」同步；管理员侧（`/api/admin/entities*`、canonical 映射、promote/demote）不集成。实体头像走 multipart 直传端点，OSS presign 路径不集成。
 
 ---
 
@@ -372,10 +379,11 @@ AirTone → Workplace: POST /api/auth/login/verify-otp
 | `owner_id` | `owner_id` / `is_global` | `owner_id` 为空即全局实体，前端只读 |
 | `country` | `country` | |
 | `avatar` | `avatar` / `avatar_url` | `avatar_url` 为可直接加载地址（外链透传 / 本地 `/static` 补前缀） |
-| `notes` | `notes` | 自由 `dict`，前端以 JSON 文本域编辑 |
+| `notes` | `notes` | 自由 `dict`，**表单不暴露**（对齐上游：上游 `notesText` 仅为隐藏载体）。编辑时除 `dsp` 外的键原样保留并回写；`notes.dsp` 由 DSP 关联设置区块维护（见下行） |
+| `notes.dsp` | `notes.dsp` | 实体 DSP 关联资料（上游 DSP PROFILES）：`{ SPOTIFY\|APPLE_MUSIC\|YOUTUBE_MUSIC\|AMAZON_MUSIC\|DEEZER: {id, url} }`。仅非空平台写入，全部为空时移除该键。其中 4 个平台（`SPOTIFY` / `APPLE_MUSIC` / `AMAZON_MUSIC` / `DEEZER`）被上游 `move_music_mapper` 消费为 `spotify_identifier` / `apple_identifier` / `amazon_music_identifier` / `deezer_identifier`；`YOUTUBE_MUSIC` 暂不消费 |
 | `canonical_id` / `canonical_name` | `canonical_id` / `canonical_name` | 管理员侧维护 |
 | `external_profiles[]` | `external_profiles[]` | `{platform, external_id, url, verified_at}` |
-| `move_music` | `move_music` | `{external_id, sync_status, last_synced_at}`，未绑定为 `null` |
+| `move_music` | `move_music` | `{external_id, sync_status, last_synced_at}`，未绑定为 `null`；由 §6.4 的同步端点写入 |
 
 **错误码补充**：上游 409 `Entity already exists` → `CONFLICT`；404 → `NOT_FOUND`；扣配额不足 403 → `QUOTA_INSUFFICIENT`。
 
@@ -454,8 +462,9 @@ distribution
 ├── account.{title, env_label, email, password, connect, verify, resend, disconnect, connected, err.*}
 ├── quota.{title, current, buy_more, consumption, columns.*, actions.*}
 ├── releases.{title, search, filter_status, new, columns.*, empty}
-├── detail.{progress, steps.*, lineup, review_notes, back}
+├── detail.{progress, steps.*, lineup, review_notes, back, local_status, distribution_status, mm_status.*}
 ├── builder.{gate.*, steps.{core,metadata,assets,submit}, core.*, metadata.*, assets.*, lineup.*, ai.*, roles.*, review.*, submit.*}
+├── entities.{title, types.*, scope.*, columns.*, sync.*, form.{view_title, name, name_placeholder, country, country_placeholder, avatar, avatar_*, platforms, dsp_profiles, dist_title, dist_desc, dist_sync, dist_syncing, dist_synced, dist_id, cancel, save}}
 ├── status.{draft, pending_review, fix_required, approved, submitted_to_dsp, published, blocked}
 └── errors.{quota_insufficient, wav_spec, duplicate_audio, missing_composer, missing_lyricist, ...}
 ```
@@ -498,9 +507,11 @@ distribution
 | 401 | 清 token，回连接页 |
 | 403 `Insufficient release quota` | 提示配额不足 + 引导充值 |
 | 403（distributor / 权限） | 提示当前账号角色不支持发行 |
+| 400 `Label logo (avatar) is required before Move Music label sync` | 实体分销同步专用：提示先上传厂牌 Logo |
 | 404（发行不存在） | 提示并返回列表 |
 | 409（同账号重名等） | 提示冲突原因 |
 | 422（参数校验） | 展示 `errors[]` 详情 |
+| 503 `Move Music integration is not configured yet` | 实体分销同步专用：提示上游分发能力未开通 |
 | 503（上游不可用） | 提示稍后重试，保留会话 |
 
 ---
@@ -512,7 +523,7 @@ distribution
 | 契约测试 | 对 `workplace.client` 关键端点做 mock + 真实连调（staging 账号） |
 | 单元测试 | 状态映射、配额预估、错误码映射、WAV 前置校验 |
 | 集成测试 | 全链路：登录 → 草稿 → 元数据 → 上传 → 预检 → 提交 → 状态回读 |
-| 负向用例 | 非 44.1k/16bit、重复音频、缺 Composer/Lyricist、配额不足、OTP 错误码 |
+| 负向用例 | 非 44.1k/16bit、重复音频、缺 Composer/Lyricist、配额不足、OTP 错误码、实体同步缺厂牌 Logo、DSP 全空时不应残留 `notes.dsp` |
 | 真实连调 | 用 workplace 账号走真实 HTTP（curl/脚本），对照上游返回验证 |
 
 ---
@@ -531,7 +542,8 @@ distribution
 | 8 | 封面 + 曲目上传 + 逐轨元数据 + 贡献者（P1） | Builder Step3（ASSET UPLOAD） |
 | 9 | 摘要 + 要求清单 + 预检 + 配额预估 + 提交（P1） | Builder Step4（SUBMIT & REVIEW） |
 | 10 | 实体/流派选择与新建 | 目录对接 |
-| 11 | 三语补齐 + 错误映射 + 联调 + 契约测试 | 收尾 |
+| 11 | 实体 DSP 关联设置 + 分销同步 | 实体表单 `notes.dsp` 区块、`POST /api/distribution/entities/:id/sync` |
+| 12 | 三语补齐 + 错误映射 + 联调 + 契约测试 | 收尾 |
 
 ---
 
@@ -564,3 +576,8 @@ distribution
 | 鉴权依赖 | `app/dependencies.py`（Bearer L47-L54、main 校验 L126-L195） |
 | 配置 | `app/config.py` |
 | 用户端导航 | `app/templates/public/sidebar.html`（WORKPLACE L47-L78、RELEASE QUOTA L80-L95） |
+| 我的实体页面 | `app/templates/public/entity_manager.html`（DSP PROFILES L291-L340、AVATAR / LABEL PROMO / DISTRIBUTION 区块） |
+| 实体同步端点 | `app/routers/move_music_sync.py`（实体 L75-L92、曲目 L95、发行 L115） |
+| 实体同步服务 | `app/services/move_music_sync_service.py`（`sync_entity` L32-L74：cached / label logo 前置校验） |
+| 实体 → Move Music 字段映射 | `app/services/move_music_mapper.py`（`_artist_identifiers` L136-L150：`notes.dsp` 4 标识符） |
+| MMD 分发状态映射 | `app/static/i18n.js`、`app/templates/admin/release_detail.html` |

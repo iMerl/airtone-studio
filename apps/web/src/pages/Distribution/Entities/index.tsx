@@ -69,22 +69,8 @@ function mergeDspIntoNotes(notes: Record<string, unknown> | null, dsp: DspState)
   return Object.keys(next).length > 0 ? next : null;
 }
 
-interface FormState { name: string; country: string; notesText: string; dsp: DspState }
+interface FormState { name: string; country: string; notes: Record<string, unknown> | null; dsp: DspState }
 type ModalMode = "create" | "edit" | "view";
-
-function parseNotes(text: string): { ok: true; value: Record<string, unknown> | null } | { ok: false } {
-  const trimmed = text.trim();
-  if (!trimmed) return { ok: true, value: null };
-  try {
-    const parsed = JSON.parse(trimmed);
-    if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
-      return { ok: true, value: parsed as Record<string, unknown> };
-    }
-    return { ok: false };
-  } catch {
-    return { ok: false };
-  }
-}
 
 export function EntitiesPage(): React.ReactElement {
   const { api, account } = useDistribution();
@@ -101,8 +87,7 @@ export function EntitiesPage(): React.ReactElement {
   const [err, setErr] = useState<string | null>(null);
 
   const [modal, setModal] = useState<{ mode: ModalMode; entity: EntityDetailDto | null; type: WorkplaceEntityType } | null>(null);
-  const [form, setForm] = useState<FormState>({ name: "", country: "", notesText: "", dsp: emptyDsp() });
-  const [notesInvalid, setNotesInvalid] = useState(false);
+  const [form, setForm] = useState<FormState>({ name: "", country: "", notes: null, dsp: emptyDsp() });
   const [busy, setBusy] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<{ entity: EntityDetailDto | null; busy: boolean }>({ entity: null, busy: false });
@@ -128,22 +113,17 @@ export function EntitiesPage(): React.ReactElement {
   useEffect(() => { void load(); }, [load]);
 
   const openCreate = (): void => {
-    setNotesInvalid(false);
-    setForm({ name: "", country: "", notesText: "", dsp: emptyDsp() });
+    setForm({ name: "", country: "", notes: null, dsp: emptyDsp() });
     setModal({ mode: "create", entity: null, type });
   };
 
   const openEdit = (entity: EntityDetailDto): void => {
-    setNotesInvalid(false);
-    // DSP 由独立字段维护，备注 JSON 中剔除 dsp，避免重复编辑。
-    const notes = entity.notes ?? null;
-    const rest: Record<string, unknown> = notes ? { ...notes } : {};
-    delete rest.dsp;
+    // notes 中除 dsp 外的键原样保留，保存时回写，不做展示。
     setForm({
       name: entity.name,
       country: entity.country ?? "",
-      notesText: Object.keys(rest).length > 0 ? JSON.stringify(rest, null, 2) : "",
-      dsp: dspFromNotes(notes),
+      notes: entity.notes ?? null,
+      dsp: dspFromNotes(entity.notes),
     });
     setModal({ mode: "edit", entity, type: entity.entity_type as WorkplaceEntityType });
   };
@@ -155,10 +135,7 @@ export function EntitiesPage(): React.ReactElement {
   const save = async (): Promise<void> => {
     if (!modal || modal.mode === "view") return;
     if (!form.name.trim()) return;
-    const parsed = parseNotes(form.notesText);
-    if (!parsed.ok) { setNotesInvalid(true); return; }
-    setNotesInvalid(false);
-    const notes = mergeDspIntoNotes(parsed.value, form.dsp);
+    const notes = mergeDspIntoNotes(form.notes, form.dsp);
     setBusy(true);
     try {
       if (modal.mode === "create") {
@@ -390,17 +367,6 @@ export function EntitiesPage(): React.ReactElement {
                     className="w-full rounded-md border px-3 py-2 text-sm outline-none"
                     style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-tertiary)", color: "var(--fg-primary)" }}
                   />
-                </Field>
-                <Field label={tr("entities.form.notes")}>
-                  <textarea
-                    value={form.notesText}
-                    onChange={(e) => { setForm((f) => ({ ...f, notesText: e.target.value })); if (notesInvalid) setNotesInvalid(false); }}
-                    placeholder={tr("entities.form.notes_placeholder")}
-                    rows={3}
-                    className="w-full rounded-md border px-3 py-2 font-mono text-xs outline-none"
-                    style={{ borderColor: notesInvalid ? "rgba(239,68,68,0.6)" : "var(--border-primary)", backgroundColor: "var(--bg-tertiary)", color: "var(--fg-primary)" }}
-                  />
-                  {notesInvalid ? <div className="mt-1 text-xs" style={{ color: "#ef4444" }}>{tr("entities.form.notes_invalid")}</div> : null}
                 </Field>
 
                 {modal.mode === "edit" && modal.entity ? (

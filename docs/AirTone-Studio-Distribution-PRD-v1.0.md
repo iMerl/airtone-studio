@@ -45,7 +45,7 @@ AirTone Studio 的发行模块此前仅有 `Distribution/Release`（全球 DSP �
 | 优先级 | 能力 |
 |---|---|
 | **P0** | Workplace 账号登录（含 OTP）、RELEASE QUOTA 余额与流水、MY RELEASES 列表与详情、MY REVENUE 发行收益 |
-| **P1** | RELEASE BUILDER 发行创建向导（严格对齐上游 4 步统一工作流：CORE IDENTIFICATION → METADATA & ENTITIES → ASSET UPLOAD → SUBMIT & REVIEW）、艺人/厂牌/发行商实体选择与新建、发行区域/语言/上架门店选择、MY ENTITIES 实体管理与维护、流派选择 |
+| **P1** | RELEASE BUILDER 发行创建向导（严格对齐上游 4 步统一工作流：CORE IDENTIFICATION → METADATA & ENTITIES → ASSET UPLOAD → SUBMIT & REVIEW）、艺人/厂牌/发行商实体选择与新建、发行区域/语言/上架门店选择、MY ENTITIES 实体管理与维护（含 DSP 关联设置与分销同步）、流派选择 |
 
 ### 2.2 明确不做（本期非目标）
 
@@ -274,21 +274,48 @@ STEP 4 · SUBMIT & REVIEW
 
 - **类型 Tab**：artist / label / publisher / contributor（对应上游 `type`，必填）。
 - **归属**：`owner_id` 存在为「私有」（可编辑/删除/传头像）；为空为「全局」（仅「查看」）。
-- **操作**：私有实体 → 编辑（弹窗改名称 / 国家 / 备注 JSON + 上传头像）、删除（二次确认）；全局实体 → 查看（只读，含外部平台资料）。
+- **操作**：私有实体 → 编辑（弹窗改名称 / 国家 / **DSP 关联设置** / 上传头像 / **分销同步**）、删除（二次确认）；全局实体 → 查看（只读，含外部平台资料）。
 
 **新建 / 编辑弹窗**：
 
 ```
-┌────────────────────────────────────────┐
-│  NEW ENTITY / EDIT ENTITY       [ X ]  │
-│  名称*        [____________________]   │
-│  国家/地区    [____________________]   │
-│  备注(JSON)   [ { "isni": "..." }   ]   │
-│  头像         ◯  [ 上传头像 ]           │
-│  外部平台资料 （只读，编辑时展示）       │
-│              [ CANCEL ]  [ SAVE ]      │
-└────────────────────────────────────────┘
+┌──────────────────────────────────────────────────────────┐
+│  NEW ENTITY / EDIT ENTITY                        [ X ]   │
+│  名称*        [______________________________________]   │
+│  国家/地区    [______________________________________]   │
+│  头像         ◯  [ 上传头像 ]        （仅编辑态）          │
+│  DSP 关联设置                                             │
+│   ┌ SPOTIFY ──────────┐  ┌ APPLE_MUSIC ─────┐            │
+│   │ ID   [__________] │  │ ID   [_________] │            │
+│   │ URL  [__________] │  │ URL  [_________] │            │
+│   └───────────────────┘  └──────────────────┘            │
+│   ┌ YOUTUBE_MUSIC ────┐  ┌ AMAZON_MUSIC ────┐            │
+│   │ ID   [__________] │  │ ID   [_________] │            │
+│   │ URL  [__________] │  │ URL  [_________] │            │
+│   └───────────────────┘  └──────────────────┘            │
+│   ┌ DEEZER ───────────┐                                  │
+│   │ ID   [__________] │                                  │
+│   │ URL  [__________] │                                  │
+│   └───────────────────┘                                  │
+│  分销同步   ID 30290 · 已同步                    [ SYNC ]  │
+│                        （仅编辑态）                       │
+│  外部平台资料 （只读，编辑时展示）                          │
+│                        [ CANCEL ]  [ SAVE ]              │
+└──────────────────────────────────────────────────────────┘
 ```
+
+**DSP 关联设置**（对齐上游 `notes.dsp`）：
+
+- 固定 **5 个平台**，键名为大写：`SPOTIFY` / `APPLE_MUSIC` / `YOUTUBE_MUSIC` / `AMAZON_MUSIC` / `DEEZER`；每个平台含 `ID` 与 `URL` 两个字段。
+- 写入规则与上游一致：**仅非空平台写入** `notes.dsp.{平台}`；全部为空时移除 `notes.dsp` 键。
+- **表单不暴露 `notes`**（对齐上游：上游 `notesText` 仅为隐藏载体，无可见输入框）。编辑时 `notes` 中除 `dsp` 外的键原样保留并在保存时回写，避免丢失上游数据。
+- 其中 `SPOTIFY` / `APPLE_MUSIC` / `AMAZON_MUSIC` / `DEEZER` 会被上游同步映射消费；`YOUTUBE_MUSIC` 上游暂不消费，仅本地留存（依上游现状保持 5 个，不做删减）。
+
+**分销同步**（仅编辑态）：
+
+- 展示分销 ID（`move_music.external_id`）与同步状态（`move_music.sync_status`）。
+- `SYNC` 按钮手动触发该实体向 Move Music（发行侧）同步；成功后原地刷新状态。
+- 厂牌（`label`）**必须已上传 Logo（头像）** 才能同步，否则上游拒绝。
 
 ### 4.7 发行收益页（MY REVENUE）`/distribution/revenue`
 
@@ -455,6 +482,8 @@ NEW RELEASE → 创建草稿(GET /release/new，解析重定向取 release_id)
 | CANDIDATE WORKS / ALBUMS | Workplace 从主站同步的候选素材 |
 | ENTITY | 艺人 / 厂牌 / 出版商实体 |
 | DSP | 数字流媒体平台（Spotify / Apple Music 等） |
+| DSP PROFILES | 实体在各大 DSP 上的 ID / URL 关联信息，存储于实体 `notes.dsp` |
+| MMD | Move Music Distribution，Workplace 侧的发行分发子系统 |
 | RELEASE QUOTA | 发行配额（点数） |
 
 ---
@@ -470,6 +499,9 @@ NEW RELEASE → 创建草稿(GET /release/new，解析重定向取 release_id)
 | 音频非 44.1kHz/16bit | 本地前置拦截并说明原因 |
 | 音频重复（SHA256 命中） | 提示该音频已在库中，禁止重复上传 |
 | 缺 Composer / Lyricist | 向导内联报错定位到具体曲目 |
+| DSP 平台 ID / URL 为空或格式非法 | 不阻断保存（非空即写入 `notes.dsp`），合法性由上游同步时校验 |
+| 实体分销同步失败（上游 4xx / 5xx） | 就地提示错误文案，保留弹窗与已填内容，可重试 |
+| 厂牌未上传 Logo 直接同步 | 上游拒绝（`Label logo (avatar) is required`），AirTone 本地化提示先上传头像 |
 | 上游不可用（503） | 提示稍后重试，不误清本地会话 |
 
 ---
@@ -483,6 +515,7 @@ NEW RELEASE → 创建草稿(GET /release/new，解析重定向取 release_id)
 5. 所有硬校验在 AirTone 侧前置触发并给出明确提示。
 6. 全量文案 zh / en / ja 三语对齐，无硬编码中文。
 7. 不修改 Melosian Workplace 任何代码。
+8. 可在「我的实体」新建 / 编辑弹窗维护 5 个 DSP 平台的 ID / URL（写入 `notes.dsp`），并可对私有实体触发分销同步。
 
 ---
 
