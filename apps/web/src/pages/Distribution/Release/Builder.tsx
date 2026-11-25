@@ -3,12 +3,12 @@ import { useTranslation } from "react-i18next";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   AlertCircle, ArrowLeft, CheckCircle2, ChevronDown, ChevronUp, FileAudio, Image as ImageIcon,
-  Loader2, Plus, Rocket, Trash2, Upload, XCircle,
+  Loader2, Pause, Play, Plus, Rocket, Search, Trash2, Upload, XCircle,
 } from "lucide-react";
 import type {
   ContributorDto, DspRuleDto, EntitySummaryDto, GenreDto, LanguageDto, QcGuardResultDto,
   ReleaseDraftDto, ReleaseDraftTrackDto, ReleasePatchDto, ReleaseQuotaEstimateDto,
-  ReleaseSubmitResultDto, TerritoryGroupDto, WorkplaceEntityType,
+  ReleaseSubmitResultDto, ReleaseSyncStatusDto, TerritoryGroupDto, WorkAssetDto, WorkAssetPageDto, WorkplaceEntityType,
 } from "@airtone/shared";
 import {
   WORKPLACE_AI_DECLARATION, WORKPLACE_CONTENT_DECLARATION_VALUES, WORKPLACE_RELEASE_TYPE,
@@ -35,6 +35,12 @@ const YOUTUBE_CID_BUNDLE_STORE_ID = "77";
 const YOUTUBE_FALSE_EXCLUDED_STORE_IDS = ["77", "65", "81", "80"];
 /** AirTone 不销售 SLA 计划，标准发行不可选 SLA 门店。 */
 const SLA_ENABLED = false;
+
+/** 上游 CONDITIONAL 门店 id（Beatport / Traxsource / Junodownload）。 */
+const CONDITIONAL_STORE_IDS = ["6", "8", "12"];
+
+/** 上游优先展示的常用语言，其余归入「全部语言」（对齐 _splitLanguages）。 */
+const FREQUENT_LANGUAGE_CODES = ["zxx", "en", "zh", "cmn", "cmn_hans", "cmn_hant", "es", "es_419", "ja", "ko", "vi", "la"];
 
 type Step = 1 | 2 | 3 | 4;
 
@@ -171,6 +177,9 @@ export function ReleaseBuilderPage(): React.ReactElement {
   // ===== 草稿创建 =====
   const [newTitle, setNewTitle] = useState("");
   const [newType, setNewType] = useState<string>("SINGLE");
+
+  // 备选作品弹窗
+  const [candidatesOpen, setCandidatesOpen] = useState(false);
 
   const applyDraft = useCallback((d: ReleaseDraftDto) => {
     setDraft(d);
@@ -315,7 +324,7 @@ export function ReleaseBuilderPage(): React.ReactElement {
             <label className="block">
               <span className="label-mono">{tr("builder.core.release_type")}</span>
               <select className={INPUT + " mt-1.5"} style={borderStyle} value={newType} disabled={busy} onChange={e => setNewType(e.target.value)}>
-                {WORKPLACE_RELEASE_TYPE.map(rt => <option key={rt} value={rt}>{rt}</option>)}
+                {WORKPLACE_RELEASE_TYPE.map(rt => <option key={rt} value={rt}>{releaseTypeLabel(tr, rt)}</option>)}
               </select>
             </label>
           </div>
@@ -380,7 +389,9 @@ export function ReleaseBuilderPage(): React.ReactElement {
       {draft && step === 3 ? (
         <AssetsStep
           draft={draft} tr={tr} lang={lang} busy={busy} editable={editable}
-          genres={genres}
+          genres={genres} languages={languages}
+          onOpenCandidates={() => setCandidatesOpen(true)}
+          onResolvePreview={async key => (await api.assetPreview(key)).url}
           onUploadCover={uploadCover}
           onUploadTracks={uploadTracks}
           onPatchTrack={async (trackId, patch) => {
@@ -417,6 +428,8 @@ export function ReleaseBuilderPage(): React.ReactElement {
         <SubmitStep
           draft={draft} form={form} tr={tr} lang={lang} busy={busy} today={today}
           genres={genres} dspRules={dspRules} qc={qc} estimate={estimate} result={submitResult}
+          artists={artists} labels={labels} publishers={publishers}
+          onLoadSync={() => api.syncStatus(releaseId)}
           onRun={async () => {
             setBusy(true); setErr(null);
             try {
@@ -464,6 +477,156 @@ export function ReleaseBuilderPage(): React.ReactElement {
           </div>
         </div>
       ) : null}
+
+      {candidatesOpen && releaseId != null ? (
+        <CandidatesModal
+          tr={tr}
+          existingCount={draft?.tracks.length ?? 0}
+          onClose={() => setCandidatesOpen(false)}
+          onLoad={p => api.works(p)}
+          onAdd={async ids => {
+            setBusy(true); setErr(null);
+            try {
+              applyDraft(await api.addTracksFromWorks(releaseId, { work_asset_ids: ids }));
+              toast.success({ title: tr("builder.candidates.added") });
+              setCandidatesOpen(false);
+            } catch (e) { setErr(errText(e)); }
+            finally { setBusy(false); }
+          }}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+// ===== 备选作品弹窗（对齐上游 candidate works modal）=====
+function CandidatesModal(props: {
+  tr: Tr; existingCount: number;
+  onClose: () => void;
+  onLoad: (p: { page?: number; page_size?: number; keyword?: string; status?: string; has_content?: boolean }) => Promise<WorkAssetPageDto>;
+  onAdd: (ids: number[]) => Promise<void>;
+}): React.ReactElement {
+  const { tr } = props;
+  const [keyword, setKeyword] = useState("");
+  const [status, setStatus] = useState("");
+  const [hasContent, setHasContent] = useState("");
+  const [page, setPage] = useState(1);
+  const [items, setItems] = useState<WorkAssetDto[]>([]);
+  const [totalPages, setTotalPages] = useState(1);
+  const [selected, setSelected] = useState<number[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [adding, setAdding] = useState(false);
+
+  const loadRef = useRef(props.onLoad);
+  loadRef.current = props.onLoad;
+  const maxSelect = Math.max(0, 20 - props.existingCount);
+
+  const run = useCallback(async (p: number): Promise<void> => {
+    setLoading(true);
+    try {
+      const res = await loadRef.current({
+        page: p, page_size: 10,
+        keyword: keyword.trim() || undefined,
+        status: status || undefined,
+        has_content: hasContent === "" ? undefined : hasContent === "true",
+      });
+      setItems(res.items);
+      setTotalPages(Math.max(1, res.total_pages));
+      setPage(res.page);
+    } finally { setLoading(false); }
+  }, [keyword, status, hasContent]);
+
+  useEffect(() => { void run(1); }, [run]);
+
+  function toggle(id: number): void {
+    setSelected(s => (s.includes(id) ? s.filter(x => x !== id) : (s.length >= maxSelect ? s : [...s, id])));
+  }
+
+  async function addSelected(): Promise<void> {
+    if (selected.length === 0) return;
+    setAdding(true);
+    try { await props.onAdd(selected); } finally { setAdding(false); }
+  }
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center px-4">
+      <div className="absolute inset-0 bg-black/80 backdrop-blur-sm" onClick={props.onClose} />
+      <div className="panel relative max-h-[88vh] w-full max-w-3xl overflow-y-auto p-6">
+        <div className="flex items-start justify-between gap-6">
+          <div>
+            <span className="label-mono">{tr("builder.candidates.heading")}</span>
+            <p className="mt-2 text-xs" style={{ color: "var(--fg-muted)" }}>{tr("builder.candidates.desc")}</p>
+          </div>
+          <button className="btn-ghost !px-2 !py-1" onClick={props.onClose}><XCircle size={16} /></button>
+        </div>
+
+        <div className="mt-5 grid grid-cols-1 gap-3 md:grid-cols-3">
+          <input className={INPUT} style={borderStyle} value={keyword} placeholder={tr("builder.candidates.search_placeholder")}
+            onChange={e => setKeyword(e.target.value)} onKeyDown={e => { if (e.key === "Enter") void run(1); }} />
+          <select className={INPUT} style={borderStyle} value={status} onChange={e => setStatus(e.target.value)}>
+            <option value="">{tr("builder.candidates.all")}</option>
+            <option value="completed">{tr("builder.candidates.status_completed")}</option>
+            <option value="published">{tr("builder.candidates.status_published")}</option>
+            <option value="draft">{tr("builder.candidates.status_draft")}</option>
+          </select>
+          <select className={INPUT} style={borderStyle} value={hasContent} onChange={e => setHasContent(e.target.value)}>
+            <option value="">{tr("builder.candidates.all")}</option>
+            <option value="true">{tr("bool.yes")}</option>
+            <option value="false">{tr("bool.no")}</option>
+          </select>
+        </div>
+
+        <div className="mt-3 flex justify-end">
+          <button className="btn-primary" disabled={loading} onClick={() => void run(1)}>
+            {loading ? <Loader2 size={14} className="animate-spin" /> : <Search size={14} />} {tr("builder.candidates.search")}
+          </button>
+        </div>
+
+        <div className="mt-4 max-h-96 space-y-2 overflow-y-auto pr-1">
+          {items.map(w => {
+            const checked = selected.includes(w.id);
+            const disabled = !checked && selected.length >= maxSelect;
+            return (
+              <label key={w.id} className="flex items-center gap-3 rounded border p-3"
+                style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-tertiary)", opacity: disabled ? 0.4 : 1, cursor: disabled ? "not-allowed" : "pointer" }}>
+                <input type="checkbox" checked={checked} disabled={disabled} onChange={() => toggle(w.id)} className="shrink-0" />
+                {w.cover_url ? <img src={w.cover_url} alt="cover" className="h-9 w-9 shrink-0 rounded border object-cover" style={{ borderColor: "var(--border-primary)" }} /> : null}
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-2">
+                    <span className="truncate text-sm" style={{ color: "var(--fg-primary)" }}>{w.title}</span>
+                    {w.has_content ? (
+                      <span className="shrink-0 rounded border px-1.5 py-0.5 font-mono text-[9px]" style={{ borderColor: "var(--border-primary)", color: "var(--accent, #ebb333)" }}>{tr("builder.candidates.has_content")}</span>
+                    ) : null}
+                  </div>
+                  <div className="truncate font-mono text-[10px]" style={{ color: "var(--fg-muted)" }}>
+                    {w.isrc ?? tr("builder.candidates.no_isrc")} · {w.genre_primary_code ?? "-"}{w.language ? ` · ${w.language}` : ""}
+                  </div>
+                </div>
+                <div className="shrink-0 font-mono text-[10px]" style={{ color: "var(--fg-muted)" }}>
+                  {w.duration_seconds ? `${Math.floor(w.duration_seconds / 60)}m ${w.duration_seconds % 60}s` : "-"}
+                </div>
+              </label>
+            );
+          })}
+          {!loading && items.length === 0 ? (
+            <div className="py-10 text-center text-xs" style={{ color: "var(--fg-muted)" }}>{tr("builder.candidates.none")}</div>
+          ) : null}
+        </div>
+
+        <div className="mt-4 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-2 font-mono text-[10px]" style={{ color: "var(--fg-muted)" }}>
+            <button className="btn-ghost !px-3 !py-1 text-[10px]" disabled={page <= 1 || loading} onClick={() => void run(page - 1)}>{tr("builder.candidates.prev")}</button>
+            <span>{tr("builder.candidates.page", { page, total: totalPages })}</span>
+            <button className="btn-ghost !px-3 !py-1 text-[10px]" disabled={page >= totalPages || loading} onClick={() => void run(page + 1)}>{tr("builder.candidates.next")}</button>
+          </div>
+          <div className="flex items-center gap-3">
+            <button className="btn-ghost" onClick={props.onClose}>{tr("builder.candidates.cancel")}</button>
+            <button className="btn-primary" disabled={adding || selected.length === 0} onClick={() => void addSelected()}>
+              {adding ? <Loader2 size={14} className="animate-spin" /> : null} {adding ? tr("builder.candidates.adding") : `${tr("builder.candidates.add_selected")} (${selected.length})`}
+            </button>
+          </div>
+        </div>
+      </div>
     </div>
   );
 }
@@ -518,17 +681,24 @@ function CoreStep({ form, setForm, tr, disabled }: StepProps): React.ReactElemen
       </div>
       <div className="grid grid-cols-1 gap-5 p-6 md:grid-cols-2">
         <label className="block md:col-span-2">
-          <span className="label-mono">{tr("builder.core.title")}</span>
+          <span className="label-mono">{tr("builder.core.title")} <span style={{ color: "var(--accent)" }}>*</span></span>
           <input className={INPUT + " mt-1.5"} style={borderStyle} value={form.title} disabled={disabled}
             onChange={e => setForm(f => f && { ...f, title: e.target.value })} placeholder={tr("builder.core.title_placeholder")} />
         </label>
         <label className="block">
-          <span className="label-mono">{tr("builder.core.release_type")}</span>
+          <span className="label-mono">{tr("builder.core.release_type")} <span style={{ color: "var(--accent)" }}>*</span></span>
           <select className={INPUT + " mt-1.5"} style={borderStyle} value={form.release_type} disabled={disabled}
             onChange={e => setForm(f => f && { ...f, release_type: e.target.value })}>
-            {WORKPLACE_RELEASE_TYPE.map(rt => <option key={rt} value={rt}>{rt}</option>)}
+            {WORKPLACE_RELEASE_TYPE.map(rt => <option key={rt} value={rt}>{releaseTypeLabel(tr, rt)}</option>)}
           </select>
         </label>
+        <div className="md:col-span-2 flex items-start gap-3 rounded-md border px-4 py-3"
+          style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-tertiary)" }}>
+          <AlertCircle size={16} className="mt-0.5 shrink-0" style={{ color: "var(--accent)" }} />
+          <div className="text-xs leading-relaxed" style={{ color: "var(--fg-secondary)" }}>
+            <strong style={{ color: "var(--fg-primary)" }}>{tr("builder.core.notice_label")}</strong> {tr("builder.core.notice")}
+          </div>
+        </div>
       </div>
     </section>
   );
@@ -562,6 +732,16 @@ function MetadataStep(props: {
   const [countryQuery, setCountryQuery] = useState("");
   const evidence = props.evidence ?? {};
 
+  const langOptions = useMemo(() => {
+    const freq: LanguageDto[] = [];
+    const other: LanguageDto[] = [];
+    for (const l of props.languages) {
+      if (FREQUENT_LANGUAGE_CODES.includes(l.code.toLowerCase())) freq.push(l);
+      else other.push(l);
+    }
+    return { freq, other };
+  }, [props.languages]);
+
   return (
     <div className="space-y-6">
       {/* 主体 */}
@@ -585,6 +765,11 @@ function MetadataStep(props: {
               onChange={e => setForm(f => f && { ...f, publisher: e.target.value })} />
           </label>
         </div>
+        {form.release_type === "COMPILATION" ? (
+          <div className="mx-6 mb-6 rounded-md border px-4 py-3 text-xs" style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-tertiary)", color: "var(--fg-secondary)" }}>
+            {tr("builder.metadata.compilation_hint")}
+          </div>
+        ) : null}
       </section>
 
       {/* 发行信息 */}
@@ -609,7 +794,12 @@ function MetadataStep(props: {
             <select className={INPUT + " mt-1.5"} style={borderStyle} value={form.language} disabled={disabled}
               onChange={e => setForm(f => f && { ...f, language: e.target.value })}>
               <option value="">—</option>
-              {props.languages.map(l => <option key={l.code} value={l.code}>{languageLabel(l, props.lang)}</option>)}
+              <optgroup label={tr("builder.metadata.language_frequent")}>
+                {langOptions.freq.map(l => <option key={l.code} value={l.code}>{languageLabel(l, props.lang)}</option>)}
+              </optgroup>
+              <optgroup label={tr("builder.metadata.language_all")}>
+                {langOptions.other.map(l => <option key={l.code} value={l.code}>{languageLabel(l, props.lang)}</option>)}
+              </optgroup>
             </select>
           </label>
           <label className="block">
@@ -637,13 +827,22 @@ function MetadataStep(props: {
               ))}
             </select>
           </label>
-          <label className="flex items-center gap-2 pt-6">
-            <input type="checkbox" checked={form.explicit} disabled={disabled} onChange={e => setForm(f => f && { ...f, explicit: e.target.checked })} />
-            <span className="text-sm" style={{ color: "var(--fg-secondary)" }}>{tr("builder.metadata.explicit")}</span>
+          <label className="flex items-start gap-2 pt-6">
+            <input type="checkbox" className="mt-1" checked={form.explicit} disabled={disabled} onChange={e => setForm(f => f && { ...f, explicit: e.target.checked })} />
+            <span>
+              <span className="text-sm" style={{ color: "var(--fg-secondary)" }}>{tr("builder.metadata.explicit")}</span>
+              <span className="mt-0.5 block text-xs" style={{ color: "var(--fg-muted)" }}>{tr("builder.metadata.explicit_hint")}</span>
+            </span>
           </label>
-          <label className="flex items-center gap-2 pt-6">
-            <input type="checkbox" checked={form.dolby_atmos} disabled={disabled} onChange={e => setForm(f => f && { ...f, dolby_atmos: e.target.checked })} />
-            <span className="text-sm" style={{ color: "var(--fg-secondary)" }}>{tr("builder.metadata.dolby_atmos")}</span>
+          <label className="flex items-start gap-2 pt-6 opacity-70">
+            <input type="checkbox" className="mt-1" checked={form.dolby_atmos} disabled onChange={() => {}} />
+            <span>
+              <span className="flex items-center gap-2 text-sm" style={{ color: "var(--fg-secondary)" }}>
+                {tr("builder.metadata.dolby_atmos")}
+                <span className="rounded border px-1.5 py-0.5 font-mono text-[10px]" style={{ borderColor: "var(--border-primary)", color: "var(--fg-muted)" }}>{tr("builder.metadata.coming_soon")}</span>
+              </span>
+              <span className="mt-0.5 block text-xs" style={{ color: "var(--fg-muted)" }}>{tr("builder.metadata.dolby_atmos_disabled")}</span>
+            </span>
           </label>
         </div>
       </section>
@@ -669,21 +868,6 @@ function MetadataStep(props: {
             <input className={INPUT + " mt-1.5"} style={borderStyle} value={form.copyright_holder_year} disabled={disabled}
               onChange={e => setForm(f => f && { ...f, copyright_holder_year: e.target.value })} placeholder="2026" />
           </label>
-          <label className="block">
-            <span className="label-mono">{tr("builder.metadata.cid_strategy")}</span>
-            <select className={INPUT + " mt-1.5"} style={borderStyle} value={form.youtube_cid_strategy} disabled={disabled}
-              onChange={e => setForm(f => f && { ...f, youtube_cid_strategy: e.target.value })}>
-              {WORKPLACE_YOUTUBE_CID_STRATEGY.map(s => <option key={s} value={s}>{s}</option>)}
-            </select>
-          </label>
-          <label className="flex items-start gap-2 md:col-span-2">
-            <input type="checkbox" className="mt-1" checked={form.youtube_declaration} disabled={disabled}
-              onChange={e => setForm(f => f && { ...f, youtube_declaration: e.target.checked })} />
-            <span>
-              <span className="text-sm" style={{ color: "var(--fg-secondary)" }}>{tr("builder.metadata.youtube_declaration")}</span>
-              <span className="mt-0.5 block text-xs" style={{ color: "var(--fg-muted)" }}>{tr("builder.metadata.youtube_declaration_hint")}</span>
-            </span>
-          </label>
         </div>
       </section>
 
@@ -693,6 +877,7 @@ function MetadataStep(props: {
         entities={props.contributorEntities}
         onChange={c => setForm(f => f && { ...f, contributors: c })}
         heading={tr("builder.metadata.contributors_heading")}
+        hint={tr("builder.metadata.contributors_hint")}
       />
 
       {/* 区域 */}
@@ -749,38 +934,57 @@ function MetadataStep(props: {
         </div>
       </section>
 
-      {/* 独占 */}
+      {/* YouTube CID 声明（对齐上游 DISTRIBUTION 区块） */}
       <section className="panel">
         <div className="border-b px-6 py-4" style={{ borderColor: "var(--border-primary)" }}>
-          <span className="label-mono">{tr("builder.metadata.exclusive_heading")}</span>
+          <span className="label-mono">{tr("builder.metadata.cid_heading")}</span>
         </div>
-        <div className="grid grid-cols-1 gap-5 p-6 md:grid-cols-2">
-          <label className="block">
-            <span className="label-mono">{tr("builder.metadata.exclusive_shop")}</span>
-            <input type="number" className={INPUT + " mt-1.5"} style={borderStyle} value={form.exclusive_shop} disabled={disabled}
-              onChange={e => setForm(f => f && { ...f, exclusive_shop: e.target.value })} />
+        <div className="space-y-4 p-6">
+          <label className="flex items-start gap-3">
+            <input type="checkbox" className="mt-1" checked={form.youtube_declaration} disabled={disabled}
+              onChange={e => setForm(f => f && { ...f, youtube_declaration: e.target.checked })} />
+            <span>
+              <span className="text-sm" style={{ color: "var(--fg-secondary)" }}>{tr("builder.metadata.youtube_declaration")}</span>
+              <span className="mt-0.5 block text-xs" style={{ color: "var(--fg-muted)" }}>{tr("builder.metadata.youtube_declaration_hint")}</span>
+            </span>
           </label>
-          <label className="block">
-            <span className="label-mono">{tr("builder.metadata.exclusive_date")}</span>
-            <input type="date" className={INPUT + " mt-1.5"} style={borderStyle} value={form.exclusive_date} disabled={disabled}
-              onChange={e => setForm(f => f && { ...f, exclusive_date: e.target.value })} />
+          <label className="block max-w-md">
+            <span className="label-mono">{tr("builder.metadata.cid_strategy")}</span>
+            <select className={INPUT + " mt-1.5"} style={borderStyle} value={form.youtube_cid_strategy} disabled={disabled || !form.youtube_declaration}
+              onChange={e => setForm(f => f && { ...f, youtube_cid_strategy: e.target.value })}>
+              {WORKPLACE_YOUTUBE_CID_STRATEGY.map(s => {
+                const k = cidStrategyKey(s);
+                return <option key={s} value={s}>{k ? tr(`builder.metadata.${k}`) : s}</option>;
+              })}
+            </select>
+            {cidStrategyKey(form.youtube_cid_strategy) ? (
+              <span className="mt-1 block text-xs" style={{ color: "var(--fg-muted)" }}>
+                {tr(`builder.metadata.${cidStrategyKey(form.youtube_cid_strategy)}_desc`)}
+              </span>
+            ) : null}
           </label>
         </div>
       </section>
 
       {/* 内容版权声明 */}
       <section className="panel">
-        <div className="border-b px-6 py-4" style={{ borderColor: "var(--border-primary)" }}>
+        <div className="flex items-center justify-between border-b px-6 py-4" style={{ borderColor: "var(--border-primary)" }}>
           <span className="label-mono">{tr("builder.metadata.declaration_heading")}</span>
+          <span className="rounded border px-2 py-0.5 font-mono text-[10px]" style={{ borderColor: "var(--accent)", color: "var(--accent)" }}>
+            {tr("builder.metadata.declaration_required")}
+          </span>
         </div>
         <div className="space-y-3 p-6">
-          {WORKPLACE_CONTENT_DECLARATION_VALUES.map(v => (
-            <label key={v} className="flex items-start gap-2">
-              <input type="radio" className="mt-1" name="content_declaration" checked={form.content_declaration === v}
-                disabled={disabled} onChange={() => setForm(f => f && { ...f, content_declaration: v })} />
-              <span className="text-sm" style={{ color: "var(--fg-secondary)" }}>{tr(`builder.metadata.declaration_${v}`)}</span>
-            </label>
-          ))}
+          <p className="text-xs" style={{ color: "var(--fg-muted)" }}>{tr("builder.metadata.declaration_hint")}</p>
+          <select className={INPUT + " max-w-xl"} style={borderStyle}
+            value={form.content_declaration != null ? String(form.content_declaration) : ""}
+            disabled={disabled}
+            onChange={e => setForm(f => f && { ...f, content_declaration: e.target.value ? Number(e.target.value) : null })}>
+            <option value="">{tr("builder.metadata.declaration_placeholder")}</option>
+            {WORKPLACE_CONTENT_DECLARATION_VALUES.map(v => (
+              <option key={v} value={v}>{tr(`builder.metadata.declaration_${v}`)}</option>
+            ))}
+          </select>
 
           {form.content_declaration === 4 || form.content_declaration === 5 ? (
             <div className="mt-3 rounded-md border p-4" style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-tertiary)" }}>
@@ -798,6 +1002,11 @@ function MetadataStep(props: {
               />
             </div>
           ) : null}
+
+          <div className="mt-3 flex items-start gap-3 rounded-md border px-4 py-3" style={{ borderColor: "rgba(245,158,11,0.4)", backgroundColor: "rgba(245,158,11,0.06)" }}>
+            <AlertCircle size={15} className="mt-0.5 shrink-0" style={{ color: "#f59e0b" }} />
+            <span className="text-xs leading-relaxed" style={{ color: "var(--fg-secondary)" }}>{tr("builder.metadata.acr_guidance")}</span>
+          </div>
         </div>
       </section>
 
@@ -815,13 +1024,16 @@ function MetadataStep(props: {
 // ===== 贡献者面板 =====
 function ContributorsPanel(props: {
   tr: Tr; disabled: boolean; contributors: ContributorDto[]; entities: EntitySummaryDto[];
-  onChange: (c: ContributorDto[]) => void; heading: string;
+  onChange: (c: ContributorDto[]) => void; heading: string; hint?: string;
 }): React.ReactElement {
   const { tr, disabled } = props;
   return (
     <section className="panel">
       <div className="flex items-center justify-between border-b px-6 py-4" style={{ borderColor: "var(--border-primary)" }}>
-        <span className="label-mono">{props.heading}</span>
+        <div>
+          <span className="label-mono">{props.heading}</span>
+          {props.hint ? <div className="mt-1 text-[11px]" style={{ color: "var(--fg-muted)" }}>{props.hint}</div> : null}
+        </div>
         <button className="btn-ghost !px-2 !py-1 text-xs" disabled={disabled}
           onClick={() => props.onChange([...props.contributors, { role: "composer", entity_type: "artist", entity_id: null, entity_name: null, name: null }])}>
           <Plus size={12} /> {tr("builder.metadata.add_contributor")}
@@ -921,6 +1133,22 @@ function StoresPanel(props: {
     return g;
   }, [rules]);
 
+  const mandatorySelectedCount = useMemo(
+    () => groups.mandatory.filter(r => selectedSet.has(r.store_id)).length,
+    [groups.mandatory, selectedSet],
+  );
+  const missingMandatory = useMemo(
+    () => groups.mandatory.filter(r => !selectedSet.has(r.store_id)),
+    [groups.mandatory, selectedSet],
+  );
+
+  const ruleBadge = useCallback((r: DspRuleDto): string | null => {
+    if (r.is_mandatory) return tr("builder.metadata.rule_mandatory");
+    if (r.is_sla_plan) return tr("builder.metadata.rule_sla");
+    if (CONDITIONAL_STORE_IDS.includes(r.store_id)) return tr("builder.metadata.rule_conditional");
+    return null;
+  }, [tr]);
+
   // 锁定项必须始终选中；失效项必须移除
   useEffect(() => {
     const next = new Set(props.selected);
@@ -958,11 +1186,19 @@ function StoresPanel(props: {
             const disabled = isDisabled(r);
             const locked = isLocked(r);
             const checked = locked || selectedSet.has(r.store_id);
+            const badge = ruleBadge(r);
+            const youtubePremiumHint = youtubeDeclaration && r.store_id === YOUTUBE_PREMIUM_ONLY_STORE_ID;
             return (
-              <label key={r.store_id} className="flex items-center gap-2 text-xs" style={{ color: disabled ? "var(--fg-muted)" : "var(--fg-secondary)", opacity: disabled ? 0.5 : 1 }}>
-                <input type="checkbox" checked={checked} disabled={props.disabled || disabled || locked}
+              <label key={r.store_id} className="flex items-start gap-2 text-xs" style={{ color: disabled ? "var(--fg-muted)" : "var(--fg-secondary)", opacity: disabled ? 0.5 : 1 }}>
+                <input type="checkbox" className="mt-0.5" checked={checked} disabled={props.disabled || disabled || locked}
                   onChange={e => toggle(r, e.target.checked)} />
-                <span className="truncate">{r.dsp_name}{r.is_sla_plan ? ` · SLA` : ""}</span>
+                <span className="min-w-0">
+                  <span className="flex items-center gap-2">
+                    <span className="truncate">{r.dsp_name}</span>
+                    {badge ? <span className="shrink-0 rounded border px-1 py-0.5 font-mono text-[9px]" style={{ borderColor: "rgba(245,158,11,0.4)", color: "#f59e0b" }}>{badge}</span> : null}
+                  </span>
+                  {youtubePremiumHint ? <span className="mt-0.5 block text-[10px]" style={{ color: "var(--fg-muted)" }}>{tr("builder.metadata.youtube_premium_disabled")}</span> : null}
+                </span>
               </label>
             );
           })}
@@ -983,7 +1219,15 @@ function StoresPanel(props: {
         </label>
       </div>
       <div className="space-y-4 p-6">
-        <p className="text-xs" style={{ color: "var(--fg-muted)" }}>{tr("builder.metadata.stores_hint")}</p>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <p className="text-xs" style={{ color: "var(--fg-muted)" }}>{tr("builder.metadata.stores_hint")}</p>
+          <div className="font-mono text-[11px]" style={{ color: "var(--fg-muted)" }}>
+            <span>{tr("builder.metadata.mandatory_selected")} <b style={{ color: "var(--fg-primary)" }}>{mandatorySelectedCount}</b>/{groups.mandatory.length}</span>
+            {missingMandatory.length > 0 ? (
+              <span className="ml-2" style={{ color: "#f59e0b" }}>{tr("builder.metadata.missing")} {missingMandatory.map(r => r.dsp_name).join(", ")}</span>
+            ) : null}
+          </div>
+        </div>
         {rules.length === 0 ? (
           <p className="text-xs" style={{ color: "var(--fg-muted)" }}>{tr("builder.metadata.stores_empty")}</p>
         ) : (
@@ -991,6 +1235,11 @@ function StoresPanel(props: {
             {renderGroup(tr("builder.metadata.stores_mandatory"), groups.mandatory)}
             {renderGroup(tr("builder.metadata.stores_sla"), groups.sla)}
             {renderGroup(tr("builder.metadata.stores_optional"), groups.optional)}
+            <div className="space-y-1 rounded-md border px-4 py-3 text-[11px] leading-relaxed" style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-tertiary)", color: "var(--fg-muted)" }}>
+              <div>{tr("builder.metadata.stores_legend_1")}</div>
+              <div>{tr("builder.metadata.stores_legend_2")}</div>
+              <div>{tr("builder.metadata.stores_legend_3")}</div>
+            </div>
           </>
         )}
       </div>
@@ -999,20 +1248,53 @@ function StoresPanel(props: {
 }
 
 // ===== Step 3: ASSET UPLOAD =====
+interface UploadQueueItem { id: number; name: string; statusText: string; progress: number }
+
 function AssetsStep(props: {
-  draft: ReleaseDraftDto; tr: Tr; lang: string; busy: boolean; editable: boolean; genres: GenreDto[];
+  draft: ReleaseDraftDto; tr: Tr; lang: string; busy: boolean; editable: boolean;
+  genres: GenreDto[]; languages: LanguageDto[];
   onUploadCover: (file: File) => Promise<void>;
   onUploadTracks: (files: File[]) => Promise<void>;
   onPatchTrack: (trackId: number, patch: Record<string, unknown>) => Promise<void>;
   onContributors: (trackId: number, contributors: ContributorDto[]) => Promise<void>;
   onDeleteTrack: (trackId: number) => Promise<void>;
   onReorder: (tracks: ReleaseDraftTrackDto[]) => Promise<void>;
+  onOpenCandidates: () => void;
+  onResolvePreview: (key: string) => Promise<string | null>;
 }): React.ReactElement {
   const { draft, tr } = props;
   const coverRef = useRef<HTMLInputElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const [expanded, setExpanded] = useState<number | null>(null);
+  const [queue, setQueue] = useState<UploadQueueItem[]>([]);
+  const [aiBulkApplying, setAiBulkApplying] = useState(false);
+  const queueSeq = useRef(0);
   const disabled = props.busy || !props.editable;
+
+  async function handleUpload(files: File[]): Promise<void> {
+    const items: UploadQueueItem[] = files.map(f => ({ id: ++queueSeq.current, name: f.name, statusText: "QUEUED", progress: 0 }));
+    setQueue(items);
+    setQueue(q => q.map(it => ({ ...it, statusText: "UPLOADING...", progress: 10 })));
+    try {
+      await props.onUploadTracks(files);
+      setQueue(q => q.map(it => ({ ...it, statusText: "DONE", progress: 100 })));
+    } catch (e) {
+      setQueue(q => q.map(it => ({ ...it, statusText: "FAILED", progress: 100 })));
+      throw e;
+    }
+  }
+
+  async function applyAiDeclaration(value: string): Promise<void> {
+    if (!value) return;
+    setAiBulkApplying(true);
+    try {
+      for (const t of draft.tracks) {
+        await props.onPatchTrack(t.id, { ai_declaration: value });
+      }
+    } finally {
+      setAiBulkApplying(false);
+    }
+  }
 
   return (
     <div className="space-y-6">
@@ -1027,6 +1309,11 @@ function AssetsStep(props: {
           </div>
           <div className="min-w-0 flex-1">
             <p className="text-xs" style={{ color: "var(--fg-muted)" }}>{tr("builder.assets.cover_hint")}</p>
+            <div className="mt-2 space-y-1 text-xs" style={{ color: "var(--fg-muted)" }}>
+              <div>{tr("builder.assets.cover_rule_1")}</div>
+              <div>{tr("builder.assets.cover_rule_2")}</div>
+              <div>{tr("builder.assets.cover_rule_3")}</div>
+            </div>
             <input ref={coverRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden"
               onChange={e => { const f = e.target.files?.[0]; if (f) void props.onUploadCover(f); e.target.value = ""; }} />
             <button className="btn-ghost mt-3" disabled={disabled} onClick={() => coverRef.current?.click()}>
@@ -1040,11 +1327,14 @@ function AssetsStep(props: {
       {/* 曲目 */}
       <section className="panel">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b px-6 py-4" style={{ borderColor: "var(--border-primary)" }}>
-          <span className="label-mono">{tr("builder.lineup.heading")} · {draft.tracks.length}</span>
-          <div>
+          <span className="label-mono">{tr("builder.lineup.heading")} · {draft.tracks.length} / 20</span>
+          <div className="flex items-center gap-2">
+            <button className="btn-ghost" disabled={disabled || draft.tracks.length >= 20} onClick={props.onOpenCandidates}>
+              <Plus size={14} /> {tr("builder.lineup.add_from_works")}
+            </button>
             <input ref={fileRef} type="file" accept=".wav,audio/wav,audio/x-wav" multiple className="hidden"
-              onChange={e => { const files = Array.from(e.target.files ?? []); if (files.length) void props.onUploadTracks(files).catch(() => {}); e.target.value = ""; }} />
-            <button className="btn-ghost" disabled={disabled} onClick={() => fileRef.current?.click()}>
+              onChange={e => { const files = Array.from(e.target.files ?? []); if (files.length) void handleUpload(files).catch(() => {}); e.target.value = ""; }} />
+            <button className="btn-ghost" disabled={disabled || draft.tracks.length >= 20} onClick={() => fileRef.current?.click()}>
               {props.busy ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />} {tr("builder.lineup.upload")}
             </button>
           </div>
@@ -1052,22 +1342,66 @@ function AssetsStep(props: {
 
         <p className="px-6 pt-4 text-xs" style={{ color: "var(--fg-muted)" }}>{tr("builder.lineup.hint")}</p>
 
+        {/* 生成式 AI 批量声明 */}
+        {draft.tracks.length > 0 ? (
+          <div className="flex flex-wrap items-center gap-3 px-6 pt-3">
+            <span className="label-mono">{tr("builder.lineup.ai_bulk")}</span>
+            <select className={SMALL} style={borderStyle} disabled={disabled || aiBulkApplying} value=""
+              onChange={e => void applyAiDeclaration(e.target.value)}>
+              <option value="">—</option>
+              {WORKPLACE_AI_DECLARATION.map(a => <option key={a} value={a}>{tr(`builder.ai.${a}`)}</option>)}
+            </select>
+            {aiBulkApplying ? (
+              <span className="text-xs" style={{ color: "var(--accent)" }}>{tr("builder.lineup.ai_bulk_applying")}</span>
+            ) : (
+              <span className="text-xs" style={{ color: "var(--fg-muted)" }}>{tr("builder.lineup.ai_bulk_hint")}</span>
+            )}
+          </div>
+        ) : null}
+
+        {/* 上传队列 */}
+        {queue.length > 0 ? (
+          <div className="mx-6 mt-3 overflow-hidden rounded-md border" style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-tertiary)" }}>
+            <div className="flex items-center justify-between border-b px-4 py-2" style={{ borderColor: "var(--border-primary)" }}>
+              <span className="label-mono">{tr("builder.lineup.upload_queue")}</span>
+              <button className="btn-ghost !px-2 !py-0.5 text-[10px]" disabled={props.busy} onClick={() => setQueue([])}>CLEAR</button>
+            </div>
+            <div className="divide-y" style={{ borderColor: "var(--border-primary)" }}>
+              {queue.map(it => (
+                <div key={it.id} className="px-4 py-2">
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <div className="truncate text-xs" style={{ color: "var(--fg-primary)" }}>{it.name}</div>
+                      <div className="text-[10px]" style={{ color: "var(--fg-muted)" }}>{it.statusText}</div>
+                    </div>
+                    <span className="shrink-0 font-mono text-[10px]" style={{ color: "var(--fg-muted)" }}>{Math.round(it.progress)}%</span>
+                  </div>
+                  <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded" style={{ backgroundColor: "var(--bg-primary)" }}>
+                    <div className="h-1.5" style={{ width: `${Math.max(0, Math.min(100, it.progress))}%`, backgroundColor: "var(--accent)" }} />
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        ) : null}
+
         {draft.tracks.length === 0 ? (
           <div className="p-8 text-center text-sm" style={{ color: "var(--fg-muted)" }}>
             <FileAudio size={26} className="mx-auto" />
             <div className="mt-2">{tr("builder.lineup.empty")}</div>
           </div>
         ) : (
-          <div className="divide-y" style={{ borderColor: "var(--border-primary)" }}>
+          <div className="mt-3 divide-y" style={{ borderColor: "var(--border-primary)" }}>
             {draft.tracks.map((track, i) => (
               <TrackRow
                 key={track.id} index={i} track={track} total={draft.tracks.length}
-                genres={props.genres} tr={tr} lang={props.lang} busy={disabled}
+                genres={props.genres} languages={props.languages} tr={tr} lang={props.lang} busy={disabled}
                 expanded={expanded === track.id}
                 onToggle={() => setExpanded(cur => (cur === track.id ? null : track.id))}
                 onPatch={p => props.onPatchTrack(track.id, p)}
                 onContributors={c => props.onContributors(track.id, c)}
                 onDelete={() => props.onDeleteTrack(track.id)}
+                onResolvePreview={props.onResolvePreview}
                 onMove={dir => {
                   const next = [...draft.tracks];
                   const target = i + dir;
@@ -1090,11 +1424,12 @@ function AssetsStep(props: {
 
 function TrackRow(props: {
   index: number; track: ReleaseDraftTrackDto; total: number;
-  genres: GenreDto[]; tr: Tr; lang: string; busy: boolean; expanded: boolean;
+  genres: GenreDto[]; languages: LanguageDto[]; tr: Tr; lang: string; busy: boolean; expanded: boolean;
   onToggle: () => void;
   onPatch: (patch: Record<string, unknown>) => Promise<void>;
   onContributors: (c: ContributorDto[]) => Promise<void>;
   onDelete: () => Promise<void>;
+  onResolvePreview: (key: string) => Promise<string | null>;
   onMove: (dir: number) => void;
 }): React.ReactElement {
   const { track, tr } = props;
@@ -1109,6 +1444,10 @@ function TrackRow(props: {
   const [keywords, setKeywords] = useState(track.keywords ?? "");
   const [caption, setCaption] = useState(track.caption ?? "");
   const [contributors, setContributors] = useState<ContributorDto[]>(track.contributors);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [playing, setPlaying] = useState(false);
+  const [previewErr, setPreviewErr] = useState(false);
+  const audioRef = useRef<HTMLAudioElement>(null);
 
   useEffect(() => {
     setTitle(track.title);
@@ -1122,7 +1461,40 @@ function TrackRow(props: {
     setKeywords(track.keywords ?? "");
     setCaption(track.caption ?? "");
     setContributors(track.contributors);
+    setPreviewUrl(null);
+    setPlaying(false);
   }, [track]);
+
+  // 常用语言 / 全部语言分组
+  const langOptions = useMemo(() => {
+    const freq: LanguageDto[] = [];
+    const other: LanguageDto[] = [];
+    for (const l of props.languages) {
+      if (FREQUENT_LANGUAGE_CODES.includes(l.code.toLowerCase())) freq.push(l);
+      else other.push(l);
+    }
+    return { freq, other };
+  }, [props.languages]);
+
+  useEffect(() => {
+    const el = audioRef.current;
+    if (!el || !previewUrl) return;
+    const p = el.play();
+    if (p && typeof p.then === "function") p.then(() => setPlaying(true)).catch(() => setPlaying(false));
+  }, [previewUrl]);
+
+  async function togglePreview(): Promise<void> {
+    const el = audioRef.current;
+    if (!el) return;
+    if (playing) { el.pause(); setPlaying(false); return; }
+    if (previewUrl) { void el.play().then(() => setPlaying(true)).catch(() => setPlaying(false)); return; }
+    const key = track.audio_url;
+    if (!key) { setPreviewErr(true); return; }
+    setPreviewErr(false);
+    const url = await props.onResolvePreview(key);
+    if (!url) { setPreviewErr(true); return; }
+    setPreviewUrl(url);
+  }
 
   const subgenreGroups = useMemo(() => {
     const parents = new Map(props.genres.filter(g => g.depth === 0).map(g => [g.code, g]));
@@ -1158,10 +1530,21 @@ function TrackRow(props: {
 
   return (
     <div className="px-6 py-4">
+      <audio ref={audioRef} src={previewUrl ?? undefined} className="hidden"
+        onEnded={() => setPlaying(false)} onPause={() => setPlaying(false)} />
       <div className="flex items-center gap-3">
         <span className="font-mono text-xs" style={{ color: "var(--fg-muted)" }}>{String(props.index + 1).padStart(2, "0")}</span>
         <input className={INPUT} style={borderStyle} value={title} disabled={props.busy} onChange={e => setTitle(e.target.value)} />
         <span className="hidden font-mono text-xs sm:block" style={{ color: "var(--fg-muted)" }}>{track.isrc ?? "ISRC —"}</span>
+        {track.audio_url ? (
+          <button className="btn-ghost shrink-0 !px-2 !py-1 text-[10px]" disabled={props.busy} onClick={() => void togglePreview()}>
+            {playing ? <Pause size={12} /> : <Play size={12} />}
+            <span className="ml-1 hidden sm:inline">{playing ? tr("builder.lineup.pause") : tr("builder.lineup.play")}</span>
+          </button>
+        ) : null}
+        {previewErr ? (
+          <span className="shrink-0 text-[10px]" style={{ color: "var(--warning, #f59e0b)" }}>{tr("builder.lineup.preview_unavailable")}</span>
+        ) : null}
         <div className="flex shrink-0 items-center gap-1">
           <button className="btn-ghost !px-2 !py-1" disabled={props.busy || props.index === 0} onClick={() => props.onMove(-1)}><ChevronUp size={13} /></button>
           <button className="btn-ghost !px-2 !py-1" disabled={props.busy || props.index === props.total - 1} onClick={() => props.onMove(1)}><ChevronDown size={13} /></button>
@@ -1174,7 +1557,16 @@ function TrackRow(props: {
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             <label className="block">
               <span className="label-mono">{tr("builder.lineup.language")}</span>
-              <input className={INPUT + " mt-1.5"} style={borderStyle} value={language} disabled={props.busy} onChange={e => setLanguage(e.target.value)} placeholder="zxx" />
+              <select className={INPUT + " mt-1.5"} style={borderStyle} value={language} disabled={props.busy} onChange={e => setLanguage(e.target.value)}>
+                <option value="">—</option>
+                <optgroup label={tr("builder.metadata.language_frequent")}>
+                  {langOptions.freq.map(l => <option key={l.code} value={l.code}>{languageLabel(l, props.lang)}</option>)}
+                </optgroup>
+                <optgroup label={tr("builder.metadata.language_all")}>
+                  {langOptions.other.map(l => <option key={l.code} value={l.code}>{languageLabel(l, props.lang)}</option>)}
+                </optgroup>
+              </select>
+              <span className="mt-1 block text-[10px]" style={{ color: "var(--fg-muted)" }}>{tr("builder.lineup.language_hint")}</span>
             </label>
             <label className="block">
               <span className="label-mono">{tr("builder.lineup.genre")}</span>
@@ -1193,6 +1585,7 @@ function TrackRow(props: {
                   </optgroup>
                 ))}
               </select>
+              <span className="mt-1 block text-[10px]" style={{ color: "var(--fg-muted)" }}>{tr("builder.lineup.subgenre_hint")}</span>
             </label>
             <label className="block">
               <span className="label-mono">{tr("builder.lineup.ai_declaration")}</span>
@@ -1203,6 +1596,7 @@ function TrackRow(props: {
             <label className="block">
               <span className="label-mono">{tr("builder.lineup.mix_name")}</span>
               <input className={INPUT + " mt-1.5"} style={borderStyle} value={mixName} disabled={props.busy} onChange={e => setMixName(e.target.value)} />
+              <span className="mt-1 block text-[10px]" style={{ color: "var(--fg-muted)" }}>{tr("builder.lineup.mix_name_hint")}</span>
             </label>
             <label className="block">
               <span className="label-mono">{tr("builder.lineup.keywords")}</span>
@@ -1224,15 +1618,26 @@ function TrackRow(props: {
             </div>
           </div>
 
-          {/* 贡献者 */}
+          {!track.audio_url ? (
+            <div className="text-[10px] font-mono" style={{ color: "var(--warning, #f59e0b)" }}>{tr("builder.lineup.audio_required")}</div>
+          ) : null}
+
+          {/* 曲目贡献者（CREDITS） */}
           <div>
             <div className="flex items-center justify-between">
-              <span className="label-mono">{tr("builder.lineup.contributors")}</span>
+              <span className="flex items-center gap-2">
+                <span className="label-mono">{tr("builder.lineup.credits")}</span>
+                {contributors.length > 0 ? (
+                  <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1.5 font-mono text-[10px] font-semibold"
+                    style={{ border: "1px solid var(--border-primary)", color: "var(--accent, #ebb333)" }}>{contributors.length}</span>
+                ) : null}
+              </span>
               <button className="btn-ghost !px-2 !py-1 text-xs" disabled={props.busy}
                 onClick={() => setContributors(c => [...c, { role: "composer", entity_type: "artist", entity_id: null, entity_name: null, name: null }])}>
                 <Plus size={12} /> {tr("builder.lineup.add_contributor")}
               </button>
             </div>
+            <p className="mt-1 text-[10px]" style={{ color: "var(--fg-muted)" }}>{tr("builder.lineup.credits_desc")}</p>
             {contributors.length === 0 ? (
               <p className="mt-2 text-xs" style={{ color: "var(--fg-muted)" }}>{tr("builder.lineup.no_contributors")}</p>
             ) : (
@@ -1273,11 +1678,25 @@ function TrackRow(props: {
 function SubmitStep(props: {
   draft: ReleaseDraftDto; form: ReleaseForm; tr: Tr; lang: string; busy: boolean; today: string;
   genres: GenreDto[]; dspRules: DspRuleDto[]; qc: QcGuardResultDto | null; estimate: ReleaseQuotaEstimateDto | null;
+  artists: EntitySummaryDto[]; labels: EntitySummaryDto[]; publishers: EntitySummaryDto[];
   result: ReleaseSubmitResultDto | null;
   onRun: () => Promise<void>;
+  onLoadSync: () => Promise<ReleaseSyncStatusDto>;
   onSubmit: () => Promise<void>;
 }): React.ReactElement {
   const { draft, form, tr } = props;
+
+  const [sync, setSync] = useState<ReleaseSyncStatusDto | null>(null);
+  const [syncLoading, setSyncLoading] = useState(false);
+  const loadSyncRef = useRef(props.onLoadSync);
+  loadSyncRef.current = props.onLoadSync;
+  const loadSync = useCallback(async (): Promise<void> => {
+    setSyncLoading(true);
+    try { setSync(await loadSyncRef.current()); }
+    catch { setSync(null); }
+    finally { setSyncLoading(false); }
+  }, []);
+  useEffect(() => { void loadSync(); }, [loadSync]);
 
   const missingMandatoryStores = useMemo(() => {
     const selected = new Set(form.move_music_stores);
@@ -1289,12 +1708,14 @@ function SubmitStep(props: {
     const hasCover = !!draft.cover_url;
     const hasTracks = draft.tracks.length > 0 && draft.tracks.length <= 20;
     const hasDate = !!form.release_date && form.release_date >= props.today;
+    const hasGenre = !!form.primary_genre;
     const hasStores = missingMandatoryStores.length === 0 && form.move_music_stores.length > 0;
     const hasDeclaration = form.content_declaration != null;
     return [
       { key: "title", ok: hasTitle },
       { key: "cover", ok: hasCover },
       { key: "tracks", ok: hasTracks },
+      { key: "genre", ok: hasGenre },
       { key: "date", ok: hasDate },
       { key: "stores", ok: hasStores },
       { key: "declaration", ok: hasDeclaration },
@@ -1303,6 +1724,35 @@ function SubmitStep(props: {
   }, [draft, form, props.today, missingMandatoryStores, props.qc]);
 
   const ready = checks.every(c => c.ok);
+
+  // 分布同步状态（对齐上游 sync status card）
+  const syncStatus = sync?.release_status ?? draft.status;
+  const isPreUpstream = ["DRAFT", "PENDING_REVIEW", "APPROVED"].includes(syncStatus);
+  const syncedTracks = sync ? sync.tracks.filter(m => m.external_id).length : 0;
+  const syncedEntities = sync ? sync.entities.filter(m => m.external_id).length : 0;
+  const syncExternalDisplay = isPreUpstream
+    ? (syncStatus === "PENDING_REVIEW"
+      ? tr("builder.submit.sync_pending_approval")
+      : syncStatus === "APPROVED"
+        ? tr("builder.submit.sync_pending_submitted")
+        : "—")
+    : (sync?.release.external_id ?? "—");
+  const syncModeDisplay = !sync
+    ? tr("builder.submit.sync_mode_no_record")
+    : !sync.move_music_configured
+      ? tr("builder.submit.sync_mode_local")
+      : syncStatus === "DRAFT"
+        ? tr("builder.submit.sync_mode_not_submitted")
+        : syncStatus === "PENDING_REVIEW"
+          ? tr("builder.submit.sync_mode_awaiting")
+          : syncStatus === "APPROVED"
+            ? tr("builder.submit.sync_mode_approved")
+            : tr("builder.submit.sync_mode_upstream");
+
+  const entityName = (items: EntitySummaryDto[], id: string): string => {
+    const found = items.find(e => String(e.id) === id);
+    return found ? found.name : "—";
+  };
 
   if (props.result) {
     return (
@@ -1328,11 +1778,19 @@ function SubmitStep(props: {
         </div>
         <div className="grid grid-cols-2 gap-4 p-6 sm:grid-cols-3">
           <Summary label={tr("builder.core.title")} value={form.title || "—"} />
-          <Summary label={tr("builder.core.release_type")} value={form.release_type} />
+          <Summary label={tr("builder.core.release_type")} value={releaseTypeLabel(tr, form.release_type)} />
+          <Summary label={tr("builder.metadata.artist")} value={entityName(props.artists, form.primary_artist_id)} />
+          <Summary label={tr("builder.metadata.label")} value={entityName(props.labels, form.label_id)} />
+          <Summary label={tr("builder.metadata.publisher_name")} value={form.publisher || entityName(props.publishers, form.publisher_id)} />
           <Summary label={tr("builder.metadata.release_date")} value={form.release_date || "—"} />
+          <Summary label={tr("builder.metadata.original_date")} value={form.original_date || "—"} />
+          <Summary label={tr("builder.metadata.catalogue_number")} value={form.catalogue_number || "—"} />
           <Summary label={tr("builder.metadata.genre")} value={genreName(props.genres, form.primary_genre, props.lang)} />
           <Summary label={tr("builder.metadata.subgenre")} value={genreName(props.genres, form.move_music_subgenre, props.lang)} />
           <Summary label={tr("builder.metadata.language")} value={form.language || "—"} />
+          <Summary label={tr("builder.metadata.territory_mode")} value={tr(`builder.metadata.territory_${form.territory || "worldwide"}`)} />
+          <Summary label={tr("builder.metadata.copyright_holder")} value={form.copyright_holder || "—"} />
+          <Summary label={tr("builder.metadata.explicit")} value={form.explicit ? tr("bool.yes") : tr("bool.no")} />
           <Summary label={tr("builder.lineup.heading")} value={String(draft.tracks.length)} />
           <Summary label={tr("builder.metadata.stores_heading")} value={String(form.move_music_stores.length)} />
           <Summary label={tr("builder.metadata.declaration_heading")} value={form.content_declaration != null ? tr(`builder.metadata.declaration_${form.content_declaration}`) : "—"} />
@@ -1351,6 +1809,51 @@ function SubmitStep(props: {
               {tr(`builder.submit.check_${c.key}`)}
             </div>
           ))}
+          <div className="flex items-center gap-2 pt-2 text-sm" style={{ color: "var(--fg-secondary)" }}>
+            <CheckCircle2 size={15} style={{ color: "var(--success)" }} />
+            <span>{tr("builder.submit.quota_deducted")} <b style={{ color: "var(--fg-primary)" }}>{draft.tracks.length}</b></span>
+          </div>
+        </div>
+      </section>
+
+      {/* 提交流程说明 */}
+      <section className="panel">
+        <div className="border-b px-6 py-4" style={{ borderColor: "var(--border-primary)" }}>
+          <span className="label-mono">{tr("builder.submit.flow_heading")}</span>
+        </div>
+        <ol className="list-decimal space-y-2 p-6 pl-10 text-xs leading-relaxed" style={{ color: "var(--fg-secondary)" }}>
+          <li>{tr("builder.submit.flow_1")}</li>
+          <li>{tr("builder.submit.flow_2")}</li>
+          <li>{tr("builder.submit.flow_3")}</li>
+          <li>{tr("builder.submit.flow_4")}</li>
+        </ol>
+      </section>
+
+      {/* 分销同步状态 */}
+      <section className="panel">
+        <div className="flex items-center justify-between border-b px-6 py-4" style={{ borderColor: "var(--border-primary)" }}>
+          <span className="label-mono">{tr("builder.submit.sync_heading")}</span>
+          <button className="btn-ghost !px-2 !py-1 text-xs" disabled={syncLoading} onClick={() => void loadSync()}>
+            {syncLoading ? <Loader2 size={13} className="animate-spin" /> : null} {tr("builder.submit.sync_refresh")}
+          </button>
+        </div>
+        <div className="p-6">
+          {sync && !sync.move_music_configured ? (
+            <p className="text-xs" style={{ color: "var(--fg-muted)" }}>{tr("builder.submit.sync_not_connected")}</p>
+          ) : (
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+              <Summary label={tr("builder.submit.sync_external_id")} value={syncExternalDisplay} />
+              <Summary label={tr("builder.submit.sync_mode")} value={syncModeDisplay} />
+              <Summary label={tr("builder.submit.sync_tracks")} value={isPreUpstream ? "—" : `${syncedTracks}/${draft.tracks.length}`} />
+              <Summary label={tr("builder.submit.sync_entities")} value={isPreUpstream ? "—" : String(syncedEntities)} />
+            </div>
+          )}
+          {sync?.release.last_error ? (
+            <div className="mt-4 rounded-md border px-4 py-3 text-xs" style={{ borderColor: "rgba(239,68,68,0.4)", backgroundColor: "rgba(239,68,68,0.07)" }}>
+              <div className="font-mono font-bold" style={{ color: "#ef4444" }}>{tr("builder.submit.sync_error")}</div>
+              <div className="mt-1" style={{ color: "var(--fg-secondary)" }}>{sync.release.last_error}</div>
+            </div>
+          ) : null}
         </div>
       </section>
 
@@ -1491,6 +1994,21 @@ function Metric({ label, value, accent }: { label: string; value: string; accent
       <div className="mt-1 font-mono text-xl" style={{ color: accent ? "var(--accent)" : "var(--fg-primary)" }}>{value}</div>
     </div>
   );
+}
+
+function releaseTypeLabel(tr: Tr, rt: string): string {
+  const map: Record<string, string> = {
+    SINGLE: "rt_single", EP: "rt_ep", ALBUM: "rt_album", COMPILATION: "rt_compilation",
+  };
+  const key = map[rt];
+  return key ? tr(`builder.core.${key}`) : rt;
+}
+
+function cidStrategyKey(s: string): string | null {
+  if (s === "MONETIZE") return "cid_monetize";
+  if (s === "TRACK") return "cid_track";
+  if (s === "BLOCK") return "cid_block";
+  return null;
 }
 
 function genreLabel(g: GenreDto, lang: string): string {

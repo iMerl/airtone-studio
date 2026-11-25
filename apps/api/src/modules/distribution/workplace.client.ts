@@ -328,6 +328,50 @@ export class WorkplaceClient {
     return (this.unwrap(body) ?? {}) as Record<string, unknown>;
   }
 
+  /** 备选作品（主站已同步的作品资产），对齐上游 `/api/workplace/works`。 */
+  async listWorks(params: {
+    page?: number;
+    pageSize?: number;
+    keyword?: string;
+    status?: string;
+    hasContent?: boolean;
+  }): Promise<{ items: unknown[]; page: number; page_size: number; total: number; total_pages: number }> {
+    const { body } = await this.request("/api/workplace/works", {
+      query: {
+        page: params.page,
+        page_size: params.pageSize,
+        keyword: params.keyword,
+        status: params.status,
+        has_content: params.hasContent === undefined ? undefined : String(params.hasContent),
+      },
+    });
+    const d = (body ?? {}) as Record<string, unknown>;
+    const items = Array.isArray(d.items) ? d.items : [];
+    const num = (v: unknown, fallback: number) => (typeof v === "number" && Number.isFinite(v) ? v : fallback);
+    return {
+      items,
+      page: num(d.page, 1),
+      page_size: num(d.page_size, items.length || 20),
+      total: num(d.total, items.length),
+      total_pages: num(d.total_pages, 1),
+    };
+  }
+
+  /** 从备选作品添加曲目，对齐上游 `POST /api/release/{id}/tracks/from-works`（仅 DRAFT/FIX_REQUIRED）。 */
+  async addTracksFromWorks(releaseId: number, workAssetIds: number[]): Promise<Record<string, unknown>> {
+    const res = await this.request(`/api/release/${releaseId}/tracks/from-works`, {
+      method: "POST",
+      body: { work_asset_ids: workAssetIds },
+    });
+    return (res.body ?? {}) as Record<string, unknown>;
+  }
+
+  /** 分销同步状态，对齐上游 `GET /api/release/{id}/sync-status`。 */
+  async syncStatus(releaseId: number): Promise<Record<string, unknown>> {
+    const { body } = await this.request(`/api/release/${releaseId}/sync-status`);
+    return (body ?? {}) as Record<string, unknown>;
+  }
+
   // ---------- 只读（收益） ----------
   // 对齐上游收益页（`/revenue`）所用的非移动端点：summary 返回完整门店分布
   //（移动网关只取前 5），trends 返回逐条销售流水（移动网关仅返回按月聚合值）。

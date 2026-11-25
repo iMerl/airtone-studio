@@ -119,6 +119,10 @@
 | `GET` | `/api/distribution/languages` | 语言目录（本地快照 `apps/api/assets/languages.json`） |
 | `GET` | `/api/distribution/dsp-rules` | DSP 上架门店规则（透传上游 `GET /api/move-music/dsp-rules`） |
 | `POST` | `/api/distribution/releases/:id/declaration-evidence` | 上传内容版权声明证据（multipart：`evidence_type` + `file`；`license` 仅 PDF，`proof_of_purchase` 支持 PDF/JPG/PNG） |
+| `GET` | `/api/distribution/works` | 备选作品列表（`page` / `page_size` / `keyword` / `status` / `has_content`），透传上游 `GET /api/workplace/works` |
+| `POST` | `/api/distribution/releases/:id/tracks/from-works` | 从备选作品批量加轨（body `{work_asset_ids:number[]}`，1–20，仅 DRAFT/FIX_REQUIRED） |
+| `GET` | `/api/distribution/releases/:id/sync-status` | 分销同步状态（发行映射 / 曲目映射 / 实体映射 / sync_job / last_error） |
+| `GET` | `/api/distribution/assets/preview?key=` | 私有资源签名预览地址（`{url:string|null}`），用于曲目试听 |
 
 > 说明：`/tracks/reorder` 与 contributors 用 PUT/POST 均可，实现时以 REST 语义统一；上表为建议契约。
 
@@ -150,6 +154,12 @@ class WorkplaceClient {
   reorderTracks(id, body): Promise<ReleaseResponse>
   qcGuard(id): Promise<QcGuardResult>
   submitRelease(id): Promise<SubmitResult>
+
+  // 备选作品 / 试听 / 同步
+  listWorks(params): Promise<Paged<WorkAsset>>            // GET /api/workplace/works
+  addTracksFromWorks(id, ids): Promise<ReleaseResponse>   // POST /api/release/{id}/tracks/from-works
+  syncStatus(id): Promise<SyncStatus>                     // GET /api/release/{id}/sync-status
+  assetPreview(key): Promise<{ url: string | null }>      // GET /api/assets/preview → 302 Location
 
   // 目录
   listEntities(params): Promise<Paged<EntitySummary>>
@@ -279,6 +289,8 @@ AirTone → Workplace: POST /api/auth/login/verify-otp
 | PATCH | `/api/release/{id}/tracks/{track_id}` | `TrackPatchRequest` | `ReleaseResponse` |
 | POST | `/api/release/{id}/tracks/{track_id}/contributors` | `TrackContributorsPatch` | `ReleaseResponse` |
 | POST | `/api/release/{id}/tracks/reorder` | `TrackReorderRequest` | `ReleaseResponse` |
+| POST | `/api/release/{id}/tracks/from-works` | `{work_asset_ids:number[]}`（1–20） | `ReleaseResponse` |
+| GET | `/api/assets/preview?key=` | — | **302**，`Location` 为 OSS 签名地址（key 非法则 4xx） |
 | DELETE | `/api/release/{id}/tracks/{track_id}` | — | `ReleaseResponse` |
 | GET | `/api/release/{id}/qc-guard` | — | `{ok, checks[]}` |
 | POST | `/api/release/{id}/declaration-evidence` | multipart `evidence_type`（`license` / `proof_of_purchase`）+ `file` | `ReleaseResponse` |
@@ -444,6 +456,10 @@ AirTone → Workplace: POST /api/auth/login/verify-otp
 - **Release Builder 严格对齐上游 4 步统一工作流**：`1 CORE IDENTIFICATION → 2 METADATA & ENTITIES → 3 ASSET UPLOAD → 4 SUBMIT & REVIEW`，顶部步骤条可点击回跳。
 - **严格门控（对齐上游）**：Step1 需 `title`（非空且非 `Untitled Release`）；Step2 需 `release_date >= today`；Step3 需已上传封面；Step4 需通过上游 QC（`_assert_release_submit_ready`：`title`、`cover_url`、`1 ≤ tracks ≤ 20`）且必选门店齐备。仅 `DRAFT` / `FIX_REQUIRED` 状态可编辑，其余只读。
 - 门店选择按上游规则：`is_mandatory` 自动锁定、`is_sla_plan` 门店因 AirTone 不销售 SLA 计划而禁用、`youtube_declaration` 联动硬编码门店（store `87` 与 `[77, 65, 81, 80]` 排除、CID 套餐 `77` 锁定）。
+- Builder 组件拆分（同文件内）：`StepBar` / `CoreStep` / `MetadataStep` / `ContributorsPanel` / `EvidenceUpload` / `StoresPanel` / `AssetsStep` / `TrackRow` / `SubmitStep`，`CandidatesModal` 由 `ReleaseBuilderPage` 挂载。
+- `AssetsStep` 依赖两个父级回调：`onOpenCandidates()`（打开备选作品弹窗）与 `onResolvePreview(key)`（`api.assetPreview` → 签名 URL），后者透传给 `TrackRow` 供试听使用。
+- 上传队列为纯前端「按文件阶段」状态（`QUEUED → UPLOADING... → DONE / FAILED`），不做字节级伪造进度：后端以一次 multipart 整批转发到上游 `upload-bulk`。
+- Step4 的同步状态卡在挂载时请求 `api.syncStatus(releaseId)`；上游对不存在/无权限发行返回 404 时降级为 `null` 并显示 `sync_mode_no_record`，不阻塞页面。
 
 ### 9.3 组件复用
 

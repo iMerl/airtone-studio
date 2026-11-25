@@ -1,6 +1,7 @@
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import type {
+  AssetPreviewDto,
   ContributorDto,
   DistributionAccountDto,
   DistributionLoginResultDto,
@@ -22,11 +23,14 @@ import type {
   ReleaseQuotaEstimateDto,
   ReleaseSubmitResultDto,
   ReleaseSummaryPageDto,
+  ReleaseSyncStatusDto,
   RevenueSummaryDto,
   RevenueTrendPageDto,
   TerritoryListDto,
   TrackPatchDto,
   TrackReorderDto,
+  TracksFromWorksDto,
+  WorkAssetPageDto,
   WorkplaceDeclarationEvidenceType,
 } from "@airtone/shared";
 import { useApiKey } from "./ApiKeyContext.js";
@@ -98,6 +102,10 @@ export interface DistributionApi {
   uploadCover: (id: number, file: File) => Promise<ReleaseDraftDto>;
   uploadDeclarationEvidence: (id: number, evidenceType: WorkplaceDeclarationEvidenceType, file: File) => Promise<ReleaseDraftDto>;
   uploadTracks: (id: number, files: File[]) => Promise<ReleaseDraftDto>;
+  works: (p?: { page?: number; page_size?: number; keyword?: string; status?: string; has_content?: boolean }) => Promise<WorkAssetPageDto>;
+  addTracksFromWorks: (id: number, body: TracksFromWorksDto) => Promise<ReleaseDraftDto>;
+  syncStatus: (id: number) => Promise<ReleaseSyncStatusDto>;
+  assetPreview: (key: string) => Promise<AssetPreviewDto>;
   patchTrack: (id: number, trackId: number, body: TrackPatchDto) => Promise<ReleaseDraftDto>;
   updateContributors: (id: number, trackId: number, contributors: ContributorDto[]) => Promise<ReleaseDraftDto>;
   reorderTracks: (id: number, body: TrackReorderDto) => Promise<ReleaseDraftDto>;
@@ -228,6 +236,19 @@ export function DistributionProvider({ children }: { children: React.ReactNode }
       for (const f of files) form.append("files", f);
       return request<ReleaseDraftDto>(`${BASE}/releases/${id}/tracks`, { method: "POST", body: form });
     },
+    works: (p = {}) =>
+      request<WorkAssetPageDto>(
+        `${BASE}/works${qs({
+          page: p.page,
+          page_size: p.page_size,
+          keyword: p.keyword,
+          status: p.status,
+          has_content: p.has_content === undefined ? undefined : String(p.has_content),
+        })}`,
+      ),
+    addTracksFromWorks: (id, body) => json<ReleaseDraftDto>(`${BASE}/releases/${id}/tracks/from-works`, "POST", body),
+    syncStatus: (id) => request<ReleaseSyncStatusDto>(`${BASE}/releases/${id}/sync-status`),
+    assetPreview: (key) => request<AssetPreviewDto>(`${BASE}/assets/preview${qs({ key })}`),
     patchTrack: (id, trackId, body) => json<ReleaseDraftDto>(`${BASE}/releases/${id}/tracks/${trackId}`, "PATCH", body),
     updateContributors: (id, trackId, contributors) =>
       json<ReleaseDraftDto>(`${BASE}/releases/${id}/tracks/${trackId}/contributors`, "PUT", { contributors }),

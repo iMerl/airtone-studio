@@ -2,6 +2,7 @@ import { BadRequestException, HttpException, HttpStatus, Injectable, Logger, Ser
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
 import type {
+  AssetPreviewDto,
   ContributorDto,
   DspRuleListDto,
   EntityCreateDto,
@@ -20,11 +21,15 @@ import type {
   ReleaseQuotaEstimateDto,
   ReleaseSubmitResultDto,
   ReleaseSummaryPageDto,
+  ReleaseSyncMappingDto,
+  ReleaseSyncStatusDto,
   RevenueSummaryDto,
   RevenueTrendPageDto,
   TerritoryGroupDto,
   TrackPatchDto,
   TrackReorderDto,
+  TracksFromWorksDto,
+  WorkAssetPageDto,
   WorkplaceDeclarationEvidenceType,
 } from "@airtone/shared";
 import { QUOTA_COST_DEFAULTS } from "@airtone/shared";
@@ -659,6 +664,114 @@ export class DistributionService {
       }
       return result;
     });
+  }
+
+  // ---------- 备选作品 / 分销同步 ----------
+
+  /** 备选作品（主站已同步的作品资产），供「从备选作品添加曲目」弹窗使用。 */
+  async works(params: {
+    page?: number;
+    page_size?: number;
+    keyword?: string;
+    status?: string;
+    has_content?: boolean;
+  }): Promise<WorkAssetPageDto> {
+    return this.withClient(async (client) => {
+      const res = await client.listWorks({
+        page: params.page,
+        pageSize: params.page_size,
+        keyword: params.keyword,
+        status: params.status,
+        hasContent: params.has_content,
+      });
+      return {
+        items: res.items.map((raw) => {
+          const w = this.rec(raw);
+          return {
+            id: Number(w.id ?? 0),
+            main_work_id: this.num(w.main_work_id),
+            title: String(w.title ?? ""),
+            work_type: this.str(w.work_type),
+            status: this.str(w.status),
+            isrc: this.str(w.isrc),
+            language: this.str(w.language),
+            duration_seconds: this.num(w.duration_seconds),
+            genre_primary_code: this.str(w.genre_primary_code),
+            has_content: Boolean(w.has_content),
+            cover_url: this.str(w.cover_url),
+          };
+        }),
+        page: res.page,
+        page_size: res.page_size,
+        total: res.total,
+        total_pages: res.total_pages,
+      };
+    });
+  }
+
+  /** 从备选作品添加曲目（仅 DRAFT/FIX_REQUIRED 可编辑）。 */
+  async addTracksFromWorks(releaseId: number, dto: TracksFromWorksDto): Promise<ReleaseDraftDto> {
+    return this.withClient(async (client) => {
+      const current = this.flattenDraft(await client.getRelease(releaseId));
+      const maxTracks = distributionMaxTracks();
+      if (current.tracks.length + dto.work_asset_ids.length > maxTracks) {
+        throw new BadRequestException({
+          error: "VALIDATION_FAILED",
+          message: `单张发行最多 ${maxTracks} 首曲目`,
+          detail: { current: current.tracks.length, incoming: dto.work_asset_ids.length, max: maxTracks },
+        });
+      }
+      return this.flattenDraft(await client.addTracksFromWorks(releaseId, dto.work_asset_ids));
+    });
+  }
+
+  /** 分销同步状态：发行 / 曲目 / 实体在 Move Music 侧的同步情况。 */
+  async syncStatus(releaseId: number): Promise<ReleaseSyncStatusDto> {
+    return this.withClient(async (client) => {
+      const raw = this.rec(await client.syncStatus(releaseId));
+      const release = this.rec(raw.release);
+      const jobRaw = raw.sync_job && typeof raw.sync_job === "object" ? this.rec(raw.sync_job) : null;
+      const mapList = (v: unknown): ReleaseSyncMappingDto[] =>
+        Array.isArray(v)
+          ? v.map((item) => {
+              const m = this.rec(item);
+              return {
+                local_id: Number(m.local_id ?? 0),
+                external_id: this.str(m.external_id),
+                external_type: this.str(m.external_type),
+                sync_status: this.str(m.sync_status),
+                last_synced_at: this.str(m.last_synced_at),
+              };
+            })
+          : [];
+      return {
+        release_status: String(raw.release_status ?? ""),
+        review_notes: raw.review_notes && typeof raw.review_notes === "object" ? (raw.review_notes as Record<string, unknown>) : {},
+        move_music_configured: Boolean(raw.move_music_configured),
+        release: {
+          external_id: this.str(release.external_id),
+          sync_status: this.str(release.sync_status),
+          last_synced_at: this.str(release.last_synced_at),
+          last_error: this.str(release.last_error),
+        },
+        tracks: mapList(raw.tracks),
+        entities: mapList(raw.entities),
+        sync_job: jobRaw
+          ? {
+              id: this.num(jobRaw.id),
+              status: this.str(jobRaw.status),
+              started_at: this.str(jobRaw.started_at),
+              finished_at: this.str(jobRaw.finished_at),
+              retry_count: this.num(jobRaw.retry_count),
+            }
+          : null,
+      };
+    });
+  }
+
+  /** 私有资源签名预览地址（试听 / 预览用）。 */
+  async assetPreview(key: string): Promise<AssetPreviewDto> {
+    return this.withClient(async (client) => ({ url: await this.resolveAssetUrl(client, key) }));
   }
 
   // ---------- 目录 ----------

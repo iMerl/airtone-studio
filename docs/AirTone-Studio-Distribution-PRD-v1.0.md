@@ -200,7 +200,9 @@ AirTone Studio 的发行模块此前仅有 `Distribution/Release`（全球 DSP �
 ```
 STEP 1 · CORE IDENTIFICATION
   RELEASE TITLE*           [ ____________________ ]   （不得为 Untitled Release）
-  RELEASE FORMAT*          ( SINGLE ) ( EP ) ( ALBUM ) ( COMPILATION )
+  RELEASE FORMAT*          ( SINGLE / EP / ALBUM / COMPILATION )  必填星号
+  NOTICE                   上游托管说明：ISRC 由 Melosian Creation 管理、自动同步；
+                           UPC 可在管理端审核流程中补录，此处无需填写编码
 ```
 
 ```
@@ -208,51 +210,88 @@ STEP 2 · METADATA & ENTITIES   （需 RELEASE DATE ≥ 今日 才可进入下�
   PRIMARY ARTIST*          [ 选择实体 ▾ ] [ + 新建艺人 ]
   LABEL                    [ 选择实体 ▾ ] [ + 新建厂牌 ]
   PUBLISHER                [ 选择实体 ▾ ] [ + 新建发行商 ] / 名称
-  RELEASE DATE*            [ 2026-11-28 ]  （≥ 今日）
+                           （release_type = COMPILATION 时提示：合辑需多位主要艺人，
+                             请通过下方 CONTRIBUTORS 以 Primary Artist 角色补充）
+  RELEASE DATE*            [ 2026-11-28 ]  （≥ 今日，含上游要求说明）
   ORIGINAL DATE            [ 2026-11-24 ]
-  LANGUAGE                 [ 选择 ▾ ]
+  LANGUAGE                 [ 选择 ▾ · 分「常用语言 / 全部语言」两组 ]
   CATALOGUE NUMBER         [ __________ ]
   PRIMARY GENRE / SUBGENRE [ 选择 ▾ ] / [ 选择 ▾ ]
-  EXPLICIT / DOLBY ATMOS   ( ) 否  ( ) 是
+  EXPLICIT                 [x] 含露骨内容 + 说明（露骨歌词/色情/暴力/毒品/攻击性内容，
+                           DSP 将显示 Parental Advisory 标识）
+  DOLBY ATMOS              [ ] 置灰禁用 + COMING SOON 徽章
+                           + 说明（暂不可用，Atmos 交付关闭，不会提交至 DSP）
   RIGHTS                   PUBLISHER YEAR / COPYRIGHT HOLDER(_YEAR)
-  YOUTUBE CID STRATEGY     ( MONETIZE / TRACK / BLOCK ) + YOUTUBE DECLARATION
   CONTRIBUTORS（发行级）    role ∈ {Arranger, Composer, Conductor, Lyricist,
                                   Engineer, Mixer, Orchestra, Producer, Publisher}
+                           + 角色提示（编曲 · 作词 · 作曲 · 制作 · 混音 · 母带 · 发行 …）
   TERRITORY                ( worldwide / select / deselect ) + COUNTRIES（可搜索）
-  EXCLUSIVE                EXCLUSIVE SHOP / EXCLUSIVE DATE
-  CONTENT DECLARATION*     ( 1–6 )
+  YOUTUBE CID DECLARATION  独立面板（位于门店上方，对齐上游 DISTRIBUTION 区块）：
+                           [x] 启用 YouTube CID 声明（复选框）+ 说明（开启后 YouTube /
+                               TikTok / Meta / Instagram / 指纹识别门店可上架；关闭则排除冲突门店）
+                           YouTube CID 策略下拉（MONETIZE 推荐 / TRACK ONLY / BLOCK ALL）
+                           + 选中项对应策略说明；声明关闭时策略下拉禁用
+  CONTENT COPYRIGHT        标题带「必填」徽章
+    DECLARATION*           下拉框（1–6 六项），未选择时显示占位「请选择声明…」
+                           + 顶部声明说明 + 底部 ACR 指引
       4 = 已获授权（含翻唱）→ 须上传 License PDF
       5 = 合法采样/免版税  → 须上传 Proof of Purchase（PDF/JPG/PNG）
-  STORES                   mandatory（自动锁定）/ SLA（需签约，AirTone 不可选）/ optional
+  STORES                   mandatory（自动锁定，标记 MANDATORY）/ SLA（需签约，标记 SLA）/
+                           optional（Beatport 等标记 CONDITIONAL）
+                           + 「必选已选：N/M」「缺少：…」计数
+                           + 门店可用性规则图例（MANDATORY / SLA / CONDITIONAL）
+                           + YouTube Premium 门店在 CID 声明开启时不可单独选择的说明
 ```
 
 ```
 STEP 3 · ASSET UPLOAD   （需已上传封面才可进入下一步）
-  COVER ART*   [ 上传 JPG/PNG/WEBP · 建议正方形 ≥1400×1400 ]
+  COVER ART*   [ 上传 JPG/PNG/WEBP ] + 三条封面规范（尺寸/比例/内容限制）
+  曲目工具行   [ 从备选作品导入 ]  [ 上传 WAV ]   标题计数 `N / 20`
+  生成式 AI    批量声明下拉（应用到全部曲目）+ 说明：批量后仍可逐轨调整
+  上传队列     逐文件进度卡（QUEUED → UPLOADING... → DONE / FAILED + 进度条 + CLEAR）
   曲目列表（1–20 轨，仅未压缩 WAV 44.1kHz/16-bit PCM）
-    逐轨：GENRE / SUBGENRE / LANGUAGE（纯音乐 ZXX）/ AI DECLARATION（none|partly|all）
-         / MIX NAME / KEYWORDS / CAPTION / EXPLICIT / ALBUM ONLY / CONTRIBUTORS
+    行内：序号 / 标题 / ISRC / PLAY·PAUSE 试听（音频缺失时显示 AUDIO REQUIRED）
+    展开：LANGUAGE（常用/全部两组 + 语言校验说明）
+          GENRE / SUBGENRE（+ 子流派保存时校验说明）
+          AI DECLARATION（none|partly|all）
+          MIX NAME（+ DSP 显示为「标题（Mix Name）」说明）
+          KEYWORDS / CAPTION / EXPLICIT / ALBUM ONLY
+          CREDITS（曲目级贡献者 + 数量角标 + 覆盖发行级说明）
+  CREDITS 弹窗/区段  曲目级贡献者可覆盖或区别于发行级演职员
 ```
 
 ```
 STEP 4 · SUBMIT & REVIEW
-  SUMMARY               发行信息概览（标题 / 类型 / 日期 / 流派 / 语言 / 曲目数 / 门店数 / 声明）
-  REQUIREMENTS 清单     ✓ Title  ✓ Cover  ✓ 1–20 轨  ✓ 发行日期  ✓ 必选门店  ✓ 内容声明  ✓ QC
+  SUMMARY               全量摘要：标题 / 类型（友好名）/ 主要艺人 / 厂牌 / 发行商 /
+                        发行日期 / 原始发行日期 / 目录号 / 流派 / 子流派 / 语言 /
+                        区域模式 / 版权方 / 露骨内容 / 曲目数 / 门店数 / 内容声明
+  REQUIREMENTS 清单     ✓ Title  ✓ Cover  ✓ 1–20 轨  ✓ 主要流派  ✓ 发行日期
+                        ✓ 必选门店  ✓ 内容声明  ✓ QC  + 行「将扣除的发行配额：N」
+  SUBMISSION FLOW       四步说明（提交 → PENDING_REVIEW 扣配额 / 审核通过 → APPROVED /
+                        管理员标记已提交 → SUBMITTED_TO_DSP / 上游回报发行 → PUBLISHED）
+  DISTRIBUTION SYNC     发行 External ID / 同步模式（LOCAL / UPSTREAM / NOT SUBMITTED /
+                        AWAITING ADMIN APPROVAL / APPROVED · AWAITING UPSTREAM TRANSMISSION）
+                        / 已同步曲目 n/N / 已同步实体数 + 刷新按钮 + 同步错误块
   QC PRE-CHECK          [ 运行预检 ] → 列出阻断项
   配额预估              基础 1 + UPC 1 + ISRC×n + SLA×m = __ pts（余额 __ pts）
-  [ SUBMIT RELEASE ]    → 二次确认 Modal（工业红/琥珀金）
+  [ SUBMIT RELEASE ]    仅当 REQUIREMENTS 全绿时可点击；提交前先落盘当前表单
 ```
 
-**提交二次确认 Modal**（高危操作必备）：
+**与上游一致的强约束**：上游 `submitRelease()` 无二次确认弹窗，直接提交；本实现保持同样交互，通过「REQUIREMENTS 全绿 + 提交前自动保存表单 + 提交后只读」降低误操作风险。
 
-```
-┌────────────────────────────────────────┐
-│  SUBMIT RELEASE?                       │
-│  提交后将进入审核流程，并扣减 __ pts。   │
-│  提交后不可编辑（除非被退回）。          │
-│              [ CANCEL ]  [ SUBMIT ]    │
-└────────────────────────────────────────┘
-```
+#### 4.5.1 与上游对齐的规则常量与交互增强
+
+| 项 | 取值 / 说明 |
+|---|---|
+| CONDITIONAL 门店 | `["6","8","12"]`（Beatport / Traxsource / Junodownload）：需 Dance 流派 + 已审核厂牌，标记 `CONDITIONAL` |
+| YouTube 相关门店 | `YOUTUBE_PREMIUM_ONLY_STORE_ID="87"`、`YOUTUBE_CID_BUNDLE_STORE_ID="77"`、`YOUTUBE_FALSE_EXCLUDED_STORE_IDS=["77","65","81","80"]` |
+| SLA | `SLA_ENABLED=false`：AirTone 不销售 SLA 计划，标准发行不可选 SLA 门店（仍显示并标记 `SLA`） |
+| 常用语言 | `zxx, en, zh, cmn, cmn_hans, cmn_hant, es, es_419, ja, ko, vi, la`，其余归入「全部语言」 |
+| 上传进度 | AirTone 后端为「本地 → 本地 API」整批 FormData 转发，无法取到字节级进度；队列按文件阶段展示 `QUEUED → UPLOADING... → DONE / FAILED`，不使用伪造百分比动画 |
+| 曲目试听 | 曲目 `audio_url` 为上游私有 key，需经 `GET /api/distribution/assets/preview?key=` 换取签名 URL 后播放；取不到时提示「试听需要可用的签名地址」 |
+| 备选作品导入 | `GET /api/distribution/works`（搜索/状态/是否有内容/分页）多选后 `POST /api/distribution/releases/{id}/tracks/from-works`，受 20 轨上限约束 |
+| 曲目数上限 | 20（`AIRTONE_DISTRIBUTION_MAX_TRACKS`，上游同名硬限制） |
+
 
 ### 4.6 我的实体页（MY ENTITIES）`/distribution/entities`
 

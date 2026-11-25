@@ -589,6 +589,79 @@ export const DSP_RULE_LIST_DTO_SCHEMA = z.object({
 });
 export type DspRuleListDto = z.infer<typeof DSP_RULE_LIST_DTO_SCHEMA>;
 
+// ===== 备选作品（对齐上游 /api/workplace/works）=====
+
+export const WORK_ASSET_DTO_SCHEMA = z.object({
+  id: z.number(),
+  main_work_id: z.number().nullable(),
+  title: z.string(),
+  work_type: z.string().nullable(),
+  status: z.string().nullable(),
+  isrc: z.string().nullable(),
+  language: z.string().nullable(),
+  duration_seconds: z.number().nullable(),
+  genre_primary_code: z.string().nullable(),
+  has_content: z.boolean(),
+  cover_url: z.string().nullable(),
+});
+export type WorkAssetDto = z.infer<typeof WORK_ASSET_DTO_SCHEMA>;
+
+export const WORK_ASSET_PAGE_DTO_SCHEMA = z.object({
+  items: z.array(WORK_ASSET_DTO_SCHEMA),
+  page: z.number(),
+  page_size: z.number(),
+  total: z.number(),
+  total_pages: z.number(),
+});
+export type WorkAssetPageDto = z.infer<typeof WORK_ASSET_PAGE_DTO_SCHEMA>;
+
+/** 从备选作品添加曲目（对齐上游 /api/release/{id}/tracks/from-works）。 */
+export const TRACKS_FROM_WORKS_DTO_SCHEMA = z.object({
+  work_asset_ids: z.array(z.number().int().positive()).min(1).max(20),
+});
+export type TracksFromWorksDto = z.infer<typeof TRACKS_FROM_WORKS_DTO_SCHEMA>;
+
+// ===== 分销同步状态（对齐上游 /api/release/{id}/sync-status）=====
+
+export const RELEASE_SYNC_MAPPING_DTO_SCHEMA = z.object({
+  local_id: z.number(),
+  external_id: z.string().nullable(),
+  external_type: z.string().nullable(),
+  sync_status: z.string().nullable(),
+  last_synced_at: z.string().nullable(),
+});
+export type ReleaseSyncMappingDto = z.infer<typeof RELEASE_SYNC_MAPPING_DTO_SCHEMA>;
+
+export const RELEASE_SYNC_STATUS_DTO_SCHEMA = z.object({
+  release_status: z.string(),
+  review_notes: z.record(z.unknown()),
+  move_music_configured: z.boolean(),
+  release: z.object({
+    external_id: z.string().nullable(),
+    sync_status: z.string().nullable(),
+    last_synced_at: z.string().nullable(),
+    last_error: z.string().nullable(),
+  }),
+  tracks: z.array(RELEASE_SYNC_MAPPING_DTO_SCHEMA),
+  entities: z.array(RELEASE_SYNC_MAPPING_DTO_SCHEMA),
+  sync_job: z
+    .object({
+      id: z.number().nullable(),
+      status: z.string().nullable(),
+      started_at: z.string().nullable(),
+      finished_at: z.string().nullable(),
+      retry_count: z.number().nullable(),
+    })
+    .nullable(),
+});
+export type ReleaseSyncStatusDto = z.infer<typeof RELEASE_SYNC_STATUS_DTO_SCHEMA>;
+
+/** 私有资源签名预览地址（试听/预览用）。 */
+export const ASSET_PREVIEW_DTO_SCHEMA = z.object({
+  url: z.string().nullable(),
+});
+export type AssetPreviewDto = z.infer<typeof ASSET_PREVIEW_DTO_SCHEMA>;
+
 // ===== 统一错误码 =====
 
 export const DISTRIBUTION_ERROR_CODE = [

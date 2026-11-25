@@ -29,6 +29,7 @@ import {
   TRACK_CONTRIBUTORS_PATCH_DTO_SCHEMA,
   TRACK_PATCH_DTO_SCHEMA,
   TRACK_REORDER_DTO_SCHEMA,
+  TRACKS_FROM_WORKS_DTO_SCHEMA,
   WORKPLACE_DECLARATION_EVIDENCE_TYPE,
   WORKPLACE_ENTITY_TYPE,
 } from "@airtone/shared";
@@ -71,6 +72,18 @@ const DECLARATION_EVIDENCE_MULTIPART_SCHEMA = z.object({
 const REVENUE_TREND_QUERY_SCHEMA = z.object({
   page: z.coerce.number().int().positive().optional(),
   page_size: z.coerce.number().int().positive().max(200).optional(),
+});
+
+const WORKS_LIST_QUERY_SCHEMA = z.object({
+  page: z.coerce.number().int().positive().optional(),
+  page_size: z.coerce.number().int().positive().max(200).optional(),
+  keyword: z.string().optional(),
+  status: z.string().optional(),
+  has_content: z.enum(["true", "false"]).optional(),
+});
+
+const ASSET_PREVIEW_QUERY_SCHEMA = z.object({
+  key: z.string().min(1),
 });
 
 @Controller("distribution")
@@ -168,6 +181,25 @@ export class DistributionController {
     return this.svc.releaseDetailView(id);
   }
 
+  // ---------- 备选作品 / 资源预览 ----------
+
+  @Get("works")
+  async works(@Query() query: unknown) {
+    const p = this.parse(WORKS_LIST_QUERY_SCHEMA, query);
+    return this.svc.works({
+      page: p.page,
+      page_size: p.page_size,
+      keyword: p.keyword,
+      status: p.status,
+      has_content: p.has_content === undefined ? undefined : p.has_content === "true",
+    });
+  }
+
+  @Get("assets/preview")
+  async assetPreview(@Query() query: unknown) {
+    return this.svc.assetPreview(this.parse(ASSET_PREVIEW_QUERY_SCHEMA, query).key);
+  }
+
   // ---------- 发行（草稿编辑） ----------
 
   @Post("releases")
@@ -178,6 +210,11 @@ export class DistributionController {
   @Get("releases/:id/draft")
   async getDraft(@Param("id", ParseIntPipe) id: number) {
     return this.svc.getDraft(id);
+  }
+
+  @Get("releases/:id/sync-status")
+  async syncStatus(@Param("id", ParseIntPipe) id: number) {
+    return this.svc.syncStatus(id);
   }
 
   @Patch("releases/:id")
@@ -229,6 +266,11 @@ export class DistributionController {
     }
     if (files.length === 0) throw new BadRequestException({ error: "VALIDATION_FAILED", message: "未收到音频文件" });
     return this.svc.uploadTracks(id, files);
+  }
+
+  @Post("releases/:id/tracks/from-works")
+  async addTracksFromWorks(@Param("id", ParseIntPipe) id: number, @Body() body: unknown) {
+    return this.svc.addTracksFromWorks(id, this.parse(TRACKS_FROM_WORKS_DTO_SCHEMA, body));
   }
 
   @Patch("releases/:id/tracks/:trackId")
