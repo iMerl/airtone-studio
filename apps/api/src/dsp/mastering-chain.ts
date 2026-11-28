@@ -16,6 +16,8 @@ export interface MasteringChainInput {
   sampleRate: number;
   numChannels: number;
   payload: SmartMasteringPayload;
+  /** 阶段级进度回调（stage: eq/deesser/compressor/loudnorm/limiter，pct: 0..100） */
+  onStage?: (stage: string, pct: number) => void;
 }
 
 export interface MasteringChainOutput {
@@ -62,17 +64,22 @@ export function applyMasteringChain(input: MasteringChainInput): MasteringChainO
   let s = input.samples;
 
   // 1. EQ（per-channel）
+  input.onStage?.("eq", 0);
   const filters = buildEqFilters(p, input.sampleRate);
   if (filters.length) s = perChannel(s, input.numChannels, (ch) => applyBiquad(ch, filters));
+  input.onStage?.("eq", 100);
 
   // 1.5. deesser（齿音消除，在 EQ 后、compressor 前）
   if (p.enable_deesser) {
+    input.onStage?.("deesser", 0);
     s = perChannel(s, input.numChannels, (ch) => applyDeesser(ch, input.sampleRate, {
       crossoverHz: 6000, thresholdDb: -30, ratio: 3, attackMs: 1, releaseMs: 40,
     }));
+    input.onStage?.("deesser", 100);
   }
 
   // 2. compressor（近似 compand）
+  input.onStage?.("compressor", 0);
   const strength = Math.max(0, Math.min(1, (p.dynamic_amount ?? 50) / 100));
   const compressorParams = {
     thresholdDb: -15 - (1 - strength) * 5,
@@ -83,6 +90,7 @@ export function applyMasteringChain(input: MasteringChainInput): MasteringChainO
     makeupGainDb: p.makeup_gain_db ?? 1.5,
   };
   s = perChannel(s, input.numChannels, (ch) => applyCompressor(ch, input.sampleRate, compressorParams));
+  input.onStage?.("compressor", 100);
 
   // 3-4. 归一化 + 联动限幅闭环：目标 LUFS 与真峰值同时收敛
   // 单版交付固定使用通用规格：平台只会对更响的文件做衰减，不会提升；
@@ -94,6 +102,7 @@ export function applyMasteringChain(input: MasteringChainInput): MasteringChainO
   let normTarget = targetLufs;
   let limiterCeiling = ceilingDb;
   let m: LoudnessMeasurement = { integratedLufs: baseLufs, lraLu: 0, truePeakDb: -180 };
+  input.onStage?.("loudnorm", 0);
 
   for (let iter = 0; iter < 6; iter++) {
     s = applyLimiterLinked(scale(base, dbToLinear(normTarget - baseLufs)), input.numChannels, input.sampleRate, {
@@ -104,6 +113,7 @@ export function applyMasteringChain(input: MasteringChainInput): MasteringChainO
       lookaheadMs: 5,
     });
     m = measureLoudness(s, input.numChannels, input.sampleRate);
+    input.onStage?.("loudnorm", Math.round(((iter + 1) / 6) * 100));
     const lufsErr = targetLufs - m.integratedLufs;
     const peakOver = m.truePeakDb - ceilingDb;
     if (Math.abs(lufsErr) <= 0.2 && peakOver <= 0.02) break;
@@ -113,12 +123,14 @@ export function applyMasteringChain(input: MasteringChainInput): MasteringChainO
   }
 
   // 兜底：闭环后真峰值仍越限时整体衰减（恒定增益，对 LUFS 与 dBTP 均为精确平移）
+  input.onStage?.("limiter", 0);
   const finalPeakOver = m.truePeakDb - ceilingDb;
   if (finalPeakOver > 0) {
     const trimDb = -(finalPeakOver + 0.05);
     s = scale(s, dbToLinear(trimDb));
     m = { ...m, integratedLufs: m.integratedLufs + trimDb, truePeakDb: m.truePeakDb + trimDb };
   }
+  input.onStage?.("limiter", 100);
 
   return { samples: s, integratedLufs: m.integratedLufs, lraLu: m.lraLu, truePeakDb: m.truePeakDb };
 }

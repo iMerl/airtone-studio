@@ -15,7 +15,8 @@ import type { StemSeparationPayload } from "@airtone/shared";
 import ffmpegMaker = require("fluent-ffmpeg");
 import type { FfmpegCommand } from "fluent-ffmpeg";
 import { readWav, writeWav } from "../../../dsp/wav";
-import { separateStems, DEMUCS_MODEL_PATH } from "../../../dsp/demucs";
+import { compute } from "../../../workers/compute-client";
+import { readFloat32Raw } from "../../../workers/raw-f32";
 
 const STEPS: DspStep[] = [
   { key: "prepare",   label: "准备输入（44.1kHz stereo）", progressStart: 0,  progressEnd: 5 },
@@ -55,12 +56,15 @@ export class StemProcessor extends BaseDspProcessor<StemSeparationPayload> {
       const inputWav = readWav(fs.readFileSync(prepared));
       this.pushProgress(ctx.taskId, 0, 100, STEPS[0]);
 
-      // 2. Demucs 分轨
+      // 2. Demucs 分轨（独立计算子进程执行，避免阻塞 API 事件循环）
       this.pushProgress(ctx.taskId, 1, 0, STEPS[1]);
       const t0 = Date.now();
-      const stems = await separateStems(inputWav.samples, DEMUCS_MODEL_PATH, (chunk, total) => {
-        this.pushProgress(ctx.taskId, 1, (chunk / total) * 100, STEPS[1]);
-      });
+      const requested = (ctx.payload.stems ?? ["drums", "bass", "other", "vocals"]) as string[];
+      const res = await compute.run<{ files: Record<string, string> }>("demucs", {
+        inputPath: prepared,
+        outDir: ctx._tmpDir!,
+        stems: requested,
+      }, (pct) => this.pushProgress(ctx.taskId, 1, pct, STEPS[1]));
       const wallMs = Math.max(1, Date.now() - t0);
       this.pushProgress(ctx.taskId, 1, 100, STEPS[1]);
 
@@ -71,11 +75,11 @@ export class StemProcessor extends BaseDspProcessor<StemSeparationPayload> {
       const exportRootAbs = exportRoot.startsWith("{")
         ? path.join(ws, "workspace", "exports")
         : exportRoot;
-      const requested = (ctx.payload.stems ?? ["drums", "bass", "other", "vocals"]) as string[];
       for (let i = 0; i < requested.length; i++) {
         const name = requested[i]!;
-        const samples = stems[name as keyof typeof stems];
-        if (!samples) continue;
+        const rawPath = res.files[name];
+        if (!rawPath) continue;
+        const samples = readFloat32Raw(rawPath);
         const outPath = path.join(ctx.outputDir!, `${sanitizeFilename(ctx.title ?? "stem")}_stem_${name}.wav`);
         fs.writeFileSync(outPath, writeWav(samples, 44100, 2, 16));
         const rel = path.relative(exportRootAbs, outPath).split(path.sep).join("/");

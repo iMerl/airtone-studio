@@ -17,6 +17,8 @@ export interface AeroToneChainInput {
   numChannels: number;
   payload: AeroTonePayload;
   irSamples?: Float32Array; // 交错 IR（与输入同采样率/声道）
+  /** 阶段级进度回调（stage: filter/dist/chorus/ir/noise/final，pct: 0..100） */
+  onStage?: (stage: string, pct: number) => void;
 }
 
 export function applyAeroToneChain(input: AeroToneChainInput): Float32Array {
@@ -24,12 +26,15 @@ export function applyAeroToneChain(input: AeroToneChainInput): Float32Array {
   let s = input.samples;
 
   // 1. filter（有状态，per-channel）
+  input.onStage?.("filter", 0);
   const filters: Biquad[] = [];
   if ((p.hp_hz ?? 60) > 0) filters.push(new Biquad("highpass", input.sampleRate, p.hp_hz ?? 60, 0.707));
   if ((p.lp_hz ?? 18000) > 0) filters.push(new Biquad("lowpass", input.sampleRate, p.lp_hz ?? 18000, 0.707));
   if (filters.length) s = perChannel(s, input.numChannels, (ch) => applyBiquad(ch, filters));
+  input.onStage?.("filter", 100);
 
   // 2. distortion（waveshaper 无状态 + limiter）
+  input.onStage?.("dist", 0);
   const amount = Math.max(0, Math.min(1, (p.distortion_amount ?? 15) / 100));
   if ((p.distortion_mode ?? "tape") !== "none" && amount > 0.001) {
     let type: WaveshaperType = "tanh";
@@ -41,8 +46,10 @@ export function applyAeroToneChain(input: AeroToneChainInput): Float32Array {
     s = applyWaveshaper(s, type, preGain);
     s = applyLimiter(s, input.sampleRate, { ceilingDb: -0.18, attackMs: 5, releaseMs: 200, lookaheadMs: 3 });
   }
+  input.onStage?.("dist", 100);
 
   // 3. chorus / flanger（有状态，per-channel）
+  input.onStage?.("chorus", 0);
   if ((p.chorus_mode ?? "chorus") !== "none") {
     const depth = Math.max(0.02, Math.min(0.5, (p.chorus_depth_pct ?? 25) / 100));
     const rate = Math.max(0.05, Math.min(5, p.chorus_rate_hz ?? 0.5));
@@ -51,8 +58,10 @@ export function applyAeroToneChain(input: AeroToneChainInput): Float32Array {
       : { rateHz: rate, baseDelayMs: 15 + depth * 30, depthMs: 3 + depth * 8, wet: 0.5, dry: 0.6 };
     s = perChannel(s, input.numChannels, (ch) => applyChorus(ch, input.sampleRate, params));
   }
+  input.onStage?.("chorus", 100);
 
   // 4. IR 卷积（有状态 FFT，per-channel）
+  input.onStage?.("ir", 0);
   const wet = Math.max(0, Math.min(1, (p.ir_mix ?? 35) / 100));
   if (input.irSamples && input.irSamples.length > 0 && wet > 0.001) {
     const dry = 1 - wet;
@@ -63,22 +72,27 @@ export function applyAeroToneChain(input: AeroToneChainInput): Float32Array {
       return out;
     });
   }
+  input.onStage?.("ir", 100);
 
   // 5. noise（无状态，确定性 seed 基于 noise_type）
+  input.onStage?.("noise", 0);
   const noiseType = (p.noise_type ?? "tape_hiss") as string;
   if (noiseType !== "none" && (p.noise_gain_db ?? -38) > -59) {
     const nt: NoiseType = noiseType === "vinyl_crackle" ? "pink" : noiseType === "room_tone_300ms" ? "brown" : "pink";
     const seed = noiseType === "vinyl_crackle" ? 1001 : noiseType === "room_tone_300ms" ? 1002 : 1003;
     s = applyNoise(s, nt, p.noise_gain_db ?? -38, seed);
   }
+  input.onStage?.("noise", 100);
 
   // 6. final limiter（有状态，per-channel）
+  input.onStage?.("final", 0);
   s = perChannel(s, input.numChannels, (ch) => applyLimiter(ch, input.sampleRate, {
     ceilingDb: p.alimiter_ceiling_db ?? -0.5,
     attackMs: 5,
     releaseMs: p.alimiter_release_ms ?? 250,
     lookaheadMs: 5,
   }));
+  input.onStage?.("final", 100);
 
   return s;
 }

@@ -16,6 +16,7 @@ export interface DspStep {
 export abstract class BaseDspProcessor<TPayload extends object> extends WorkerHost {
   protected abstract readonly logger: Logger;
   protected abstract readonly steps: DspStep[];
+  private readonly lastDbWrite = new Map<string, { pct: number; at: number }>();
 
   constructor(
     @InjectRepository(TaskEntity) protected readonly tasksRepo: Repository<TaskEntity>,
@@ -81,9 +82,26 @@ export abstract class BaseDspProcessor<TPayload extends object> extends WorkerHo
     const s = step ?? this.steps[idx] ?? this.steps[this.steps.length - 1];
     if (!s) return;
     const total = s.progressStart + Math.min(1, Math.max(0, progressInStepPct / 100)) * (s.progressEnd - s.progressStart);
-    this.gateway?.push(taskId, "progress", { progress: total, step: s.key, idx, total: this.steps.length });
-    // 同步写回 DB，确保 WS 断开时 HTTP 轮询仍能拿到中间进度（避免进度条“假死”）
-    void this.tasksRepo.update({ id: taskId }, { progress: total, current_step: s.key }).catch(() => {});
+    this.pushTotalProgress(taskId, total, s.key, idx);
+  }
+
+  /**
+   * 以“总进度百分比”推送进度（供 worker 阶段回调直接映射总体进度）。
+   * DB 写入做节流：进度变化 <1% 且距上次写入 <1s 时只推 WS，不落库，
+   * 避免 sql.js 每次全库落盘拖慢处理。
+   */
+  protected pushTotalProgress(taskId: string, totalPct: number, stepKey: string, idx?: number) {
+    const total = Math.max(0, Math.min(100, totalPct));
+    const stepIdx = idx ?? this.steps.findIndex(s => s.key === stepKey);
+    this.gateway?.push(taskId, "progress", {
+      progress: total, step: stepKey, idx: stepIdx < 0 ? 0 : stepIdx, total: this.steps.length,
+    });
+    const prev = this.lastDbWrite.get(taskId);
+    const now = Date.now();
+    if (total >= 100 || !prev || Math.abs(total - prev.pct) >= 1 || now - prev.at >= 1000) {
+      this.lastDbWrite.set(taskId, { pct: total, at: now });
+      void this.tasksRepo.update({ id: taskId }, { progress: total, current_step: stepKey }).catch(() => {});
+    }
   }
 }
 

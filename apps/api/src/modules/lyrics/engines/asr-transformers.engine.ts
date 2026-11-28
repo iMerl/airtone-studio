@@ -51,7 +51,8 @@ type XenovaAsrResult = {
    Global env 初始化（第一次加载 model 之前必须完成；单例幂等）
 ===================================================================== */
 let ENV_INITIALIZED = false;
-function ensureEnv(modelMgr: ModelDownloadManager) {
+/** 初始化 transformers.js 运行环境（主进程与计算子进程共用） */
+export function initTransformersEnv(cacheDir: string) {
   if (ENV_INITIALIZED) return;
   ENV_INITIALIZED = true;
   // 1) 不允许任何外网拉模型，只走本地目录（通过 cache_dir 选项传父目录）
@@ -59,8 +60,8 @@ function ensureEnv(modelMgr: ModelDownloadManager) {
   env.allowLocalModels = true;
   // 2) cache_dir 为我们的自定义 cache 根（transformers-cache 目录），
   //    实际上每个 engine 用自己的 cache_dir 覆盖；这里只是默认安全兜底。
-  env.cacheDir = modelMgr.transformersCacheDirAbs;
-  env.localModelPath = modelMgr.transformersCacheDirAbs;
+  env.cacheDir = cacheDir;
+  env.localModelPath = cacheDir;
   // 3) CPU 优先（onnxruntime-node CPU EP）；失败才回退 WASM（我们安装了 onnxruntime-node 会走 CPU）
   // 4) onnxruntime thread = max(2, min(4, os.cpus))：避免占满 32 核笔记本
   const cpus = Number(process.env.AIRTONE_ASR_THREADS || "0") ||
@@ -71,10 +72,14 @@ function ensureEnv(modelMgr: ModelDownloadManager) {
   } catch {}
 }
 
+function ensureEnv(modelMgr: ModelDownloadManager) {
+  initTransformersEnv(modelMgr.transformersCacheDirAbs);
+}
+
 /* =========================================================
    真实 TransformersAsrEngine
 ========================================================= */
-class TransformersAsrEngine implements AsrEngine {
+export class TransformersAsrEngine implements AsrEngine {
   readonly kind = "transformers";
   private pipe: any = null;
   constructor(

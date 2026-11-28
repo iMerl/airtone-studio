@@ -2,7 +2,7 @@ import React, { useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { AnimatePresence, motion } from "framer-motion";
-import { AudioLines, Upload, FolderOpen, Sparkles, PlayCircle, CheckCircle2, Waves, CircuitBoard, Droplets, ThermometerSun, Grid3x3 } from "lucide-react";
+import { AudioLines, Upload, FolderOpen, Sparkles, PlayCircle, CheckCircle2, Waves, CircuitBoard, Droplets, ThermometerSun, Grid3x3, Loader2, Trash2, XCircle } from "lucide-react";
 import { DropZone } from "@/components/common/DropZone";
 import { PresetCard, type PresetKind } from "@/components/common/PresetCard";
 import { CollapsibleSection } from "@/components/common/CollapsibleSection";
@@ -18,14 +18,25 @@ import {
   type SmartMasteringPayload, type AeroTonePayload, type AeroTonePreset, type MasteringPreset,
 } from "@airtone/shared";
 
+type UploadStatus = "uploading" | "ready" | "error";
+type UploadItem = {
+  id: string;
+  file: File;
+  key: string | null;
+  status: UploadStatus;
+  error?: string;
+};
+
+const newUploadId = () => `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+
 export function MasteringCreatePage({ aerotone = false }: { aerotone?: boolean }): React.ReactElement {
   const { t } = useTranslation(["mastering", "common", "presets"]);
   const nav = useNavigate();
   const { fetchWithAuth } = useApiKey();
   const toast = useToast();
 
-  const [file, setFile] = useState<File | null>(null);
-  const [uploadKey, setUploadKey] = useState<string | null>(null);
+  const [items, setItems] = useState<UploadItem[]>([]);
+  const [submitting, setSubmitting] = useState(false);
   const [presetKey, setPresetKey] = useState<string>(aerotone ? "default_clarity" : "default");
 
   const MASTERING_PRESETS: PresetKind[] = useMemo(() => MASTERING_PRESET_META.map(m => ({
@@ -73,8 +84,8 @@ export function MasteringCreatePage({ aerotone = false }: { aerotone?: boolean }
 
   React.useEffect(() => {
     setPresetKey(aerotone ? "default_clarity" : "default");
-    setFile(null);
-    setUploadKey(null);
+    setItems([]);
+    setSubmitting(false);
     if (aerotone) setAPayload(buildAeroTonePayload("default_clarity"));
     else setMPayload(buildMasteringPayload("default", {
       target_lufs: UNIVERSAL_MASTER_SPEC.target_lufs,
@@ -97,51 +108,86 @@ export function MasteringCreatePage({ aerotone = false }: { aerotone?: boolean }
     }));
   }, [presetKey, aerotone, aeroDefaults]);
 
-  const onAccepted = async (files: File[]) => {
-    const f = files[0]; if (!f) return;
-    setFile(f);
+  const uploadOne = async (item: UploadItem): Promise<boolean> => {
     try {
-      const fd = new FormData(); fd.append("file", f);
+      const fd = new FormData(); fd.append("file", item.file);
       const r = await fetchWithAuth(aerotone ? "/api/aerotone/upload" : "/api/smart-mastering/upload", { method: "POST", body: fd });
       if (!r.ok) throw new Error(r.statusText);
       const d = await r.json();
-      setUploadKey(d.input_object_key);
-      toast.success({ title: t("common:toast.success.upload_done"), description: `${f.name} · ${(f.size / 1024 / 1024).toFixed(1)} MB` });
+      setItems(prev => prev.map(it => it.id === item.id ? { ...it, key: d.input_object_key, status: "ready", error: undefined } : it));
+      return true;
     } catch (e: any) {
-      toast.error({ title: t("common:toast.error.upload_failed"), description: e?.message ?? String(e) });
+      const msg = e?.message ?? String(e);
+      setItems(prev => prev.map(it => it.id === item.id ? { ...it, status: "error", error: msg } : it));
+      toast.error({ title: t("common:toast.error.upload_failed"), description: `${item.file.name} · ${msg}` });
+      return false;
     }
   };
 
-  const canSubmit = !!uploadKey && !!file;
+  const onAccepted = async (files: File[]) => {
+    const added: UploadItem[] = files
+      .filter(f => !items.some(it => it.file.name === f.name && it.file.size === f.size && it.file.lastModified === f.lastModified))
+      .map(f => ({ id: newUploadId(), file: f, key: null, status: "uploading" as const }));
+    if (!added.length) return;
+    setItems(prev => [...prev, ...added]);
+    let okCount = 0;
+    for (const it of added) {
+      if (await uploadOne(it)) okCount += 1;
+    }
+    if (okCount > 0) {
+      toast.success({ title: t("common:toast.success.upload_done"), description: `${okCount} / ${added.length}` });
+    }
+  };
+
+  const removeItem = (id: string) => setItems(prev => prev.filter(it => it.id !== id));
+
+  const canSubmit = items.length > 0 && items.every(it => it.status === "ready") && !submitting;
 
   const submit = async () => {
+    if (!canSubmit) return;
+    const ready = items.filter((it): it is UploadItem & { key: string } => it.status === "ready" && !!it.key);
+    if (!ready.length) return;
+    setSubmitting(true);
     try {
-      if (!uploadKey || !file) return;
-      if (aerotone) {
-        const b = CREATE_AEROTONE_BODY_SCHEMA.safeParse({
-          title: file.name.replace(/\.[^.]+$/, ""), input_object_key: uploadKey,
-          output_formats: ["wav_16_44k", "mp3_320"], payload: aPayload, stats_enable: true,
-        });
-        if (!b.success) throw new Error(b.error.errors[0]?.message ?? "invalid payload");
-        const r = await fetchWithAuth("/api/aerotone/create", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b.data) });
-        if (!r.ok) throw new Error(r.statusText);
-        const { taskId } = await r.json();
-        toast.success({ title: t("common:toast.success.enqueued") });
-        setTimeout(() => nav(`/tasks/${taskId}`, { state: { title: b.data.title } }), 500);
+      const created: { taskId: string; title: string }[] = [];
+      for (const it of ready) {
+        const title = it.file.name.replace(/\.[^.]+$/, "");
+        if (aerotone) {
+          const b = CREATE_AEROTONE_BODY_SCHEMA.safeParse({
+            title, input_object_key: it.key,
+            output_formats: ["wav_16_44k", "mp3_320"], payload: aPayload, stats_enable: true,
+          });
+          if (!b.success) throw new Error(`${it.file.name}: ${b.error.errors[0]?.message ?? "invalid payload"}`);
+          const r = await fetchWithAuth("/api/aerotone/create", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b.data) });
+          if (!r.ok) throw new Error(`${it.file.name}: ${r.statusText}`);
+          const { taskId } = await r.json();
+          created.push({ taskId, title: b.data.title });
+        } else {
+          const b = CREATE_MASTERING_BODY_SCHEMA.safeParse({
+            title, input_object_key: it.key,
+            output_formats: ["wav_16_44k", "mp3_320"], payload: mPayload,
+          });
+          if (!b.success) throw new Error(`${it.file.name}: ${b.error.errors[0]?.message ?? "invalid payload"}`);
+          const r = await fetchWithAuth("/api/smart-mastering/create", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b.data) });
+          if (!r.ok) throw new Error(`${it.file.name}: ${r.statusText}`);
+          const { taskId } = await r.json();
+          created.push({ taskId, title: b.data.title });
+        }
+      }
+      toast.success({
+        title: t("common:toast.success.enqueued"),
+        description: created.length === 1 ? created[0]?.title : t("mastering:section.input.batch_enqueued", { n: created.length }),
+      });
+      const first = created[0];
+      if (created.length === 1 && first) {
+        setTimeout(() => nav(aerotone ? `/tasks/${first.taskId}` : `/mastering/tasks/${first.taskId}`, { state: { title: first.title } }), 500);
       } else {
-        const b = CREATE_MASTERING_BODY_SCHEMA.safeParse({
-          title: file.name.replace(/\.[^.]+$/, ""), input_object_key: uploadKey,
-          output_formats: ["wav_16_44k", "mp3_320"], payload: mPayload,
-        });
-        if (!b.success) throw new Error(b.error.errors[0]?.message ?? "invalid payload");
-        const r = await fetchWithAuth("/api/smart-mastering/create", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(b.data) });
-        if (!r.ok) throw new Error(r.statusText);
-        const { taskId } = await r.json();
-        toast.success({ title: t("common:toast.success.enqueued") });
-        setTimeout(() => nav(`/mastering/tasks/${taskId}`, { state: { title: b.data.title } }), 500);
+        setTimeout(() => nav("/mastering/tasks"), 500);
       }
     } catch (e: any) {
       toast.error({ title: t("common:toast.error.create_failed"), description: e?.message ?? String(e) });
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -153,10 +199,10 @@ export function MasteringCreatePage({ aerotone = false }: { aerotone?: boolean }
         <p className="text-sm" style={{ color: "var(--fg-secondary)" }}>{subtitle}</p>
       </header>
 
-      <CollapsibleSection defaultOpen title_en={t("mastering:section.input.title_en")} title_zh={t("mastering:section.input.title_zh")} step={1} accent={!file} ok={!!file}>
+      <CollapsibleSection defaultOpen title_en={t("mastering:section.input.title_en")} title_zh={t("mastering:section.input.title_zh")} step={1} accent={items.length === 0} ok={items.length > 0 && items.every(it => it.status === "ready")}>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           <div className="md:col-span-2">
-            <DropZone multiple={false} maxSize={500 * 1024 * 1024} onAccepted={onAccepted} accept={["audio/*"]}>
+            <DropZone multiple maxSize={500 * 1024 * 1024} onAccepted={onAccepted} accept={["audio/*"]}>
               <div className="flex flex-col items-center gap-3 py-10 text-center">
                 <motion.div whileHover={{ scale: 1.02 }} className="rounded-full border p-4" style={{ borderColor: "var(--accent)", backgroundColor: "var(--accent-weak)", color: "var(--accent)" }}>
                   <Upload size={32} />
@@ -171,18 +217,48 @@ export function MasteringCreatePage({ aerotone = false }: { aerotone?: boolean }
                 </div>
               </div>
             </DropZone>
-            <AnimatePresence>
-              {file && (
-                <motion.div initial={{ y: 10, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="mt-3 flex items-center gap-3 rounded-md border px-4 py-3" style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-secondary)" }}>
-                  <AudioLines style={{ color: "var(--accent)" }} size={20} />
-                  <div className="min-w-0 flex-1">
-                    <div className="truncate text-sm font-medium" style={{ color: "var(--fg-primary)" }}>{file.name}</div>
-                    <div className="font-mono text-[10px] uppercase tracking-widest" style={{ color: "var(--fg-muted)" }}>{(file.size / 1024 / 1024).toFixed(1)} MB · {t("common:format.uploaded")}</div>
-                  </div>
-                  <CheckCircle2 style={{ color: "var(--success)" }} size={18} />
-                </motion.div>
-              )}
-            </AnimatePresence>
+            {items.length > 0 && (
+              <div className="mt-3 flex items-center justify-between px-1">
+                <span className="label-mono">{t("mastering:section.input.files_title")}</span>
+                <span className="font-mono text-[10px] uppercase tracking-widest" style={{ color: "var(--fg-muted)" }}>
+                  {t("mastering:section.input.files_count", {
+                    n: items.length,
+                    size: (items.reduce((s, it) => s + it.file.size, 0) / 1024 / 1024).toFixed(1),
+                  })}
+                </span>
+              </div>
+            )}
+            <div className="mt-2 space-y-2">
+              <AnimatePresence initial={false}>
+                {items.map(it => (
+                  <motion.div key={it.id} layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, height: 0, marginTop: 0 }}
+                    className="flex items-center gap-3 overflow-hidden rounded-md border px-4 py-2.5"
+                    style={{ borderColor: it.status === "error" ? "var(--error)" : "var(--border-primary)", backgroundColor: "var(--bg-secondary)" }}>
+                    <AudioLines size={18} style={{ color: it.status === "error" ? "var(--error)" : "var(--accent)" }} />
+                    <div className="min-w-0 flex-1">
+                      <div className="truncate text-sm font-medium" style={{ color: "var(--fg-primary)" }}>{it.file.name}</div>
+                      <div className="font-mono text-[10px] uppercase tracking-widest" style={{ color: it.status === "error" ? "var(--error)" : "var(--fg-muted)" }}>
+                        {(it.file.size / 1024 / 1024).toFixed(1)} MB · {it.status === "uploading"
+                          ? t("mastering:section.input.status_uploading")
+                          : it.status === "ready"
+                            ? t("common:format.uploaded")
+                            : `${t("mastering:section.input.status_error")}${it.error ? ` · ${it.error}` : ""}`}
+                      </div>
+                    </div>
+                    {it.status === "uploading"
+                      ? <Loader2 size={16} className="shrink-0 animate-spin" style={{ color: "var(--fg-muted)" }} />
+                      : it.status === "ready"
+                        ? <CheckCircle2 size={16} className="shrink-0" style={{ color: "var(--success)" }} />
+                        : <XCircle size={16} className="shrink-0" style={{ color: "var(--error)" }} />}
+                    <button type="button" onClick={() => removeItem(it.id)} title={t("mastering:section.input.remove")}
+                      className="shrink-0 rounded-md border p-1.5 transition-colors hover:border-[var(--error)] hover:text-[var(--error)]"
+                      style={{ borderColor: "var(--border-primary)", color: "var(--fg-muted)" }}>
+                      <Trash2 size={14} />
+                    </button>
+                  </motion.div>
+                ))}
+              </AnimatePresence>
+            </div>
           </div>
           <div className="rounded-md border p-4" style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-secondary)" }}>
             <div className="font-mono text-[10px] uppercase tracking-[0.2em] mb-3" style={{ color: "var(--fg-muted)" }}>{t("mastering:section.input.tips_en")}</div>

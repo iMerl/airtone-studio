@@ -15,7 +15,8 @@ import type { AeroTonePayload } from "@airtone/shared";
 import ffmpegMaker = require("fluent-ffmpeg");
 import type { FfmpegCommand } from "fluent-ffmpeg";
 import { readWav, writeWav } from "../../../dsp/wav";
-import { applyAeroToneChain } from "../../../dsp/aerotone-chain";
+import { compute } from "../../../workers/compute-client";
+import { readFloat32Raw } from "../../../workers/raw-f32";
 
 const STEPS: DspStep[] = [
   { key: "filter",  label: "HP/LP 高低通滤波", progressStart: 0,  progressEnd: 15 },
@@ -69,16 +70,13 @@ export class AeroToneProcessor extends BaseDspProcessor<AeroTonePayload> {
       const inputWav = readWav(fs.readFileSync(prepared));
       ctx._inputProbe = { format: { duration: inputWav.durationSec } };
 
-      // load IR if requested
-      let irSamples: Float32Array | undefined;
+      // load IR if requested（只解析路径与元信息，采样读取放到计算子进程）
+      let irPath: string | undefined;
       if (ctx.payload.ir_asset_id) {
         const ir = await this.irRepo.findOneBy({ id: ctx.payload.ir_asset_id });
         if (ir && ir.file_path_abs && fs.existsSync(ir.file_path_abs)) {
-          try {
-            const irWav = readWav(fs.readFileSync(ir.file_path_abs));
-            irSamples = irWav.samples;
-            ctx._irAsset = { id: ir.id, name: ir.name ?? null, path: ir.file_path_abs };
-          } catch { irSamples = undefined; ctx._irAsset = null; }
+          irPath = ir.file_path_abs;
+          ctx._irAsset = { id: ir.id, name: ir.name ?? null, path: ir.file_path_abs };
         } else {
           ctx._irAsset = null;
         }
@@ -86,22 +84,37 @@ export class AeroToneProcessor extends BaseDspProcessor<AeroTonePayload> {
         ctx._irAsset = null;
       }
 
-      // 纯 TS AeroTone 链
+      // 纯 TS AeroTone 链在独立计算子进程执行，主进程只负责进度/落库/WS。
       this.pushProgress(ctx.taskId, 0, 0, STEPS[0]);
       const t0 = Date.now();
-      const processed = applyAeroToneChain({
-        samples: inputWav.samples,
-        sampleRate: inputWav.sampleRate,
-        numChannels: inputWav.numChannels,
+      const res = await compute.run<{ rawPath: string }>("aerotone", {
+        inputPath: prepared,
         payload: ctx.payload,
-        irSamples,
-      });
-      for (let i = 0; i < STEPS.length; i++) this.pushProgress(ctx.taskId, i, 100, STEPS[i]);
+        irPath,
+        outRawPath: path.join(ctx._tmpDir!, "aerotone.f32le"),
+      }, (pct, stage) => this.pushChainProgress(ctx.taskId, pct, stage));
+      const processed = readFloat32Raw(res.rawPath);
 
       const { outputs, absPaths } = await this.stepFinal(ctx, 5, processed, inputWav.sampleRate, inputWav.numChannels);
       const stats = this.statsDiffTs(inputWav.samples, processed, ctx, t0, absPaths);
       return { outputs, reports: { stats_diff: stats }, durationSec: inputWav.durationSec || null };
     });
+  }
+
+  /** 把计算进程的 6 级 DSP 阶段进度映射到 UI 的步骤区间 */
+  private pushChainProgress(taskId: string, pct: number, stage?: string) {
+    const map: Record<string, { start: number; end: number }> = {
+      filter: { start: 0,  end: 15 },
+      dist:   { start: 15, end: 35 },
+      chorus: { start: 35, end: 50 },
+      ir:     { start: 50, end: 70 },
+      noise:  { start: 70, end: 85 },
+      final:  { start: 85, end: 100 },
+    };
+    const m = stage ? map[stage] : undefined;
+    if (!m) return;
+    const inStage = Math.max(0, Math.min(100, pct)) / 100;
+    this.pushTotalProgress(taskId, m.start + inStage * (m.end - m.start), stage!);
   }
 
   // 统一输入采样率到 44.1kHz（pcm_s16le），供 readWav 读取；非 WAV 一并转码

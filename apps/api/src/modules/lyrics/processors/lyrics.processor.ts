@@ -12,7 +12,7 @@ import { BaseDspProcessor, type DspStep, type ProcessingContext } from "../../qu
 import { TaskProgressGateway } from "../../realtime/task-progress.gateway";
 import { ModelDownloadManager } from "../engines/model-download.manager";
 import { EnginesFactory, type AsrEngine, type VadEngine } from "../engines/asr-transformers.engine";
-import type { TranscribeOpts } from "../engines/asr-engine.interface";
+import { compute } from "../../../workers/compute-client";
 import { exportLyricsAllFormats } from "../engines/export-formats";
 import { normalizeLyricsResult, postprocessLyrics } from "../engines/post-processor";
 import {
@@ -88,7 +88,7 @@ export class LyricsProcessor extends BaseDspProcessor<LyricsJobPayload> {
        (小文件直接写 disk 然后 Buffer.from float32 直接内存；大文件流式切 VAD/ASR 可 subarray）===== */
     this.pushProgress(ctx.taskId, 0, 10);
     const dur = await this.statDurationFallback(input);
-    const { pcmFloat32, wavAbs } = await this.convertTo16kMonoF32le(ctx.taskId, input, outputDir!);
+    const { pcmFloat32 } = await this.convertTo16kMonoF32le(ctx.taskId, input, outputDir!);
     this.pushProgress(ctx.taskId, 0, 100);
     const tWallPrepare = Date.now() - wallT0;
 
@@ -121,30 +121,48 @@ export class LyricsProcessor extends BaseDspProcessor<LyricsJobPayload> {
       : null;
     let detectedLang: string = requestedLanguage ?? "zh";
     let langProb = 1;
-    for (let i = 0; i < chunks.length; i++) {
-      const stepPct = Math.round(((i + 0.5) / chunks.length) * 100);
+    // 首片自动识别语言后固定下来，避免逐片 auto 识别导致语种漂移
+    let languageForSlices: string | null = requestedLanguage;
+    // 把 VAD 片段再切成 ≤30s 的推理切片：一是让 Whisper 逐片返回、进度可见，
+    // 二是避免单次超长推理长时间占满计算进程。
+    const slices: { startSec: number; endSec: number }[] = [];
+    for (const c of chunks) {
+      const dur = Math.max(0.001, c.endSec - c.startSec);
+      const n = Math.max(1, Math.ceil(dur / 30));
+      for (let k = 0; k < n; k++) {
+        slices.push({
+          startSec: c.startSec + (dur / n) * k,
+          endSec: c.startSec + (dur / n) * (k + 1),
+        });
+      }
+    }
+    for (let i = 0; i < slices.length; i++) {
+      const stepPct = Math.round(((i + 0.5) / slices.length) * 100);
       this.pushProgress(ctx.taskId, 2, Math.max(1, Math.min(99, stepPct)));
-      const c = chunks[i]!;
-      const startSample = Math.floor(c.startSec * 16000);
-      const endSample = Math.min(pcmFloat32.length, Math.ceil(c.endSec * 16000));
-      const subPcm = pcmFloat32.subarray(startSample, endSample);
-      const opts: TranscribeOpts = {
-        wavBuffer: subPcm as any,
-        wavAbsPath: wavAbs,
-        startSec: c.startSec,
-        endSec: c.endSec,
-        language: requestedLanguage as any,
-        granularity: payload.timestamp_granularity,
-        enablePunctuation: payload.punctuation,
-        enableWordTimestamp: payload.timestamp_granularity === "word",
-      };
+      const slice = slices[i]!;
+      const startSample = Math.floor(slice.startSec * 16000);
+      const endSample = Math.min(pcmFloat32.length, Math.ceil(slice.endSec * 16000));
+      // slice() 生成独立数组：subarray 会把整首歌的底层 buffer 一起序列化到计算进程
+      const subPcm = pcmFloat32.slice(startSample, endSample);
       let r: LyricsResult;
       try {
-        r = await engine.transcribe(opts);
+        // Whisper 推理放到独立计算子进程，避免阻塞 API 事件循环导致进度条假死
+        r = await compute.run<LyricsResult>("asr", {
+          resolvedDir: engine.resolvedDir,
+          model: payload.model,
+          pcm: subPcm,
+          startSec: slice.startSec,
+          endSec: slice.endSec,
+          language: languageForSlices,
+          granularity: payload.timestamp_granularity,
+          enablePunctuation: payload.punctuation,
+          enableWordTimestamp: payload.timestamp_granularity === "word",
+        });
       } catch (err: any) {
         this.logger.warn(`[${ctx.taskId}] chunk #${i} 转写失败：${err?.message ?? err}，跳过本 chunk`);
         continue;
       }
+      if (!languageForSlices && r.language) languageForSlices = r.language;
       detectedLang = r.language || detectedLang;
       langProb = r.language_probability || langProb;
       if (r.segments.length) {

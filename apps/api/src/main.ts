@@ -111,10 +111,17 @@ async function bootstrap() {
   }
 }
 
-bootstrap().catch(e => {
-  const msg = "[FATAL] Bootstrap failed: " + (e instanceof Error ? e.stack : String(e));
-  // eslint-disable-next-line no-console
-  console.error(msg);
-  try { fs.appendFileSync(path.join(os.tmpdir(), "airtone-bootstrap-fail.log"), msg + "\n"); } catch (_) {}
-  process.exit(1);
-});
+if (process.env.AIRTONE_COMPUTE_WORKER === "1") {
+  // 桌面 runtime（ncc 单文件打包）下 fork 出来的计算子进程：
+  // 只挂计算循环，不初始化 Nest / 数据库 / HTTP，保证 API 事件循环不被重计算阻塞。
+  // eslint-disable-next-line @typescript-eslint/no-var-requires
+  require("./workers/compute-loop").runComputeLoop();
+} else {
+  bootstrap().catch(e => {
+    const msg = "[FATAL] Bootstrap failed: " + (e instanceof Error ? e.stack : String(e));
+    // eslint-disable-next-line no-console
+    console.error(msg);
+    try { fs.appendFileSync(path.join(os.tmpdir(), "airtone-bootstrap-fail.log"), msg + "\n"); } catch (_) {}
+    process.exit(1);
+  });
+}

@@ -15,7 +15,8 @@ import { MASTERING_PLAYBACK_PROFILES, UNIVERSAL_MASTER_SPEC, type SmartMastering
 import ffmpegMaker = require("fluent-ffmpeg");
 import type { FfmpegCommand } from "fluent-ffmpeg";
 import { readWav, writeWav } from "../../../dsp/wav";
-import { applyMasteringChain } from "../../../dsp/mastering-chain";
+import { compute } from "../../../workers/compute-client";
+import { readFloat32Raw } from "../../../workers/raw-f32";
 
 const STEPS: DspStep[] = [
   { key: "analyze",        label: "分析输入响度", progressStart: 0,  progressEnd: 10 },
@@ -65,22 +66,41 @@ export class MasteringProcessor extends BaseDspProcessor<SmartMasteringPayload> 
       const prepared = await this.prepareInput(ctx);
       const inputWav = readWav(fsSync.readFileSync(prepared));
       ctx._probe = { format: { duration: inputWav.durationSec } };
+      this.pushProgress(ctx.taskId, 0, 100, STEPS[0]);
+      this.pushProgress(ctx.taskId, 1, 100, STEPS[1]);
 
-      // 纯 TS Mastering 链（EQ → deesser → compressor → loudnorm(EBU R128) → limiter）
-      this.pushProgress(ctx.taskId, 0, 0, STEPS[0]);
+      // 纯 TS Mastering 链在独立计算子进程执行：主进程事件循环保持空闲，
+      // 进度经 IPC 回传后由主进程落库 + WS 推送。
+      this.pushProgress(ctx.taskId, 2, 0, STEPS[2]);
       const t0 = Date.now();
-      const { samples: processed, integratedLufs, lraLu, truePeakDb } = applyMasteringChain({
-        samples: inputWav.samples,
-        sampleRate: inputWav.sampleRate,
-        numChannels: inputWav.numChannels,
+      const res = await compute.run<{
+        rawPath: string; integratedLufs: number; lraLu: number; truePeakDb: number;
+      }>("mastering", {
+        inputPath: prepared,
         payload: ctx.payload,
-      });
-      for (let i = 0; i < STEPS.length; i++) this.pushProgress(ctx.taskId, i, 100, STEPS[i]);
+        outRawPath: path.join(ctx._tmpDir!, "mastered.f32le"),
+      }, (pct, stage) => this.pushChainProgress(ctx.taskId, pct, stage));
+      const processed = readFloat32Raw(res.rawPath);
 
       const { outputs, absPaths } = await this.stepExportTs(ctx, processed, inputWav.sampleRate, inputWav.numChannels);
       if (ctx.payload.enable_sheet_music) await this.stepSheetMusic(ctx, 5);
-      return this.buildReportTs(inputWav, processed, outputs, absPaths, integratedLufs, lraLu, truePeakDb, ctx, t0);
+      return this.buildReportTs(inputWav, processed, outputs, absPaths, res.integratedLufs, res.lraLu, res.truePeakDb, ctx, t0);
     });
+  }
+
+  /** 把计算进程的链路阶段进度映射到 UI 的步骤区间 */
+  private pushChainProgress(taskId: string, pct: number, stage?: string) {
+    const map: Record<string, { key: string; start: number; end: number }> = {
+      eq:         { key: "eq_compressor", start: 20, end: 30 },
+      deesser:    { key: "eq_compressor", start: 30, end: 36 },
+      compressor: { key: "eq_compressor", start: 36, end: 45 },
+      loudnorm:   { key: "loudnorm",      start: 45, end: 72 },
+      limiter:    { key: "loudnorm",      start: 72, end: 75 },
+    };
+    const m = stage ? map[stage] : undefined;
+    if (!m) return;
+    const inStage = Math.max(0, Math.min(100, pct)) / 100;
+    this.pushTotalProgress(taskId, m.start + inStage * (m.end - m.start), m.key);
   }
 
   // 统一输入采样率到 44.1kHz（pcm_s16le），供 readWav 读取；非 WAV 一并转码
