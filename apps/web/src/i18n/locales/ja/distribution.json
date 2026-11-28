@@ -23,7 +23,7 @@
     "otp_sent_desc": "メールをご確認のうえ認証を完了してください。",
     "otp_resent_title": "認証コードを再送しました",
     "resend": "認証コードを再送",
-    "resend_in": "あと {{s}} 秒で再送できます",
+    "resend_in": "あと {s} 秒で再送できます",
     "back": "戻る",
     "verify": "認証してサインイン",
     "connect": "接続",
@@ -55,7 +55,7 @@
     "consumption": "CONSUMPTION · 消費履歴",
     "all_actions": "すべてのアクション",
     "empty": "消費履歴はありません",
-    "page_info": "{{page}} / {{total}} ページ",
+    "page_info": "{page} / {total} ページ",
     "col": {
       "time": "日時",
       "action": "アクション",
@@ -87,7 +87,7 @@
     "by_store_empty": "ストア別の売上データはありません",
     "consumption": "RECENT SALES · 売上明細",
     "empty": "売上明細はありません",
-    "page_info": "{{page}} / {{total}} ページ",
+    "page_info": "{page} / {total} ページ",
     "col": {
       "date": "日付",
       "isrc": "ISRC",
@@ -158,7 +158,7 @@
     "delete": {
       "title": "エンティティを削除",
       "action": "削除",
-      "confirm": "「{{name}}」を削除しますか？この操作は取り消せません。",
+      "confirm": "「{name}」を削除しますか？この操作は取り消せません。",
       "confirm_btn": "削除"
     }
   },
@@ -172,7 +172,7 @@
     "all_status": "すべてのステータス",
     "empty": "リリースはありません",
     "untitled": "無題のリリース",
-    "page_info": "{{page}} / {{total}} ページ",
+    "page_info": "{page} / {total} ページ",
     "col": {
       "title": "タイトル",
       "type": "種類",
@@ -320,7 +320,7 @@
       "territory_select": "選択した国のみ",
       "territory_deselect": "選択した国を除外",
       "country_search": "国・地域を検索",
-      "countries_selected": "{{n}} 件選択中",
+      "countries_selected": "{n} 件選択中",
       "cid_heading": "YOUTUBE CID DECLARATION · YouTube 著作権申告",
       "declaration_heading": "CONTENT COPYRIGHT DECLARATION · コンテンツ権利申告",
       "declaration_placeholder": "申告を選択…",
@@ -436,7 +436,7 @@
       "prev": "前へ",
       "next": "次へ",
       "cancel": "キャンセル",
-      "page": "{{page}} / {{total}}"
+      "page": "{page} / {total}"
     },
     "ai": {
       "none": "AI 未使用",

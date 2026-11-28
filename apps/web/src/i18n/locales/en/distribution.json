@@ -23,7 +23,7 @@
     "otp_sent_desc": "Check your inbox and complete verification.",
     "otp_resent_title": "Verification code resent",
     "resend": "Resend code",
-    "resend_in": "Resend in {{s}}s",
+    "resend_in": "Resend in {s}s",
     "back": "Back",
     "verify": "Verify and sign in",
     "connect": "Connect",
@@ -55,7 +55,7 @@
     "consumption": "CONSUMPTION",
     "all_actions": "All actions",
     "empty": "No consumption records yet",
-    "page_info": "Page {{page}} / {{total}}",
+    "page_info": "Page {page} / {total}",
     "col": {
       "time": "Time",
       "action": "Action",
@@ -87,7 +87,7 @@
     "by_store_empty": "No store sales data yet",
     "consumption": "RECENT SALES",
     "empty": "No sales records yet",
-    "page_info": "Page {{page}} / {{total}}",
+    "page_info": "Page {page} / {total}",
     "col": {
       "date": "Date",
       "isrc": "ISRC",
@@ -158,7 +158,7 @@
     "delete": {
       "title": "Delete entity",
       "action": "Delete",
-      "confirm": "Delete \"{{name}}\"? This action cannot be undone.",
+      "confirm": "Delete \"{name}\"? This action cannot be undone.",
       "confirm_btn": "Delete"
     }
   },
@@ -172,7 +172,7 @@
     "all_status": "All statuses",
     "empty": "No releases yet",
     "untitled": "Untitled release",
-    "page_info": "Page {{page}} / {{total}}",
+    "page_info": "Page {page} / {total}",
     "col": {
       "title": "Title",
       "type": "Type",
@@ -320,7 +320,7 @@
       "territory_select": "Selected countries only",
       "territory_deselect": "Exclude selected countries",
       "country_search": "Search countries",
-      "countries_selected": "{{n}} selected",
+      "countries_selected": "{n} selected",
       "cid_heading": "YOUTUBE CID DECLARATION",
       "declaration_heading": "CONTENT COPYRIGHT DECLARATION",
       "declaration_placeholder": "Select a declaration…",
@@ -436,7 +436,7 @@
       "prev": "PREV",
       "next": "NEXT",
       "cancel": "CANCEL",
-      "page": "{{page}} / {{total}}"
+      "page": "{page} / {total}"
     },
     "ai": {
       "none": "No AI used",
