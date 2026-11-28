@@ -4,6 +4,7 @@ import { useNavigate, useParams } from "react-router-dom";
 import { AlertCircle, ArrowLeft, CheckCircle2, Circle, ImageIcon, Loader2, Pencil, RefreshCw, XCircle } from "lucide-react";
 import type { GenreDto, ReleaseDetailViewDto, ReleaseProgressMoveMusicDto, ReleaseProgressTrackDto } from "@airtone/shared";
 import { useDistribution, useDistributionErrorMessage } from "@/contexts/DistributionContext";
+import { AcrPanel, hasAcrContent } from "../AcrPanel.js";
 import { statusLabel } from "./index.js";
 
 type Tr = (k: string, o?: any) => string;
@@ -68,6 +69,8 @@ export function ReleaseDetailPage(): React.ReactElement {
   }
 
   const { detail, progress } = view;
+  // 详情优先使用独立 ACR 接口（全量命中），旧服务端降级到 progress.acr。
+  const acr = view.acr ?? progress.acr;
 
   const genreMap = new Map(genres.map(g => [g.code, g]));
   const lang = i18n.language;
@@ -170,7 +173,7 @@ export function ReleaseDetailPage(): React.ReactElement {
             {progress.move_music?.qc_feedback ? (
               <Notice text={progress.move_music.qc_feedback} label={tr("detail.qc_feedback")} tone="warn" />
             ) : null}
-            {progress.move_music?.has_acr_alert ? (
+            {progress.move_music?.has_acr_alert && !(acr && hasAcrContent(acr)) ? (
               <Notice text={tr("detail.acr_alert_hint")} label={tr("detail.acr_alert")} tone="warn" />
             ) : null}
             {progress.move_music?.distribute_error ? (
@@ -179,6 +182,18 @@ export function ReleaseDetailPage(): React.ReactElement {
           </div>
         ) : null}
       </section>
+
+      {/* ACR 版权告警 / 声明详情（对齐 Workplace） */}
+      {acr && hasAcrContent(acr) ? (
+        <section className="panel">
+          <div className="border-b px-6 py-4" style={{ borderColor: "var(--border-primary)" }}>
+            <span className="label-mono">{tr("acr.heading")}</span>
+          </div>
+          <div className="p-6">
+            <AcrPanel acr={acr} tr={tr} />
+          </div>
+        </section>
+      ) : null}
 
       {/* 元数据 */}
       <section className="panel">

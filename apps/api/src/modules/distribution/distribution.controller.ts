@@ -47,6 +47,7 @@ const ENTITY_SYNC_DTO_SCHEMA = z.object({
 
 const RELEASE_LIST_QUERY_SCHEMA = z.object({
   status: z.string().optional(),
+  acr_alert: z.enum(["true", "false"]).optional(),
   page: z.coerce.number().int().positive().optional(),
   page_size: z.coerce.number().int().positive().max(200).optional(),
 });
@@ -173,12 +174,21 @@ export class DistributionController {
 
   @Get("releases")
   async releases(@Query() query: unknown) {
-    return this.svc.releases(this.parse(RELEASE_LIST_QUERY_SCHEMA, query));
+    const p = this.parse(RELEASE_LIST_QUERY_SCHEMA, query);
+    return this.svc.releases({
+      ...p,
+      acr_alert: p.acr_alert === undefined ? undefined : p.acr_alert === "true",
+    });
   }
 
   @Get("releases/:id")
   async releaseDetail(@Param("id", ParseIntPipe) id: number) {
     return this.svc.releaseDetailView(id);
+  }
+
+  @Get("releases/:id/acr")
+  async releaseAcr(@Param("id", ParseIntPipe) id: number) {
+    return this.svc.releaseAcr(id);
   }
 
   // ---------- 备选作品 / 资源预览 ----------

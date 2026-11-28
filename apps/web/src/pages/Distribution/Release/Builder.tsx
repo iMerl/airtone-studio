@@ -7,7 +7,7 @@ import {
 } from "lucide-react";
 import type {
   ContributorDto, DspRuleDto, EntitySummaryDto, GenreDto, LanguageDto, QcGuardResultDto,
-  ReleaseDraftDto, ReleaseDraftTrackDto, ReleasePatchDto, ReleaseQuotaEstimateDto,
+  ReleaseAcrViewDto, ReleaseDraftDto, ReleaseDraftTrackDto, ReleasePatchDto, ReleaseQuotaEstimateDto,
   ReleaseSubmitResultDto, ReleaseSyncStatusDto, TerritoryGroupDto, WorkAssetDto, WorkAssetPageDto, WorkplaceEntityType,
 } from "@airtone/shared";
 import {
@@ -16,6 +16,7 @@ import {
 } from "@airtone/shared";
 import { useDistribution, useDistributionErrorMessage } from "@/contexts/DistributionContext";
 import { useToast } from "@/components/ui/toast";
+import { AcrPanel, hasAcrContent } from "../AcrPanel.js";
 
 type Tr = (k: string, o?: any) => string;
 
@@ -374,6 +375,7 @@ export function ReleaseBuilderPage(): React.ReactElement {
           genres={genres} languages={languages} territories={territories} dspRules={dspRules}
           artists={artists} labels={labels} publishers={publishers} contributorEntities={contributorEntities}
           evidence={draft.declaration_evidence}
+          onLoadAcr={() => api.releaseAcr(releaseId)}
           onNewEntity={async (entityType, name) => {
             const e = await api.createEntity({ name, entity_type: entityType });
             if (entityType === "artist") setArtists(p => [...p, e]);
@@ -710,6 +712,7 @@ function MetadataStep(props: {
   genres: GenreDto[]; languages: LanguageDto[]; territories: TerritoryGroupDto[]; dspRules: DspRuleDto[];
   artists: EntitySummaryDto[]; labels: EntitySummaryDto[]; publishers: EntitySummaryDto[]; contributorEntities: EntitySummaryDto[];
   evidence: Record<string, unknown> | null;
+  onLoadAcr: () => Promise<ReleaseAcrViewDto | null>;
   onNewEntity: (entityType: WorkplaceEntityType, name: string) => Promise<EntitySummaryDto>;
   onUploadEvidence: (type: "license" | "proof_of_purchase", file: File) => Promise<void>;
 }): React.ReactElement {
@@ -731,6 +734,18 @@ function MetadataStep(props: {
 
   const [countryQuery, setCountryQuery] = useState("");
   const evidence = props.evidence ?? {};
+
+  // ACR 告警详情来自独立接口（全量命中明细）。
+  const [acr, setAcr] = useState<ReleaseAcrViewDto | null>(null);
+  const loadAcrRef = useRef(props.onLoadAcr);
+  loadAcrRef.current = props.onLoadAcr;
+  useEffect(() => {
+    let alive = true;
+    void loadAcrRef.current()
+      .then(v => { if (alive) setAcr(v); })
+      .catch(() => { if (alive) setAcr(null); });
+    return () => { alive = false; };
+  }, []);
 
   const langOptions = useMemo(() => {
     const freq: LanguageDto[] = [];
@@ -1003,10 +1018,17 @@ function MetadataStep(props: {
             </div>
           ) : null}
 
-          <div className="mt-3 flex items-start gap-3 rounded-md border px-4 py-3" style={{ borderColor: "rgba(245,158,11,0.4)", backgroundColor: "rgba(245,158,11,0.06)" }}>
-            <AlertCircle size={15} className="mt-0.5 shrink-0" style={{ color: "#f59e0b" }} />
-            <span className="text-xs leading-relaxed" style={{ color: "var(--fg-secondary)" }}>{tr("builder.metadata.acr_guidance")}</span>
-          </div>
+          {acr && hasAcrContent(acr) ? (
+            <AcrPanel
+              acr={acr} tr={tr}
+              declarationFallback={form.content_declaration}
+            />
+          ) : (
+            <div className="mt-3 flex items-start gap-3 rounded-md border px-4 py-3" style={{ borderColor: "rgba(245,158,11,0.4)", backgroundColor: "rgba(245,158,11,0.06)" }}>
+              <AlertCircle size={15} className="mt-0.5 shrink-0" style={{ color: "#f59e0b" }} />
+              <span className="text-xs leading-relaxed" style={{ color: "var(--fg-secondary)" }}>{tr("builder.metadata.acr_guidance")}</span>
+            </div>
+          )}
         </div>
       </section>
 

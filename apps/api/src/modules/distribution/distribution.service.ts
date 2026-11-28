@@ -15,9 +15,13 @@ import type {
   QuotaConsumptionDto,
   QuotaConsumptionPageDto,
   ReleaseCreateResultDto,
+  ReleaseAcrViewDto,
   ReleaseDetailViewDto,
   ReleaseDraftDto,
   ReleasePatchDto,
+  ReleaseProgressAcrDto,
+  ReleaseProgressAcrMatchDto,
+  ReleaseProgressAcrTrackDto,
   ReleaseQuotaEstimateDto,
   ReleaseSubmitResultDto,
   ReleaseSummaryPageDto,
@@ -112,6 +116,78 @@ export class DistributionService {
 
   private bool(value: unknown): boolean | null {
     return typeof value === "boolean" ? value : null;
+  }
+
+  /** ACR 毫秒区间 [开始, 结束] 归一化。 */
+  private acrRange(value: unknown): Array<number | null> | null {
+    return Array.isArray(value) && value.length >= 2 ? [this.num(value[0]), this.num(value[1])] : null;
+  }
+
+  /** 上游移动端 progress.acr 已归一化命中 → DTO。 */
+  private mapAcrMatch(raw: unknown): ReleaseProgressAcrMatchDto {
+    const m = this.rec(raw);
+    return {
+      kind: this.str(m.kind) ?? "",
+      title: this.str(m.title) ?? "",
+      artist: this.str(m.artist) ?? "",
+      album: this.str(m.album) ?? "",
+      label: this.str(m.label) ?? "",
+      genre: this.str(m.genre) ?? "",
+      year: this.str(m.year) ?? "",
+      isrc: this.str(m.isrc) ?? "",
+      score: this.num(m.score),
+      acrid: this.str(m.acrid) ?? "",
+      type: this.str(m.type) ?? "",
+      played_ms: this.num(m.played_ms),
+      ref_ms: this.acrRange(m.ref_ms),
+      sample_ms: this.acrRange(m.sample_ms),
+    };
+  }
+
+  /** 上游移动端 progress.acr → DTO；无 ACR 数据时返回 null。 */
+  private mapAcrPayload(raw: unknown): ReleaseProgressAcrDto | null {
+    if (!raw || typeof raw !== "object") return null;
+    const a = this.rec(raw);
+    const tracks: ReleaseProgressAcrTrackDto[] = Array.isArray(a.tracks)
+      ? a.tracks.map((item) => {
+          const t = this.rec(item);
+          return {
+            track_id: this.num(t.track_id),
+            title: this.str(t.title) ?? "",
+            source: this.str(t.source) ?? "",
+            alert: Boolean(t.alert),
+            match_count: this.num(t.match_count) ?? 0,
+            matches: Array.isArray(t.matches) ? t.matches.map((x) => this.mapAcrMatch(x)) : [],
+          };
+        })
+      : [];
+    return {
+      alert: Boolean(a.alert),
+      scan_id: this.num(a.scan_id),
+      scan_created: this.str(a.scan_created),
+      scan_modified: this.str(a.scan_modified),
+      declaration: this.num(a.declaration),
+      declaration_status: this.str(a.declaration_status),
+      declaration_message: this.str(a.declaration_message),
+      declaration_description: this.str(a.declaration_description),
+      declaration_license: this.str(a.declaration_license),
+      declaration_proof: this.str(a.declaration_proof),
+      tracks,
+    };
+  }
+
+  /** 独立 ACR 接口 → 视图 DTO（含发行标识与全量命中）。 */
+  private mapAcrView(raw: unknown, fallback: { releaseId: number; title: string; status: string }): ReleaseAcrViewDto | null {
+    if (!raw || typeof raw !== "object") return null;
+    const base = this.mapAcrPayload(raw);
+    if (!base) return null;
+    const a = this.rec(raw);
+    return {
+      release_id: this.num(a.release_id) ?? fallback.releaseId,
+      title: this.str(a.title) ?? fallback.title,
+      release_status: this.str(a.release_status) ?? fallback.status,
+      ...base,
+    };
   }
 
   /** 资源存储值 → 浏览器可直接加载的地址：外链透传、本地 /static 补站点前缀、私有 OSS key 换签名预览地址。 */
@@ -313,9 +389,14 @@ export class DistributionService {
 
   // ---------- 发行（只读） ----------
 
-  async releases(params: { status?: string; page?: number; page_size?: number }): Promise<ReleaseSummaryPageDto> {
+  async releases(params: { status?: string; acr_alert?: boolean; page?: number; page_size?: number }): Promise<ReleaseSummaryPageDto> {
     return this.withClient(async (client) => {
-      const page = await client.myReleases({ status: params.status, page: params.page, pageSize: params.page_size });
+      const page = await client.myReleases({
+        status: params.status,
+        acrAlert: params.acr_alert,
+        page: params.page,
+        pageSize: params.page_size,
+      });
       return {
         items: page.items.map((raw) => {
           const r = this.rec(raw);
@@ -328,6 +409,7 @@ export class DistributionService {
             upc: this.str(r.upc),
             track_count: this.num(r.track_count),
             cover_url: this.str(r.cover_url),
+            acr_alert: this.bool(r.acr_alert),
             created_at: this.str(r.created_at),
             submitted_at: this.str(r.submitted_at),
           };
@@ -341,9 +423,11 @@ export class DistributionService {
 
   async releaseDetailView(releaseId: number): Promise<ReleaseDetailViewDto> {
     return this.withClient(async (client) => {
-      const [detailRaw, progressRaw] = await Promise.all([
+      const [detailRaw, progressRaw, acrRaw] = await Promise.all([
         client.releaseDetailMobile(releaseId),
         client.releaseProgress(releaseId),
+        // 独立 ACR 接口为新增能力，旧版服务端缺失时降级为无 ACR 明细。
+        client.releaseAcr(releaseId).catch(() => null),
       ]);
       const d = this.rec(detailRaw);
       const p = this.rec(progressRaw);
@@ -412,6 +496,7 @@ export class DistributionService {
               };
             })
           : [],
+        acr: this.mapAcrPayload(p.acr),
       };
       await this.upsertLink({
         releaseId,
@@ -420,7 +505,19 @@ export class DistributionService {
         status: detail.status,
         upc: detail.upc,
       });
-      return { detail, progress };
+      return {
+        detail,
+        progress,
+        acr: this.mapAcrView(acrRaw, { releaseId, title: detail.title, status: detail.status }),
+      };
+    });
+  }
+
+  /** 独立 ACR 告警详情（含全量命中明细）。 */
+  async releaseAcr(releaseId: number): Promise<ReleaseAcrViewDto | null> {
+    return this.withClient(async (client) => {
+      const raw = await client.releaseAcr(releaseId);
+      return this.mapAcrView(raw, { releaseId, title: "", status: "" });
     });
   }
 
@@ -731,6 +828,7 @@ export class DistributionService {
       const raw = this.rec(await client.syncStatus(releaseId));
       const release = this.rec(raw.release);
       const jobRaw = raw.sync_job && typeof raw.sync_job === "object" ? this.rec(raw.sync_job) : null;
+      const reviewNotes = raw.review_notes && typeof raw.review_notes === "object" ? (raw.review_notes as Record<string, unknown>) : {};
       const mapList = (v: unknown): ReleaseSyncMappingDto[] =>
         Array.isArray(v)
           ? v.map((item) => {
@@ -746,7 +844,7 @@ export class DistributionService {
           : [];
       return {
         release_status: String(raw.release_status ?? ""),
-        review_notes: raw.review_notes && typeof raw.review_notes === "object" ? (raw.review_notes as Record<string, unknown>) : {},
+        review_notes: reviewNotes,
         move_music_configured: Boolean(raw.move_music_configured),
         release: {
           external_id: this.str(release.external_id),

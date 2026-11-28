@@ -191,6 +191,8 @@ export const RELEASE_SUMMARY_DTO_SCHEMA = z.object({
   upc: z.string().nullable(),
   track_count: z.number().nullable(),
   cover_url: z.string().nullable(),
+  /** 是否存在 ACR 版权告警（列表摘要用）。 */
+  acr_alert: z.boolean().nullable(),
   created_at: z.string().nullable(),
   submitted_at: z.string().nullable(),
 });
@@ -258,6 +260,58 @@ export const RELEASE_PROGRESS_TRACK_DTO_SCHEMA = z.object({
 });
 export type ReleaseProgressTrackDto = z.infer<typeof RELEASE_PROGRESS_TRACK_DTO_SCHEMA>;
 
+/** ACR（音频内容识别）单条命中：字段与上游移动端 progress.acr 归一化结构一致。 */
+export const RELEASE_PROGRESS_ACR_MATCH_DTO_SCHEMA = z.object({
+  kind: z.string(),
+  title: z.string(),
+  artist: z.string(),
+  album: z.string(),
+  label: z.string(),
+  genre: z.string(),
+  year: z.string(),
+  isrc: z.string(),
+  score: z.number().nullable(),
+  acrid: z.string(),
+  type: z.string(),
+  played_ms: z.number().nullable(),
+  ref_ms: z.array(z.number().nullable()).nullable(),
+  sample_ms: z.array(z.number().nullable()).nullable(),
+});
+export type ReleaseProgressAcrMatchDto = z.infer<typeof RELEASE_PROGRESS_ACR_MATCH_DTO_SCHEMA>;
+
+export const RELEASE_PROGRESS_ACR_TRACK_DTO_SCHEMA = z.object({
+  track_id: z.number().nullable(),
+  title: z.string(),
+  source: z.string(),
+  alert: z.boolean(),
+  match_count: z.number(),
+  matches: z.array(RELEASE_PROGRESS_ACR_MATCH_DTO_SCHEMA),
+});
+export type ReleaseProgressAcrTrackDto = z.infer<typeof RELEASE_PROGRESS_ACR_TRACK_DTO_SCHEMA>;
+
+export const RELEASE_PROGRESS_ACR_DTO_SCHEMA = z.object({
+  alert: z.boolean(),
+  scan_id: z.number().nullable(),
+  scan_created: z.string().nullable(),
+  scan_modified: z.string().nullable(),
+  declaration: z.number().nullable(),
+  declaration_status: z.string().nullable(),
+  declaration_message: z.string().nullable(),
+  declaration_description: z.string().nullable(),
+  declaration_license: z.string().nullable(),
+  declaration_proof: z.string().nullable(),
+  tracks: z.array(RELEASE_PROGRESS_ACR_TRACK_DTO_SCHEMA),
+});
+export type ReleaseProgressAcrDto = z.infer<typeof RELEASE_PROGRESS_ACR_DTO_SCHEMA>;
+
+/** 独立 ACR 接口视图（/releases/{id}/acr，全量命中明细）。 */
+export const RELEASE_ACR_VIEW_DTO_SCHEMA = RELEASE_PROGRESS_ACR_DTO_SCHEMA.extend({
+  release_id: z.number(),
+  title: z.string(),
+  release_status: z.string(),
+});
+export type ReleaseAcrViewDto = z.infer<typeof RELEASE_ACR_VIEW_DTO_SCHEMA>;
+
 export const RELEASE_PROGRESS_DTO_SCHEMA = z.object({
   release_id: z.number(),
   local_status: z.string(),
@@ -266,6 +320,7 @@ export const RELEASE_PROGRESS_DTO_SCHEMA = z.object({
   failed: z.boolean(),
   move_music: RELEASE_PROGRESS_MOVE_MUSIC_DTO_SCHEMA.nullable(),
   tracks_progress: z.array(RELEASE_PROGRESS_TRACK_DTO_SCHEMA),
+  acr: RELEASE_PROGRESS_ACR_DTO_SCHEMA.nullable(),
 });
 export type ReleaseProgressDto = z.infer<typeof RELEASE_PROGRESS_DTO_SCHEMA>;
 
@@ -273,6 +328,8 @@ export type ReleaseProgressDto = z.infer<typeof RELEASE_PROGRESS_DTO_SCHEMA>;
 export const RELEASE_DETAIL_VIEW_DTO_SCHEMA = z.object({
   detail: RELEASE_DETAIL_DTO_SCHEMA,
   progress: RELEASE_PROGRESS_DTO_SCHEMA,
+  /** 全量 ACR 告警明细（独立接口）。 */
+  acr: RELEASE_ACR_VIEW_DTO_SCHEMA.nullable(),
 });
 export type ReleaseDetailViewDto = z.infer<typeof RELEASE_DETAIL_VIEW_DTO_SCHEMA>;
 

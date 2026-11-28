@@ -310,9 +310,9 @@ export class WorkplaceClient {
     return { items: Array.isArray(items) ? items : [], ...this.pagination(body, Array.isArray(items) ? items : []) };
   }
 
-  async myReleases(params: { status?: string; page?: number; pageSize?: number }): Promise<WorkplacePage<unknown>> {
+  async myReleases(params: { status?: string; acrAlert?: boolean; page?: number; pageSize?: number }): Promise<WorkplacePage<unknown>> {
     const { body } = await this.request("/api/mobile/v1/releases", {
-      query: { status: params.status, page: params.page, page_size: params.pageSize },
+      query: { status: params.status, acr_alert: params.acrAlert, page: params.page, page_size: params.pageSize },
     });
     const items = (this.unwrap(body) as unknown[]) ?? [];
     return { items: Array.isArray(items) ? items : [], ...this.pagination(body, Array.isArray(items) ? items : []) };
@@ -325,6 +325,11 @@ export class WorkplaceClient {
 
   async releaseProgress(releaseId: number): Promise<Record<string, unknown>> {
     const { body } = await this.request(`/api/mobile/v1/releases/${releaseId}/progress`);
+    return (this.unwrap(body) ?? {}) as Record<string, unknown>;
+  }
+
+  async releaseAcr(releaseId: number): Promise<Record<string, unknown>> {
+    const { body } = await this.request(`/api/mobile/v1/releases/${releaseId}/acr`);
     return (this.unwrap(body) ?? {}) as Record<string, unknown>;
   }
 

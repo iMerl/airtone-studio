@@ -17,6 +17,7 @@ import type {
   QuotaBalanceDto,
   QuotaConsumptionPageDto,
   ReleaseCreateResultDto,
+  ReleaseAcrViewDto,
   ReleaseDetailViewDto,
   ReleaseDraftDto,
   ReleasePatchDto,
@@ -94,8 +95,9 @@ export interface DistributionApi {
   exportConsumptionsCsv: (p?: { action_type?: string }) => Promise<string>;
   revenueSummary: () => Promise<RevenueSummaryDto>;
   revenueTrends: (p?: { page?: number; page_size?: number }) => Promise<RevenueTrendPageDto>;
-  releases: (p?: { status?: string; page?: number; page_size?: number }) => Promise<ReleaseSummaryPageDto>;
+  releases: (p?: { status?: string; acr_alert?: boolean; page?: number; page_size?: number }) => Promise<ReleaseSummaryPageDto>;
   releaseDetail: (id: number) => Promise<ReleaseDetailViewDto>;
+  releaseAcr: (id: number) => Promise<ReleaseAcrViewDto | null>;
   createDraft: (p: { title?: string; release_type?: string; local_source?: string }) => Promise<ReleaseCreateResultDto>;
   getDraft: (id: number) => Promise<ReleaseDraftDto>;
   patchRelease: (id: number, body: ReleasePatchDto) => Promise<ReleaseDraftDto>;
@@ -215,8 +217,17 @@ export function DistributionProvider({ children }: { children: React.ReactNode }
     exportConsumptionsCsv: (p = {}) => request<string>(`${BASE}/consumptions/export${qs(p)}`, undefined, true),
     revenueSummary: () => request<RevenueSummaryDto>(`${BASE}/revenue/summary`),
     revenueTrends: (p = {}) => request<RevenueTrendPageDto>(`${BASE}/revenue/trends${qs(p)}`),
-    releases: (p = {}) => request<ReleaseSummaryPageDto>(`${BASE}/releases${qs(p)}`),
+    releases: (p = {}) =>
+      request<ReleaseSummaryPageDto>(
+        `${BASE}/releases${qs({
+          status: p.status,
+          acr_alert: p.acr_alert === undefined ? undefined : String(p.acr_alert),
+          page: p.page,
+          page_size: p.page_size,
+        })}`,
+      ),
     releaseDetail: (id) => request<ReleaseDetailViewDto>(`${BASE}/releases/${id}`),
+    releaseAcr: (id) => request<ReleaseAcrViewDto | null>(`${BASE}/releases/${id}/acr`),
     createDraft: (p) => json<ReleaseCreateResultDto>(`${BASE}/releases`, "POST", p),
     getDraft: (id) => request<ReleaseDraftDto>(`${BASE}/releases/${id}/draft`),
     patchRelease: (id, body) => json<ReleaseDraftDto>(`${BASE}/releases/${id}`, "PATCH", body),

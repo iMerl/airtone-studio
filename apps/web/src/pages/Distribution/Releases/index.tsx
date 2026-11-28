@@ -36,6 +36,7 @@ export function ReleasesPage(): React.ReactElement {
   const [page, setPage] = useState(1);
   const [total, setTotal] = useState(0);
   const [status, setStatus] = useState("");
+  const [acrOnly, setAcrOnly] = useState(false);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
 
@@ -43,7 +44,12 @@ export function ReleasesPage(): React.ReactElement {
     setLoading(true);
     setErr(null);
     try {
-      const list = await api.releases({ status: status || undefined, page, page_size: PAGE_SIZE });
+      const list = await api.releases({
+        status: status || undefined,
+        acr_alert: acrOnly ? true : undefined,
+        page,
+        page_size: PAGE_SIZE,
+      });
       setItems(list.items);
       setTotal(list.total);
     } catch (e) {
@@ -51,7 +57,7 @@ export function ReleasesPage(): React.ReactElement {
     } finally {
       setLoading(false);
     }
-  }, [api, status, page, errText]);
+  }, [api, status, acrOnly, page, errText]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -81,15 +87,26 @@ export function ReleasesPage(): React.ReactElement {
       <section className="panel">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b px-6 py-4" style={{ borderColor: "var(--border-primary)" }}>
           <span className="label-mono">{tr("releases.list_label")}</span>
-          <select
-            className="rounded-md border px-3 py-1.5 text-xs bg-[var(--bg-primary)] outline-none"
-            style={{ borderColor: "var(--border-primary)", color: "var(--fg-primary)" }}
-            value={status}
-            onChange={e => { setStatus(e.target.value); setPage(1); }}
-          >
-            <option value="">{tr("releases.all_status")}</option>
-            {WORKPLACE_RELEASE_STATUS.map(s => <option key={s} value={s}>{statusLabel(tr, s)}</option>)}
-          </select>
+          <div className="flex items-center gap-3">
+            <label className="flex items-center gap-2 text-xs" style={{ color: "var(--fg-secondary)" }}>
+              <input
+                type="checkbox"
+                checked={acrOnly}
+                onChange={e => { setAcrOnly(e.target.checked); setPage(1); }}
+                className="h-3.5 w-3.5 accent-[#ef4444]"
+              />
+              {tr("releases.acr_only")}
+            </label>
+            <select
+              className="rounded-md border px-3 py-1.5 text-xs bg-[var(--bg-primary)] outline-none"
+              style={{ borderColor: "var(--border-primary)", color: "var(--fg-primary)" }}
+              value={status}
+              onChange={e => { setStatus(e.target.value); setPage(1); }}
+            >
+              <option value="">{tr("releases.all_status")}</option>
+              {WORKPLACE_RELEASE_STATUS.map(s => <option key={s} value={s}>{statusLabel(tr, s)}</option>)}
+            </select>
+          </div>
         </div>
 
         {err ? (
@@ -132,7 +149,14 @@ export function ReleasesPage(): React.ReactElement {
                     onClick={() => nav(`/distribution/releases/${r.id}`)}
                   >
                     <Td>
-                      <span style={{ color: "var(--fg-primary)" }}>{r.title || tr("releases.untitled")}</span>
+                      <span className="inline-flex items-center gap-2">
+                        <span style={{ color: "var(--fg-primary)" }}>{r.title || tr("releases.untitled")}</span>
+                        {r.acr_alert ? (
+                          <span className="chip font-mono" style={{ color: "#f87171", borderColor: "rgba(248,113,113,0.55)" }}>
+                            {tr("releases.acr_badge")}
+                          </span>
+                        ) : null}
+                      </span>
                     </Td>
                     <Td mono>{r.release_type}</Td>
                     <Td>
