@@ -11,6 +11,8 @@ type Tr = (k: string, o?: any) => string;
 
 const TYPES: WorkplaceEntityType[] = ["artist", "label", "publisher", "contributor"];
 const LIST_LIMIT = 200;
+const AVATAR_ACCEPT = ["image/png", "image/jpeg", "image/webp"];
+const AVATAR_MAX_BYTES = 5 * 1024 * 1024;
 
 /** 上游「我的实体」DSP PROFILES 平台清单，key 与实体 `notes.dsp` 的大写键一一对应。 */
 const DSP_PLATFORMS = [
@@ -90,6 +92,7 @@ export function EntitiesPage(): React.ReactElement {
   const [form, setForm] = useState<FormState>({ name: "", country: "", notes: null, dsp: emptyDsp() });
   const [busy, setBusy] = useState(false);
   const [syncing, setSyncing] = useState(false);
+  const [avatarFile, setAvatarFile] = useState<File | null>(null);
   const [pendingDelete, setPendingDelete] = useState<{ entity: EntityDetailDto | null; busy: boolean }>({ entity: null, busy: false });
 
   useEffect(() => {
@@ -114,6 +117,7 @@ export function EntitiesPage(): React.ReactElement {
 
   const openCreate = (): void => {
     setForm({ name: "", country: "", notes: null, dsp: emptyDsp() });
+    setAvatarFile(null);
     setModal({ mode: "create", entity: null, type });
   };
 
@@ -125,6 +129,7 @@ export function EntitiesPage(): React.ReactElement {
       notes: entity.notes ?? null,
       dsp: dspFromNotes(entity.notes),
     });
+    setAvatarFile(null);
     setModal({ mode: "edit", entity, type: entity.entity_type as WorkplaceEntityType });
   };
 
@@ -132,20 +137,49 @@ export function EntitiesPage(): React.ReactElement {
     setModal({ mode: "view", entity, type: entity.entity_type as WorkplaceEntityType });
   };
 
+  const isSynced = (entity: EntityDetailDto | null | undefined): boolean =>
+    Boolean(entity?.move_music?.external_id)
+    || entity?.move_music?.sync_status === "synced"
+    || entity?.move_music?.sync_status === "mapped";
+
   const save = async (): Promise<void> => {
     if (!modal || modal.mode === "view") return;
     if (!form.name.trim()) return;
+    const isLabelCreate = modal.mode === "create" && modal.type === "label";
+    if (isLabelCreate && !avatarFile) {
+      toast.error({ title: tr("entities.form.avatar_required") });
+      return;
+    }
     const notes = mergeDspIntoNotes(form.notes, form.dsp);
     setBusy(true);
     try {
       if (modal.mode === "create") {
-        await api.createEntity({
+        const created = await api.createEntity({
           name: form.name.trim(),
           entity_type: modal.type,
           country: form.country.trim() || null,
           notes,
         });
-        toast.success({ title: tr("entities.created") });
+        if (isLabelCreate && avatarFile) {
+          // 厂牌：先创建，再上传 Logo；后端上传成功后会立即自动同步至 MMD
+          try {
+            const withAvatar = await api.uploadEntityAvatar(created.id, avatarFile);
+            toast.success({
+              title: isSynced(withAvatar) ? tr("entities.created_synced") : tr("entities.avatar_sync_pending"),
+            });
+          } catch (e) {
+            toast.error({ title: errText(e), description: tr("entities.created_sync_pending") });
+            setAvatarFile(null);
+            setModal({ mode: "edit", entity: created, type: modal.type });
+            await load();
+            return;
+          }
+        } else {
+          toast.success({
+            title: isSynced(created) ? tr("entities.created_synced") : tr("entities.created_sync_pending"),
+          });
+        }
+        setAvatarFile(null);
       } else if (modal.entity) {
         await api.updateEntity(modal.entity.id, {
           name: form.name.trim(),
@@ -184,11 +218,17 @@ export function EntitiesPage(): React.ReactElement {
 
   const onAvatarSelected = async (file: File | undefined): Promise<void> => {
     if (!file || !modal?.entity) return;
+    if (!AVATAR_ACCEPT.includes(file.type) || file.size > AVATAR_MAX_BYTES) {
+      toast.error({ title: tr("entities.form.avatar_invalid") });
+      return;
+    }
     setBusy(true);
     try {
       const updated = await api.uploadEntityAvatar(modal.entity.id, file);
       setModal((m) => (m ? { ...m, entity: updated } : m));
-      toast.success({ title: tr("entities.form.avatar_uploaded") });
+      toast.success({
+        title: isSynced(updated) ? tr("entities.avatar_synced") : tr("entities.avatar_sync_pending"),
+      });
       await load();
     } catch (e) {
       toast.error({ title: errText(e) });
@@ -369,6 +409,28 @@ export function EntitiesPage(): React.ReactElement {
                   />
                 </Field>
 
+                {modal.mode === "create" && modal.type === "label" ? (
+                  <Field label={tr("entities.form.avatar_required")}>
+                    <div className="flex flex-wrap items-center gap-3">
+                      <label className="btn-ghost cursor-pointer">
+                        {busy ? <Loader2 size={13} className="animate-spin" /> : <Upload size={13} />} {tr("entities.form.avatar_upload")}
+                        <input
+                          type="file"
+                          accept="image/png,image/jpeg,image/webp"
+                          className="hidden"
+                          disabled={busy}
+                          onChange={(e) => { setAvatarFile(e.target.files?.[0] ?? null); e.target.value = ""; }}
+                        />
+                      </label>
+                      <span className="min-w-0 truncate text-xs" style={{ color: "var(--fg-muted)" }}>
+                        {avatarFile
+                          ? tr("entities.form.avatar_selected", { name: avatarFile.name })
+                          : tr("entities.form.avatar_required_hint")}
+                      </span>
+                    </div>
+                  </Field>
+                ) : null}
+
                 {modal.mode === "edit" && modal.entity ? (
                   <Field label={tr("entities.form.avatar")}>
                     <div className="flex items-center gap-3">
@@ -441,7 +503,7 @@ export function EntitiesPage(): React.ReactElement {
 
                 <div className="flex justify-end gap-2 pt-1">
                   <button className="btn-ghost" disabled={busy} onClick={() => setModal(null)}>{tr("entities.form.cancel")}</button>
-                  <button className="btn-primary" disabled={busy || !form.name.trim()} onClick={() => void save()}>
+                  <button className="btn-primary" disabled={busy || !form.name.trim() || (modal.mode === "create" && modal.type === "label" && !avatarFile)} onClick={() => void save()}>
                     {busy ? <Loader2 size={14} className="animate-spin" /> : null} {tr("entities.form.save")}
                   </button>
                 </div>

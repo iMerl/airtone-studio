@@ -837,8 +837,30 @@ export class DistributionService {
         country: dto.country ?? null,
         notes: dto.notes ?? null,
       });
-      return this.mapEntity(client, created);
+      // 新建后自动同步至 MMD；厂牌必须先上传 Logo（图片）才能同步，
+      // 因此厂牌在此跳过，待 avatar 上传接口触发同步。
+      if (dto.entity_type === "label") return this.mapEntity(client, created);
+      return this.mapEntity(client, await this.autoSyncEntity(client, created));
     });
+  }
+
+  /**
+   * 实体自动同步至 Move Music（MMD）。
+   * 失败不阻断主流程（创建/上传头像仍应成功），仅记录日志，由前端列表展示同步状态。
+   */
+  private async autoSyncEntity(client: WorkplaceClient, raw: unknown): Promise<unknown> {
+    const entity = this.rec(raw);
+    const entityId = this.num(entity.id);
+    if (!entityId) return raw;
+    const mm = entity.move_music && typeof entity.move_music === "object" ? this.rec(entity.move_music) : null;
+    if (mm && this.str(mm.external_id)) return raw;
+    try {
+      await client.syncEntity(entityId, { force: false });
+      return await client.getEntity(entityId);
+    } catch (e) {
+      this.logger.warn(`实体 ${entityId} 自动同步失败：${e instanceof Error ? e.message : String(e)}`);
+      return raw;
+    }
   }
 
   async updateEntity(entityId: number, dto: EntityUpdateDto): Promise<EntityDetailDto> {
@@ -878,7 +900,9 @@ export class DistributionService {
         filename: `avatar.${extensionForImageMime(mime)}`,
         mimeType: mime,
       });
-      return this.mapEntity(client, await client.getEntity(entityId));
+      // 厂牌上传 Logo 后自动同步至 MMD（其他未同步实体同样适用）
+      const entity = await client.getEntity(entityId);
+      return this.mapEntity(client, await this.autoSyncEntity(client, entity));
     });
   }
 
