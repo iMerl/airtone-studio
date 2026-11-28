@@ -376,6 +376,7 @@ export function ReleaseBuilderPage(): React.ReactElement {
           artists={artists} labels={labels} publishers={publishers} contributorEntities={contributorEntities}
           evidence={draft.declaration_evidence}
           onLoadAcr={() => api.releaseAcr(releaseId)}
+          onLoadSync={() => api.syncStatus(releaseId)}
           onNewEntity={async (entityType, name) => {
             const e = await api.createEntity({ name, entity_type: entityType });
             if (entityType === "artist") setArtists(p => [...p, e]);
@@ -707,12 +708,42 @@ function CoreStep({ form, setForm, tr, disabled }: StepProps): React.ReactElemen
 }
 
 // ===== Step 2: METADATA & ENTITIES =====
+
+/** 拉取 ACR 全量明细 + sync-status 中的 review reason（对齐 Workplace builder 告警块）。 */
+function useAcrSync(
+  loadAcr: () => Promise<ReleaseAcrViewDto | null>,
+  loadSync: () => Promise<ReleaseSyncStatusDto>,
+): { view: ReleaseAcrViewDto | null; reason: string | null } {
+  const [view, setView] = useState<ReleaseAcrViewDto | null>(null);
+  const [reason, setReason] = useState<string | null>(null);
+  const acrRef = useRef(loadAcr);
+  const syncRef = useRef(loadSync);
+  acrRef.current = loadAcr;
+  syncRef.current = loadSync;
+  useEffect(() => {
+    let alive = true;
+    void acrRef.current()
+      .then(v => { if (alive) setView(v); })
+      .catch(() => { if (alive) setView(null); });
+    void syncRef.current()
+      .then(s => {
+        if (!alive) return;
+        const r = s.review_notes.reason;
+        setReason(typeof r === "string" ? r : null);
+      })
+      .catch(() => { if (alive) setReason(null); });
+    return () => { alive = false; };
+  }, []);
+  return { view, reason };
+}
+
 function MetadataStep(props: {
   form: ReleaseForm; setForm: React.Dispatch<React.SetStateAction<ReleaseForm | null>>; tr: Tr; lang: string; disabled: boolean;
   genres: GenreDto[]; languages: LanguageDto[]; territories: TerritoryGroupDto[]; dspRules: DspRuleDto[];
   artists: EntitySummaryDto[]; labels: EntitySummaryDto[]; publishers: EntitySummaryDto[]; contributorEntities: EntitySummaryDto[];
   evidence: Record<string, unknown> | null;
   onLoadAcr: () => Promise<ReleaseAcrViewDto | null>;
+  onLoadSync: () => Promise<ReleaseSyncStatusDto>;
   onNewEntity: (entityType: WorkplaceEntityType, name: string) => Promise<EntitySummaryDto>;
   onUploadEvidence: (type: "license" | "proof_of_purchase", file: File) => Promise<void>;
 }): React.ReactElement {
@@ -736,16 +767,7 @@ function MetadataStep(props: {
   const evidence = props.evidence ?? {};
 
   // ACR 告警详情来自独立接口（全量命中明细）。
-  const [acr, setAcr] = useState<ReleaseAcrViewDto | null>(null);
-  const loadAcrRef = useRef(props.onLoadAcr);
-  loadAcrRef.current = props.onLoadAcr;
-  useEffect(() => {
-    let alive = true;
-    void loadAcrRef.current()
-      .then(v => { if (alive) setAcr(v); })
-      .catch(() => { if (alive) setAcr(null); });
-    return () => { alive = false; };
-  }, []);
+  const acr = useAcrSync(props.onLoadAcr, props.onLoadSync);
 
   const langOptions = useMemo(() => {
     const freq: LanguageDto[] = [];
@@ -1018,10 +1040,11 @@ function MetadataStep(props: {
             </div>
           ) : null}
 
-          {acr && hasAcrContent(acr) ? (
+          {acr.view && hasAcrContent(acr.view) ? (
             <AcrPanel
-              acr={acr} tr={tr}
+              acr={acr.view} tr={tr}
               declarationFallback={form.content_declaration}
+              reason={acr.reason}
             />
           ) : (
             <div className="mt-3 flex items-start gap-3 rounded-md border px-4 py-3" style={{ borderColor: "rgba(245,158,11,0.4)", backgroundColor: "rgba(245,158,11,0.06)" }}>

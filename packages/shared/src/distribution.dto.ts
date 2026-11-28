@@ -270,6 +270,7 @@ export const RELEASE_PROGRESS_ACR_MATCH_DTO_SCHEMA = z.object({
   genre: z.string(),
   year: z.string(),
   isrc: z.string(),
+  cover_art: z.string().nullable(),
   score: z.number().nullable(),
   acrid: z.string(),
   type: z.string(),
@@ -330,6 +331,8 @@ export const RELEASE_DETAIL_VIEW_DTO_SCHEMA = z.object({
   progress: RELEASE_PROGRESS_DTO_SCHEMA,
   /** 全量 ACR 告警明细（独立接口）。 */
   acr: RELEASE_ACR_VIEW_DTO_SCHEMA.nullable(),
+  /** 上游 review_notes.reason（ACR 告警原因等）。 */
+  acr_reason: z.string().nullable(),
 });
 export type ReleaseDetailViewDto = z.infer<typeof RELEASE_DETAIL_VIEW_DTO_SCHEMA>;
 

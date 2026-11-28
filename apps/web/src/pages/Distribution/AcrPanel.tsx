@@ -15,9 +15,9 @@ interface AcrPanelProps {
   reason?: string | null;
 }
 
-/** ACR 有实际告警或命中时才展示，避免无命中的常规扫描占用版面。 */
+/** ACR 有扫描结果、告警或命中时展示。 */
 export function hasAcrContent(acr: ReleaseProgressAcrDto | null | undefined): boolean {
-  return !!acr && (acr.alert || acr.tracks.some(t => t.alert));
+  return !!acr && (acr.alert || acr.scan_id != null || acr.tracks.length > 0);
 }
 
 /** ACR（音频内容识别）告警/声明详情，展示口径对齐 Workplace 的 release builder / admin 详情。 */
@@ -26,22 +26,31 @@ export function AcrPanel({ acr, tr, declarationFallback, reason }: AcrPanelProps
   const status = (acr.declaration_status ?? "").toLowerCase();
   const rejected = REJECTED_STATUS.includes(status);
   const declared = !rejected && declaration != null && declaration >= 1 && declaration <= 6;
-  const tone = declared ? "#f59e0b" : "#ef4444";
+  const alerting = acr.alert || acr.tracks.some(t => t.alert);
+  // 仍有告警时保持红色告警态；告警已解除且存在声明时才显示「已声明」。
+  const resolved = declared && !alerting;
+  const tone = resolved ? "#f59e0b" : alerting ? "#ef4444" : "#22d3ee";
   const alertTracks = acr.tracks.filter(t => t.alert);
-  const title = declared ? tr("acr.declared") : rejected ? tr("acr.rejected") : tr("acr.title");
+  const title = rejected
+    ? tr("acr.rejected")
+    : resolved
+      ? tr("acr.declared")
+      : alerting
+        ? tr("acr.title")
+        : tr("acr.scan_title");
 
   return (
     <div
       className="space-y-3 rounded-md border px-4 py-3"
       style={{
         borderColor: `${tone}66`,
-        backgroundColor: declared ? "rgba(245,158,11,0.06)" : "rgba(239,68,68,0.06)",
+        backgroundColor: resolved ? "rgba(245,158,11,0.06)" : alerting ? "rgba(239,68,68,0.06)" : "rgba(34,211,238,0.05)",
       }}
     >
       <div className="flex flex-wrap items-center gap-2">
         <AlertCircle size={14} style={{ color: tone }} className="shrink-0" />
         <span className="font-mono text-[10px] uppercase tracking-widest" style={{ color: tone }}>{title}</span>
-        {!declared && alertTracks.length > 0 ? (
+        {alertTracks.length > 0 ? (
           <span className="chip font-mono" style={{ color: "#f87171", borderColor: "rgba(248,113,113,0.5)" }}>
             {tr("acr.alert_tracks", { count: alertTracks.length })}
           </span>
@@ -60,45 +69,38 @@ export function AcrPanel({ acr, tr, declarationFallback, reason }: AcrPanelProps
         </div>
       ) : null}
 
-      {declared ? (
-        <div className="space-y-2">
+      {reason ? (
+        <div className="text-xs leading-relaxed" style={{ color: "#fca5a5" }}>{reason}</div>
+      ) : null}
+
+      {declaration != null && declaration >= 1 && declaration <= 6 ? (
+        <div className="space-y-1 rounded border px-2.5 py-2" style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-tertiary)" }}>
           <div className="flex flex-wrap items-center gap-2">
+            <span className="label-mono">{tr("acr.declaration")}</span>
             <span className="chip font-mono" style={{ color: "#f59e0b", borderColor: "rgba(245,158,11,0.5)" }}>
               {declarationLabel(tr, declaration)}
             </span>
-            <span className="chip font-mono" style={statusChipStyle(status || "pending")}>{declarationStatusLabel(tr, status || "pending")}</span>
-            <span className="text-xs" style={{ color: "var(--fg-secondary)" }}>{tr("acr.under_review")}</span>
+            <span className="chip font-mono" style={statusChipStyle(status || (resolved ? "pending" : status))}>
+              {declarationStatusLabel(tr, status || (resolved ? "pending" : status))}
+            </span>
+            {resolved ? (
+              <span className="text-xs" style={{ color: "var(--fg-secondary)" }}>{tr("acr.under_review")}</span>
+            ) : null}
           </div>
           <DeclarationMessage acr={acr} tr={tr} />
         </div>
-      ) : (
-        <>
-          {reason ? (
-            <div className="text-xs leading-relaxed" style={{ color: "#fca5a5" }}>{reason}</div>
-          ) : null}
+      ) : null}
 
-          {declaration != null && declaration >= 1 && declaration <= 6 ? (
-            <div className="space-y-1 rounded border px-2.5 py-2" style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-tertiary)" }}>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="label-mono">{tr("acr.declaration")}</span>
-                <span className="chip font-mono" style={{ color: "#f59e0b", borderColor: "rgba(245,158,11,0.5)" }}>
-                  {declarationLabel(tr, declaration)}
-                </span>
-                <span className="chip font-mono" style={statusChipStyle(status)}>{declarationStatusLabel(tr, status)}</span>
-              </div>
-              <DeclarationMessage acr={acr} tr={tr} />
-            </div>
-          ) : null}
+      <div className="space-y-2">
+        <div className="label-mono">{tr("acr.matches_heading")}</div>
+        {acr.tracks.length === 0 ? (
+          <div className="text-xs" style={{ color: "var(--fg-muted)" }}>{tr("acr.no_tracks")}</div>
+        ) : acr.tracks.map((track, i) => <TrackRow key={`${track.source}:${track.track_id ?? i}`} track={track} tr={tr} />)}
+      </div>
 
-          <div className="space-y-2">
-            {acr.tracks.length === 0 ? (
-              <div className="text-xs" style={{ color: "var(--fg-muted)" }}>{tr("acr.no_tracks")}</div>
-            ) : acr.tracks.map((track, i) => <TrackRow key={`${track.source}:${track.track_id ?? i}`} track={track} tr={tr} />)}
-          </div>
-
-          <div className="text-xs leading-relaxed" style={{ color: "#f59e0b" }}>{tr("builder.metadata.acr_guidance")}</div>
-        </>
-      )}
+      {alerting ? (
+        <div className="text-xs leading-relaxed" style={{ color: "#f59e0b" }}>{tr("builder.metadata.acr_guidance")}</div>
+      ) : null}
     </div>
   );
 }
@@ -169,40 +171,52 @@ function TrackRow({ track, tr }: { track: ReleaseProgressAcrTrackDto; tr: Tr }):
 function MatchRow({ match, tr }: { match: ReleaseProgressAcrMatchDto; tr: Tr }): React.ReactElement {
   const hasRange = Boolean(match.ref_ms || match.sample_ms || match.type || match.played_ms != null || match.acrid);
   return (
-    <div className="rounded border px-2.5 py-1.5" style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-primary)" }}>
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="text-xs font-medium" style={{ color: "var(--fg-primary)" }}>{match.title || "—"}</span>
-        {match.artist ? <span className="text-xs" style={{ color: "#22d3ee" }}>— {match.artist}</span> : null}
-        <span className="chip font-mono" style={kindChipStyle(match.kind)}>{kindLabel(tr, match.kind)}</span>
-        {match.score != null ? (
-          <span className="chip font-mono" style={{ color: "#f59e0b", borderColor: "rgba(245,158,11,0.5)" }}>
-            {tr("acr.score", { score: match.score })}
-          </span>
-        ) : null}
-      </div>
-      <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 font-mono text-[10px]" style={{ color: "var(--fg-muted)" }}>
-        {match.isrc ? (
-          <span>
-            ISRC{" "}
-            <a href={spotifySearchUrl(match.isrc)} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2" style={{ color: "#22d3ee" }}>
-              {match.isrc}
-            </a>
-          </span>
-        ) : null}
-        {match.album ? <span>{tr("acr.album")} <span style={{ color: "var(--fg-secondary)" }}>{match.album}</span></span> : null}
-        {match.label ? <span>{tr("acr.label")} <span style={{ color: "var(--fg-secondary)" }}>{match.label}</span></span> : null}
-        {match.genre ? <span>{tr("acr.genre")} <span style={{ color: "var(--fg-secondary)" }}>{match.genre}</span></span> : null}
-        {match.year ? <span>{tr("acr.year")} <span style={{ color: "var(--fg-secondary)" }}>{match.year}</span></span> : null}
-      </div>
-      {hasRange ? (
-        <div className="mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5 font-mono text-[10px]" style={{ color: "var(--fg-muted)" }}>
-          {match.ref_ms ? <span>{tr("acr.ref")} <span style={{ color: "var(--fg-secondary)" }}>{formatRange(match.ref_ms)}</span></span> : null}
-          {match.sample_ms ? <span>{tr("acr.sample")} <span style={{ color: "var(--fg-secondary)" }}>{formatRange(match.sample_ms)}</span></span> : null}
-          {match.type ? <span>{tr("acr.type")} <span style={{ color: "var(--fg-secondary)" }}>{match.type.toUpperCase()}</span></span> : null}
-          {match.played_ms != null ? <span>{tr("acr.played")} <span style={{ color: "var(--fg-secondary)" }}>{formatMs(match.played_ms)}</span></span> : null}
-          {match.acrid ? <span>ACRID <span className="select-all" style={{ color: "var(--fg-secondary)" }}>{match.acrid}</span></span> : null}
-        </div>
+    <div className="flex items-start gap-2.5 rounded border px-2.5 py-2" style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-primary)" }}>
+      {match.cover_art ? (
+        <img
+          src={match.cover_art}
+          alt=""
+          loading="lazy"
+          className="h-12 w-12 shrink-0 rounded border object-cover"
+          style={{ borderColor: "var(--border-primary)" }}
+          onError={e => { e.currentTarget.style.display = "none"; }}
+        />
       ) : null}
+      <div className="min-w-0 flex-1">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-xs font-medium" style={{ color: "var(--fg-primary)" }}>{match.title || "—"}</span>
+          {match.artist ? <span className="text-xs" style={{ color: "#22d3ee" }}>— {match.artist}</span> : null}
+          <span className="chip font-mono" style={kindChipStyle(match.kind)}>{kindLabel(tr, match.kind)}</span>
+          {match.score != null ? (
+            <span className="chip font-mono" style={{ color: "#f59e0b", borderColor: "rgba(245,158,11,0.5)" }}>
+              {tr("acr.score", { score: match.score })}
+            </span>
+          ) : null}
+        </div>
+        <div className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 font-mono text-[10px]" style={{ color: "var(--fg-muted)" }}>
+          {match.isrc ? (
+            <span>
+              ISRC{" "}
+              <a href={spotifySearchUrl(match.isrc)} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2" style={{ color: "#22d3ee" }}>
+                {match.isrc}
+              </a>
+            </span>
+          ) : null}
+          {match.album ? <span>{tr("acr.album")} <span style={{ color: "var(--fg-secondary)" }}>{match.album}</span></span> : null}
+          {match.label ? <span>{tr("acr.label")} <span style={{ color: "var(--fg-secondary)" }}>{match.label}</span></span> : null}
+          {match.genre ? <span>{tr("acr.genre")} <span style={{ color: "var(--fg-secondary)" }}>{match.genre}</span></span> : null}
+          {match.year ? <span>{tr("acr.year")} <span style={{ color: "var(--fg-secondary)" }}>{match.year}</span></span> : null}
+        </div>
+        {hasRange ? (
+          <div className="mt-0.5 flex flex-wrap gap-x-3 gap-y-0.5 font-mono text-[10px]" style={{ color: "var(--fg-muted)" }}>
+            {match.ref_ms ? <span>{tr("acr.ref")} <span style={{ color: "var(--fg-secondary)" }}>{formatRange(match.ref_ms)}</span></span> : null}
+            {match.sample_ms ? <span>{tr("acr.sample")} <span style={{ color: "var(--fg-secondary)" }}>{formatRange(match.sample_ms)}</span></span> : null}
+            {match.type ? <span>{tr("acr.type")} <span style={{ color: "var(--fg-secondary)" }}>{match.type.toUpperCase()}</span></span> : null}
+            {match.played_ms != null ? <span>{tr("acr.played")} <span style={{ color: "var(--fg-secondary)" }}>{formatMs(match.played_ms)}</span></span> : null}
+            {match.acrid ? <span>ACRID <span className="select-all" style={{ color: "var(--fg-secondary)" }}>{match.acrid}</span></span> : null}
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 }

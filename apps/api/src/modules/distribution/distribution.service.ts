@@ -135,6 +135,7 @@ export class DistributionService {
       genre: this.str(m.genre) ?? "",
       year: this.str(m.year) ?? "",
       isrc: this.str(m.isrc) ?? "",
+      cover_art: this.str(m.cover_art),
       score: this.num(m.score),
       acrid: this.str(m.acrid) ?? "",
       type: this.str(m.type) ?? "",
@@ -423,11 +424,13 @@ export class DistributionService {
 
   async releaseDetailView(releaseId: number): Promise<ReleaseDetailViewDto> {
     return this.withClient(async (client) => {
-      const [detailRaw, progressRaw, acrRaw] = await Promise.all([
+      const [detailRaw, progressRaw, acrRaw, syncRaw] = await Promise.all([
         client.releaseDetailMobile(releaseId),
         client.releaseProgress(releaseId),
         // 独立 ACR 接口为新增能力，旧版服务端缺失时降级为无 ACR 明细。
         client.releaseAcr(releaseId).catch(() => null),
+        // review_notes.reason（ACR 告警原因）来自 sync-status。
+        client.syncStatus(releaseId).catch(() => null),
       ]);
       const d = this.rec(detailRaw);
       const p = this.rec(progressRaw);
@@ -509,6 +512,7 @@ export class DistributionService {
         detail,
         progress,
         acr: this.mapAcrView(acrRaw, { releaseId, title: detail.title, status: detail.status }),
+        acr_reason: this.str(this.rec(this.rec(syncRaw).review_notes).reason),
       };
     });
   }

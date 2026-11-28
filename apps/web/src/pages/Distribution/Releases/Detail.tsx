@@ -190,7 +190,7 @@ export function ReleaseDetailPage(): React.ReactElement {
             <span className="label-mono">{tr("acr.heading")}</span>
           </div>
           <div className="p-6">
-            <AcrPanel acr={acr} tr={tr} />
+            <AcrPanel acr={acr} tr={tr} reason={view.acr_reason} />
           </div>
         </section>
       ) : null}
