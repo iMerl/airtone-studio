@@ -23,6 +23,7 @@ export function MasteringListPage(): React.ReactElement {
   const [pageSize] = useState(20);
   const [status, setStatus] = useState<TaskStatus | undefined>(sp.get("status") as TaskStatus | undefined);
   const [title, setTitle] = useState<string>(sp.get("q") ?? "");
+  const [tick, setTick] = useState(0);
 
   useEffect(() => {
     const query = new URLSearchParams();
@@ -33,7 +34,15 @@ export function MasteringListPage(): React.ReactElement {
     fetchWithAuth(`/api/tasks?${query.toString()}`)
       .then(r => r.ok ? r.json() : { items: [], total: 0 })
       .then(d => { setItems(d.items ?? []); setTotal(d.total ?? 0); });
-  }, [page, pageSize, status, title, fetchWithAuth]);
+  }, [page, pageSize, status, title, fetchWithAuth, tick]);
+
+  // 列表页存在未完成任务时轮询刷新，保证批量提交后能实时看到进度
+  const hasActive = items.some(t => t.status === "pending" || t.status === "queued" || t.status === "processing");
+  useEffect(() => {
+    if (!hasActive) return;
+    const timer = setInterval(() => setTick(v => v + 1), 2500);
+    return () => clearInterval(timer);
+  }, [hasActive]);
 
   return (
     <div className="mx-auto max-w-7xl px-6 py-8 space-y-6">
