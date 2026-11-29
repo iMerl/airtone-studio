@@ -699,6 +699,27 @@ export class DistributionService {
     );
   }
 
+  async applyContributorsToAll(releaseId: number, contributors: ContributorDto[]): Promise<ReleaseDraftDto> {
+    return this.withClient(async (client) =>
+      this.flattenDraftWithAssets(client, await client.applyContributorsToAll(releaseId, contributors)),
+    );
+  }
+
+  /** 为单首曲目上传音频（对齐上游 track audio 接口）。 */
+  async uploadTrackAudio(releaseId: number, trackId: number, file: UploadedFile): Promise<ReleaseDraftDto> {
+    const reason = checkWavSpec(file.buffer);
+    if (reason) {
+      throw new BadRequestException({
+        error: "VALIDATION_FAILED",
+        message: "音频需为 44.1kHz / 16-bit 未压缩 WAV",
+        detail: { files: [{ filename: file.filename, reason }] },
+      });
+    }
+    return this.withClient(async (client) =>
+      this.flattenDraftWithAssets(client, await client.uploadTrackAudio(releaseId, trackId, file)),
+    );
+  }
+
   async reorderTracks(releaseId: number, dto: TrackReorderDto): Promise<ReleaseDraftDto> {
     return this.withClient(async (client) => this.flattenDraftWithAssets(client, await client.reorderTracks(releaseId, dto.tracks)));
   }

@@ -2,8 +2,8 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useTranslation } from "react-i18next";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
-  AlertCircle, ArrowLeft, CheckCircle2, ChevronDown, ChevronUp, FileAudio, Image as ImageIcon,
-  Loader2, Pause, Play, Plus, Rocket, Search, Tags, Trash2, Upload, XCircle,
+  AlertCircle, ArrowLeft, CheckCircle2, GripVertical, Image as ImageIcon,
+  Loader2, Music, Pause, Play, Plus, Rocket, Search, Tags, Trash2, Upload, X, XCircle,
 } from "lucide-react";
 import type {
   ContributorDto, DspRuleDto, EntitySummaryDto, GenreDto, LanguageDto, QcGuardResultDto,
@@ -24,11 +24,26 @@ const INPUT = "w-full rounded-md border px-3 py-2 bg-[var(--bg-primary)] outline
 const borderStyle: React.CSSProperties = { borderColor: "var(--border-primary)", color: "var(--fg-primary)" };
 const SMALL = "rounded-md border px-2 py-1.5 text-xs bg-[var(--bg-primary)] outline-none";
 
-/** 贡献者角色（对齐上游 release builder）。 */
-const CONTRIBUTOR_ROLES = [
-  "arranger", "composer", "conductor", "lyricist", "engineer",
-  "mixer", "orchestra", "producer", "publisher",
+/** 曲目级演职员角色：严格对齐 Move Music 官方 8 角色 + Publisher，回传上游须保持标题大小写。 */
+const TRACK_CONTRIBUTOR_ROLES = [
+  "Arranger", "Composer", "Conductor", "Lyricist", "Engineer",
+  "Mixer", "Orchestra", "Producer", "Publisher",
 ] as const;
+
+/** 发行级演职员角色（对齐上游 release builder）。 */
+const RELEASE_CONTRIBUTOR_ROLES = ["Primary Artist", "Featured Artist"] as const;
+
+/** 角色文案 key：Primary Artist → primary_artist。 */
+function roleLabelKey(role: string): string {
+  return role.trim().toLowerCase().replace(/\s+/g, "_");
+}
+
+/** 把上游/历史角色对齐到规范选项（忽略大小写）；未知角色原样返回以便回显。 */
+function normalizeContributorRole(role: string, roles: readonly string[]): string {
+  const t = role.trim();
+  if (!t) return "";
+  return roles.find(r => r.toLowerCase() === t.toLowerCase()) ?? t;
+}
 
 /** 上游硬编码的 YouTube 相关门店 id（对齐 move_music_validation_service）。 */
 const YOUTUBE_PREMIUM_ONLY_STORE_ID = "87";
@@ -47,12 +62,6 @@ type Step = 1 | 2 | 3 | 4;
 
 function todayIso(): string {
   return new Date().toISOString().slice(0, 10);
-}
-
-function formatDurationMs(ms: number | null): string {
-  if (!ms || ms <= 0) return "—";
-  const total = Math.round(ms / 1000);
-  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
 }
 
 /** 发行级表单（对齐上游 `form` 对象，仅保留草稿可编辑字段）。 */
@@ -453,7 +462,20 @@ export function ReleaseBuilderPage(): React.ReactElement {
           onPatchTrack={async (trackId, patch) => {
             setBusy(true); setErr(null);
             try { applyDraft(await api.patchTrack(releaseId, trackId, patch)); }
-            catch (e) { setErr(errText(e)); }
+            catch (e) { setErr(errText(e)); throw e; }
+            finally { setBusy(false); }
+          }}
+          onUploadTrackAudio={async (trackId, file) => {
+            setBusy(true); setErr(null);
+            try { applyDraft(await api.uploadTrackAudio(releaseId, trackId, file)); }
+            catch (e) { setErr(errText(e)); throw e; }
+            finally { setBusy(false); }
+          }}
+          onSearchEntities={async (type, q) => (await api.entities({ entity_type: type, q, limit: 30 })).items}
+          onApplyContributorsToAll={async (contributors) => {
+            setBusy(true); setErr(null);
+            try { applyDraft(await api.applyContributorsToAll(releaseId, contributors)); }
+            catch (e) { setErr(errText(e)); throw e; }
             finally { setBusy(false); }
           }}
           onContributors={async (trackId, contributors) => {
@@ -964,7 +986,8 @@ function MetadataStep(props: {
       {/* 贡献者（发行级） */}
       <ContributorsPanel
         tr={tr} disabled={disabled} contributors={form.contributors}
-        entities={props.contributorEntities}
+        entities={props.artists}
+        releaseType={form.release_type}
         onChange={c => setForm(f => f && { ...f, contributors: c })}
         heading={tr("builder.metadata.contributors_heading")}
         hint={tr("builder.metadata.contributors_hint")}
@@ -1122,9 +1145,14 @@ function MetadataStep(props: {
 // ===== 贡献者面板 =====
 function ContributorsPanel(props: {
   tr: Tr; disabled: boolean; contributors: ContributorDto[]; entities: EntitySummaryDto[];
-  onChange: (c: ContributorDto[]) => void; heading: string; hint?: string;
+  releaseType: string; onChange: (c: ContributorDto[]) => void; heading: string; hint?: string;
 }): React.ReactElement {
   const { tr, disabled } = props;
+  // 单曲/EP/专辑只能有 1 位主艺人，不开放 Primary Artist；COMPILATION 允许多位主艺人。
+  const roles = props.releaseType === "COMPILATION"
+    ? RELEASE_CONTRIBUTOR_ROLES
+    : RELEASE_CONTRIBUTOR_ROLES.filter(r => r !== "Primary Artist");
+  const addRole = roles[0] ?? "Featured Artist";
   return (
     <section className="panel">
       <div className="flex items-center justify-between border-b px-6 py-4" style={{ borderColor: "var(--border-primary)" }}>
@@ -1133,7 +1161,7 @@ function ContributorsPanel(props: {
           {props.hint ? <div className="mt-1 text-[11px]" style={{ color: "var(--fg-muted)" }}>{props.hint}</div> : null}
         </div>
         <button className="btn-ghost !px-2 !py-1 text-xs" disabled={disabled}
-          onClick={() => props.onChange([...props.contributors, { role: "composer", entity_type: "artist", entity_id: null, entity_name: null, name: null }])}>
+          onClick={() => props.onChange([...props.contributors, { role: addRole, entity_type: null, entity_id: null, entity_name: null, name: null }])}>
           <Plus size={12} /> {tr("builder.metadata.add_contributor")}
         </button>
       </div>
@@ -1142,32 +1170,44 @@ function ContributorsPanel(props: {
           <p className="text-xs" style={{ color: "var(--fg-muted)" }}>{tr("builder.metadata.no_contributors")}</p>
         ) : (
           <div className="space-y-2">
-            {props.contributors.map((c, idx) => (
-              <div key={idx} className="flex items-center gap-2">
-                <select className={SMALL} style={borderStyle} value={c.role} disabled={disabled}
-                  onChange={e => props.onChange(props.contributors.map((x, i) => (i === idx ? { ...x, role: e.target.value } : x)))}>
-                  {CONTRIBUTOR_ROLES.map(r => <option key={r} value={r}>{tr(`builder.roles.${r}`)}</option>)}
-                </select>
-                <select className={SMALL + " flex-1"} style={borderStyle}
-                  value={c.entity_id != null ? String(c.entity_id) : ""} disabled={disabled}
-                  onChange={e => {
-                    const id = e.target.value ? Number(e.target.value) : null;
-                    const name = props.entities.find(a => a.id === id)?.name ?? null;
-                    props.onChange(props.contributors.map((x, i) => (i === idx ? { ...x, entity_type: "contributor", entity_id: id, entity_name: name } : x)));
-                  }}>
-                  <option value="">{tr("builder.metadata.free_name")}</option>
-                  {props.entities.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
-                </select>
-                <input className={SMALL + " flex-1"} style={borderStyle}
-                  value={c.entity_id != null ? "" : (c.name ?? "")} placeholder={tr("builder.metadata.name_placeholder")}
-                  disabled={disabled || c.entity_id != null}
-                  onChange={e => props.onChange(props.contributors.map((x, i) => (i === idx ? { ...x, name: e.target.value } : x)))} />
-                <button className="btn-ghost !px-2 !py-1" disabled={disabled}
-                  onClick={() => props.onChange(props.contributors.filter((_, i) => i !== idx))}>
-                  <Trash2 size={12} />
-                </button>
-              </div>
-            ))}
+            {props.contributors.map((c, idx) => {
+              const role = normalizeContributorRole(c.role ?? "", roles);
+              const roleInList = roles.some(r => r.toLowerCase() === role.toLowerCase());
+              const entityKnown = c.entity_id != null && props.entities.some(a => a.id === c.entity_id);
+              return (
+                <div key={idx} className="flex items-center gap-2">
+                  <select className={SMALL} style={borderStyle} value={role} disabled={disabled}
+                    onChange={e => props.onChange(props.contributors.map((x, i) => (i === idx ? { ...x, role: e.target.value } : x)))}>
+                    {!roleInList ? <option value="">{tr("builder.metadata.select_role")}</option> : null}
+                    {roles.map(r => <option key={r} value={r}>{tr(`builder.roles.${roleLabelKey(r)}`)}</option>)}
+                    {role && !roleInList ? <option value={role}>{role}</option> : null}
+                  </select>
+                  <select className={SMALL + " flex-1"} style={borderStyle}
+                    value={c.entity_id != null ? String(c.entity_id) : ""} disabled={disabled}
+                    onChange={e => {
+                      const id = e.target.value ? Number(e.target.value) : null;
+                      const name = props.entities.find(a => a.id === id)?.name ?? null;
+                      props.onChange(props.contributors.map((x, i) => (i === idx
+                        ? { ...x, entity_type: id != null ? "artist" : null, entity_id: id, entity_name: name }
+                        : x)));
+                    }}>
+                    <option value="">{tr("builder.metadata.entity_optional")}</option>
+                    {c.entity_id != null && !entityKnown ? (
+                      <option value={String(c.entity_id)}>{c.entity_name ?? `#${c.entity_id}`}</option>
+                    ) : null}
+                    {props.entities.map(a => <option key={a.id} value={a.id}>{a.name}</option>)}
+                  </select>
+                  <input className={SMALL + " flex-1"} style={borderStyle}
+                    value={c.name ?? ""} placeholder={tr("builder.metadata.name_placeholder")}
+                    disabled={disabled}
+                    onChange={e => props.onChange(props.contributors.map((x, i) => (i === idx ? { ...x, name: e.target.value } : x)))} />
+                  <button className="btn-ghost !px-2 !py-1" disabled={disabled}
+                    onClick={() => props.onChange(props.contributors.filter((_, i) => i !== idx))}>
+                    <Trash2 size={12} />
+                  </button>
+                </div>
+              );
+            })}
           </div>
         )}
       </div>
@@ -1356,8 +1396,11 @@ function AssetsStep(props: {
   onGoToMetadata: () => void;
   onUploadCover: (file: File) => Promise<void>;
   onUploadTracks: (files: File[]) => Promise<void>;
+  onUploadTrackAudio: (trackId: number, file: File) => Promise<void>;
   onPatchTrack: (trackId: number, patch: Record<string, unknown>) => Promise<void>;
   onContributors: (trackId: number, contributors: ContributorDto[]) => Promise<void>;
+  onApplyContributorsToAll: (contributors: ContributorDto[]) => Promise<void>;
+  onSearchEntities: (type: "artist" | "publisher" | "contributor", q: string) => Promise<EntitySummaryDto[]>;
   onDeleteTrack: (trackId: number) => Promise<void>;
   onReorder: (tracks: ReleaseDraftTrackDto[]) => Promise<void>;
   onOpenCandidates: () => void;
@@ -1371,6 +1414,14 @@ function AssetsStep(props: {
   const [inheritApplying, setInheritApplying] = useState(false);
   const [inheritConfirmOpen, setInheritConfirmOpen] = useState(false);
   const [inheritConflicts, setInheritConflicts] = useState(0);
+  const [coverUploading, setCoverUploading] = useState(false);
+  const [creditsTrackId, setCreditsTrackId] = useState<number | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<ReleaseDraftTrackDto | null>(null);
+  const [deleting, setDeleting] = useState(false);
+  const [audioUploadingId, setAudioUploadingId] = useState<number | null>(null);
+  const [dragId, setDragId] = useState<number | null>(null);
+  const [overId, setOverId] = useState<number | null>(null);
+  const [overInsert, setOverInsert] = useState<"before" | "after">("before");
   const queueSeq = useRef(0);
   const disabled = props.busy || !props.editable;
 
@@ -1438,85 +1489,114 @@ function AssetsStep(props: {
     setAiBulkApplying(true);
     try {
       for (const t of draft.tracks) {
-        await props.onPatchTrack(t.id, { ai_declaration: value });
+        // 上游只接受 meta_data，AI 声明也须并入 meta_data。
+        await props.onPatchTrack(t.id, { meta_data: { ...(t.meta_data ?? {}), ai_declaration: value } });
       }
     } finally {
       setAiBulkApplying(false);
     }
   }
 
+  async function handleCover(file: File): Promise<void> {
+    if (coverUploading) return;
+    setCoverUploading(true);
+    try { await props.onUploadCover(file); } finally { setCoverUploading(false); }
+  }
+
+  async function handleTrackAudio(trackId: number, file: File): Promise<void> {
+    if (audioUploadingId != null) return;
+    setAudioUploadingId(trackId);
+    try { await props.onUploadTrackAudio(trackId, file); }
+    catch { /* 错误由上层错误横幅提示 */ }
+    finally { setAudioUploadingId(null); }
+  }
+
+  async function confirmDelete(): Promise<void> {
+    if (!deleteTarget || deleting) return;
+    setDeleting(true);
+    try {
+      await props.onDeleteTrack(deleteTarget.id);
+      setDeleteTarget(null);
+    } finally { setDeleting(false); }
+  }
+
+  /** 拖拽落点：按落点相对位置插入并整体持久化顺序。 */
+  function dropTrack(targetId: number): void {
+    const fromId = dragId;
+    const mode = overInsert;
+    setDragId(null); setOverId(null);
+    if (fromId == null || fromId === targetId) return;
+    const fromIdx = draft.tracks.findIndex(t => t.id === fromId);
+    const toIdx = draft.tracks.findIndex(t => t.id === targetId);
+    if (fromIdx < 0 || toIdx < 0) return;
+    const next = [...draft.tracks];
+    const [moved] = next.splice(fromIdx, 1);
+    if (!moved) return;
+    let insertIdx = toIdx + (mode === "after" ? 1 : 0);
+    if (fromIdx < insertIdx) insertIdx -= 1;
+    insertIdx = Math.max(0, Math.min(next.length, insertIdx));
+    next.splice(insertIdx, 0, moved);
+    void props.onReorder(next);
+  }
+
+  const creditsTrack = creditsTrackId != null ? draft.tracks.find(t => t.id === creditsTrackId) ?? null : null;
+
   return (
-    <div className="space-y-6">
-      {/* 封面 */}
-      <section className="panel">
-        <div className="border-b px-6 py-4" style={{ borderColor: "var(--border-primary)" }}>
-          <span className="label-mono">{tr("builder.assets.cover_heading")}</span>
-        </div>
-        <div className="flex items-start gap-5 p-6">
-          <div className="flex h-32 w-32 shrink-0 items-center justify-center overflow-hidden rounded-md border" style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-tertiary)" }}>
-            {draft.cover_url ? <img src={draft.cover_url} alt="cover" className="h-full w-full object-cover" /> : <ImageIcon size={28} style={{ color: "var(--fg-muted)" }} />}
-          </div>
-          <div className="min-w-0 flex-1">
-            <p className="text-xs" style={{ color: "var(--fg-muted)" }}>{tr("builder.assets.cover_hint")}</p>
-            <div className="mt-2 space-y-1 text-xs" style={{ color: "var(--fg-muted)" }}>
-              <div>{tr("builder.assets.cover_rule_1")}</div>
-              <div>{tr("builder.assets.cover_rule_2")}</div>
-              <div>{tr("builder.assets.cover_rule_3")}</div>
+    <div className="space-y-8">
+      {/* 封面（对齐上游 cover art 区块） */}
+      <section>
+        <h3 className="text-sm font-semibold" style={{ color: "var(--fg-primary)" }}>{tr("builder.assets.cover_heading")}</h3>
+        <div className="mt-3 flex items-start gap-6">
+          <div className="group relative h-40 w-40 shrink-0 overflow-hidden rounded-lg border"
+            style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-tertiary)" }}>
+            {draft.cover_url
+              ? <img src={draft.cover_url} alt="cover" className="h-full w-full object-cover" />
+              : <div className="flex h-full w-full items-center justify-center"><ImageIcon size={36} style={{ color: "var(--fg-muted)" }} /></div>}
+            <div className="absolute inset-0 flex items-center justify-center opacity-0 transition-opacity group-hover:opacity-100"
+              style={{ backgroundColor: "rgba(0,0,0,0.6)" }}>
+              <input ref={coverRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden"
+                onChange={e => { const f = e.target.files?.[0]; if (f) void handleCover(f); e.target.value = ""; }} />
+              <button className="btn-primary !px-3 !py-1.5 text-xs" disabled={disabled || coverUploading}
+                onClick={() => coverRef.current?.click()}>
+                {coverUploading ? <Loader2 size={13} className="animate-spin" /> : <Upload size={13} />}
+                {coverUploading ? tr("builder.assets.uploading") : tr("builder.assets.upload")}
+              </button>
             </div>
-            <input ref={coverRef} type="file" accept="image/jpeg,image/png,image/webp" className="hidden"
-              onChange={e => { const f = e.target.files?.[0]; if (f) void props.onUploadCover(f); e.target.value = ""; }} />
-            <button className="btn-ghost mt-3" disabled={disabled} onClick={() => coverRef.current?.click()}>
-              {props.busy ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />} {tr("builder.assets.upload_cover")}
-            </button>
-            {!draft.cover_url ? <span className="ml-3 text-xs" style={{ color: "var(--fg-muted)" }}>{tr("builder.assets.cover_required")}</span> : null}
+          </div>
+          <div className="space-y-1.5 text-xs" style={{ color: "var(--fg-muted)" }}>
+            <div>{tr("builder.assets.cover_rule_1")}</div>
+            <div>{tr("builder.assets.cover_rule_2")}</div>
+            <div>{tr("builder.assets.cover_rule_3")}</div>
+            <div>{tr("builder.assets.cover_rule_4")}</div>
+            <div>{tr("builder.assets.cover_rule_5")}</div>
+            {!draft.cover_url ? <div style={{ color: "var(--warning, #f59e0b)" }}>{tr("builder.assets.cover_required")}</div> : null}
           </div>
         </div>
       </section>
 
-      {/* 曲目 */}
-      <section className="panel">
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b px-6 py-4" style={{ borderColor: "var(--border-primary)" }}>
-          <span className="label-mono">{tr("builder.lineup.heading")} · {draft.tracks.length} / 20</span>
+      <hr style={{ borderColor: "var(--border-primary)" }} />
+
+      {/* 音频曲目 */}
+      <section>
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <h3 className="text-sm font-semibold" style={{ color: "var(--fg-primary)" }}>{tr("builder.assets.audio_tracks_heading")}</h3>
           <div className="flex items-center gap-2">
-            <button className="btn-ghost" disabled={disabled || draft.tracks.length >= 20} onClick={props.onOpenCandidates}>
-              <Plus size={14} /> {tr("builder.lineup.add_from_works")}
+            <button className="btn-ghost !px-3 !py-1.5 text-xs" disabled={disabled || draft.tracks.length >= 20} onClick={props.onOpenCandidates}>
+              <Plus size={13} /> {tr("builder.lineup.add_track")}
             </button>
             <input ref={fileRef} type="file" accept=".wav,audio/wav,audio/x-wav" multiple className="hidden"
               onChange={e => { const files = Array.from(e.target.files ?? []); if (files.length) void handleUpload(files).catch(() => {}); e.target.value = ""; }} />
-            <button className="btn-ghost" disabled={disabled || draft.tracks.length >= 20} onClick={() => fileRef.current?.click()}>
-              {props.busy ? <Loader2 size={14} className="animate-spin" /> : <Upload size={14} />} {tr("builder.lineup.upload")}
+            <button className="btn-primary !px-3 !py-1.5 text-xs" disabled={disabled || draft.tracks.length >= 20} onClick={() => fileRef.current?.click()}>
+              {props.busy ? <Loader2 size={13} className="animate-spin" /> : <Upload size={13} />} {tr("builder.lineup.upload")}
             </button>
           </div>
         </div>
 
-        <p className="px-6 pt-4 text-xs" style={{ color: "var(--fg-muted)" }}>{tr("builder.lineup.hint")}</p>
-
-        {/* 从 release 继承流派 / 子流派到全部曲目 */}
-        {draft.tracks.length > 0 ? (
-          <div className="mx-6 mt-3 flex flex-wrap items-center justify-between gap-3 rounded-md border px-3 py-2" style={{ borderColor: "rgba(245,158,11,0.35)", backgroundColor: "rgba(245,158,11,0.05)" }}>
-            <div className="flex min-w-0 flex-wrap items-center gap-3">
-              <span className="label-mono">{tr("builder.lineup.inherit_heading")}</span>
-              <span className="text-xs" style={{ color: "var(--fg-muted)" }}>
-                {tr("builder.lineup.inherit_from")}:{" "}
-                <span style={{ color: "var(--fg-primary)" }}>{inheritGenreLabel} · {inheritSubgenreLabel}</span>
-              </span>
-              {!hasInheritTarget ? (
-                <button type="button" className="text-xs underline underline-offset-2" style={{ color: "var(--accent)" }} onClick={props.onGoToMetadata}>
-                  {tr("builder.lineup.inherit_missing")}
-                </button>
-              ) : null}
-            </div>
-            <button type="button" className="btn-ghost flex items-center gap-1.5 !px-3 !py-1.5 text-xs"
-              disabled={disabled || inheritApplying || !hasInheritTarget} onClick={requestInherit}>
-              {inheritApplying ? <Loader2 size={13} className="animate-spin" /> : <Tags size={13} />}
-              {inheritApplying ? tr("builder.lineup.inherit_applying") : tr("builder.lineup.inherit_apply")}
-            </button>
-          </div>
-        ) : null}
+        <p className="mt-2 text-xs" style={{ color: "var(--fg-muted)" }}>{tr("builder.lineup.hint")}</p>
 
         {/* 生成式 AI 批量声明 */}
         {draft.tracks.length > 0 ? (
-          <div className="flex flex-wrap items-center gap-3 px-6 pt-3">
+          <div className="mt-3 flex flex-wrap items-center gap-3">
             <span className="label-mono">{tr("builder.lineup.ai_bulk")}</span>
             <select className={SMALL} style={borderStyle} disabled={disabled || aiBulkApplying} value=""
               onChange={e => void applyAiDeclaration(e.target.value)}>
@@ -1533,7 +1613,7 @@ function AssetsStep(props: {
 
         {/* 上传队列 */}
         {queue.length > 0 ? (
-          <div className="mx-6 mt-3 overflow-hidden rounded-md border" style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-tertiary)" }}>
+          <div className="mt-3 overflow-hidden rounded-md border" style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-tertiary)" }}>
             <div className="flex items-center justify-between border-b px-4 py-2" style={{ borderColor: "var(--border-primary)" }}>
               <span className="label-mono">{tr("builder.lineup.upload_queue")}</span>
               <button className="btn-ghost !px-2 !py-0.5 text-[10px]" disabled={props.busy} onClick={() => setQueue([])}>CLEAR</button>
@@ -1557,36 +1637,61 @@ function AssetsStep(props: {
           </div>
         ) : null}
 
-        {draft.tracks.length === 0 ? (
-          <div className="p-8 text-center text-sm" style={{ color: "var(--fg-muted)" }}>
-            <FileAudio size={26} className="mx-auto" />
-            <div className="mt-2">{tr("builder.lineup.empty")}</div>
+        {/* 从 release 继承流派 / 子流派到全部曲目 */}
+        {draft.tracks.length > 0 ? (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-3 rounded-md border px-3 py-2" style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-tertiary)" }}>
+            <div className="flex min-w-0 flex-wrap items-center gap-3">
+              <span className="label-mono">{tr("builder.lineup.inherit_heading")}</span>
+              <span className="text-xs" style={{ color: "var(--fg-muted)" }}>
+                {tr("builder.lineup.inherit_from")}:{" "}
+                <span style={{ color: "var(--fg-primary)" }}>{inheritGenreLabel} · {inheritSubgenreLabel}</span>
+              </span>
+              {!hasInheritTarget ? (
+                <button type="button" className="text-xs underline underline-offset-2" style={{ color: "var(--accent)" }} onClick={props.onGoToMetadata}>
+                  {tr("builder.lineup.inherit_missing")}
+                </button>
+              ) : null}
+            </div>
+            <button type="button" className="btn-ghost flex items-center gap-1.5 !px-3 !py-1.5 text-xs"
+              disabled={disabled || inheritApplying || !hasInheritTarget} onClick={requestInherit}>
+              {inheritApplying ? <Loader2 size={13} className="animate-spin" /> : <Tags size={13} />}
+              {inheritApplying ? tr("builder.lineup.inherit_applying") : tr("builder.lineup.inherit_apply")}
+            </button>
           </div>
-        ) : (
-          <div className="mt-3 divide-y" style={{ borderColor: "var(--border-primary)" }}>
-            {draft.tracks.map((track, i) => (
-              <TrackRow
-                key={track.id} index={i} track={track} total={draft.tracks.length}
-                genres={props.genres} languages={props.languages} tr={tr} lang={props.lang} busy={disabled}
-                onPatch={p => props.onPatchTrack(track.id, p)}
-                onContributors={c => props.onContributors(track.id, c)}
-                onDelete={() => props.onDeleteTrack(track.id)}
-                onResolvePreview={props.onResolvePreview}
-                onMove={dir => {
-                  const next = [...draft.tracks];
-                  const target = i + dir;
-                  if (target < 0 || target >= next.length) return;
-                  const a = next[i];
-                  const b = next[target];
-                  if (!a || !b) return;
-                  next[i] = b;
-                  next[target] = a;
-                  void props.onReorder(next);
-                }}
-              />
-            ))}
-          </div>
-        )}
+        ) : null}
+
+        {/* 曲目清单 */}
+        <div className="mt-4 flex items-end justify-between gap-3">
+          <span className="label-mono">{tr("builder.lineup.heading")}</span>
+          <span className="chip chip-accent font-mono">{draft.tracks.length} / 20</span>
+        </div>
+        <div className="mt-2 overflow-hidden rounded-lg border" style={{ borderColor: "var(--border-primary)" }}>
+          {draft.tracks.length === 0 ? (
+            <div className="py-8 text-center text-xs" style={{ color: "var(--fg-muted)" }}>{tr("builder.lineup.empty")}</div>
+          ) : (
+            <ul className="divide-y" style={{ borderColor: "var(--border-primary)" }}>
+              {draft.tracks.map((track, i) => (
+                <TrackRow
+                  key={track.id} index={i} track={track}
+                  genres={props.genres} languages={props.languages} tr={tr} lang={props.lang}
+                  disabled={!props.editable}
+                  dragging={dragId === track.id}
+                  dropIndicator={overId === track.id ? overInsert : null}
+                  audioUploading={audioUploadingId === track.id}
+                  onPatch={p => props.onPatchTrack(track.id, p)}
+                  onOpenCredits={() => setCreditsTrackId(track.id)}
+                  onUploadAudio={file => handleTrackAudio(track.id, file)}
+                  onRequestDelete={() => setDeleteTarget(track)}
+                  onResolvePreview={props.onResolvePreview}
+                  onDragStart={() => { setDragId(track.id); setOverId(null); }}
+                  onDragOver={mode => { setOverId(track.id); setOverInsert(mode); }}
+                  onDrop={() => dropTrack(track.id)}
+                  onDragEnd={() => { setDragId(null); setOverId(null); }}
+                />
+              ))}
+            </ul>
+          )}
+        </div>
       </section>
 
       {/* 批量继承流派确认弹窗（覆盖已有不同值时才出现） */}
@@ -1619,48 +1724,137 @@ function AssetsStep(props: {
           </div>
         </div>
       ) : null}
+
+      {/* TRACK CREDITS 弹窗 */}
+      {creditsTrack ? (
+        <TrackCreditsModal
+          tr={tr} track={creditsTrack}
+          onClose={() => setCreditsTrackId(null)}
+          onSave={async c => { await props.onContributors(creditsTrack.id, c); setCreditsTrackId(null); }}
+          onApplyAll={async c => { await props.onApplyContributorsToAll(c); setCreditsTrackId(null); }}
+          onSearchEntities={props.onSearchEntities}
+        />
+      ) : null}
+
+      {/* 删除曲目确认 */}
+      {deleteTarget ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center px-4">
+          <div className="absolute inset-0" style={{ backgroundColor: "rgba(0,0,0,0.8)" }} onClick={() => setDeleteTarget(null)} />
+          <div className="relative w-full max-w-md rounded-lg border p-6" style={{ borderColor: "rgba(239,68,68,0.25)", backgroundColor: "var(--bg-primary)" }}>
+            <div className="flex items-start justify-between gap-4">
+              <div className="min-w-0">
+                <div className="label-mono" style={{ color: "var(--danger, #ef4444)" }}>{tr("builder.lineup.delete_confirm_tag")}</div>
+                <h3 className="mt-1.5 text-base" style={{ color: "var(--fg-primary)" }}>{tr("builder.lineup.delete_confirm_title")}</h3>
+              </div>
+              <button className="shrink-0" style={{ color: "var(--fg-muted)" }} onClick={() => setDeleteTarget(null)}><X size={16} /></button>
+            </div>
+            <p className="mt-4 text-xs leading-relaxed" style={{ color: "var(--fg-muted)" }}>{tr("builder.lineup.delete_confirm_desc")}</p>
+            <div className="mt-4 rounded-md border px-3.5 py-3" style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-tertiary)" }}>
+              <div className="label-mono">{tr("builder.lineup.delete_confirm_track_label")}</div>
+              <div className="mt-0.5 truncate text-sm" style={{ color: "var(--fg-primary)" }}>{deleteTarget.title || `#${deleteTarget.id}`}</div>
+            </div>
+            <div className="mt-5 flex justify-end gap-2">
+              <button className="btn-ghost" disabled={deleting} onClick={() => setDeleteTarget(null)}>{tr("builder.lineup.inherit_cancel")}</button>
+              <button className="btn-primary" disabled={deleting} onClick={() => void confirmDelete()}>
+                {deleting ? <Loader2 size={14} className="animate-spin" /> : null} {tr("builder.lineup.confirm_delete")}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
 
+interface TrackFields {
+  title: string;
+  language: string;
+  genre: string;
+  subgenre: string;
+  ai: string;
+  explicit: boolean;
+  albumOnly: boolean;
+  mixName: string;
+  keywords: string;
+  caption: string;
+}
+
+function fieldsFromTrack(t: ReleaseDraftTrackDto): TrackFields {
+  return {
+    title: t.title,
+    language: t.language ?? "",
+    genre: t.genre_code ?? "",
+    subgenre: t.subgenre_code ?? "",
+    ai: t.ai_declaration ?? "",
+    explicit: t.explicit,
+    albumOnly: t.album_only,
+    mixName: t.mix_name ?? "",
+    keywords: t.keywords ?? "",
+    caption: t.caption ?? "",
+  };
+}
+
+/** 组装曲目局部更新：meta_data 上游是整体替换，须合并现值；AI 声明只存在于 meta_data。 */
+function buildTrackPatch(f: TrackFields, t: ReleaseDraftTrackDto): Record<string, unknown> {
+  const meta: Record<string, unknown> = { ...(t.meta_data ?? {}) };
+  if (f.subgenre) {
+    meta.subgenre_code = f.subgenre;
+    delete meta.subgenre;
+  } else {
+    delete meta.subgenre_code;
+    delete meta.subgenre;
+  }
+  meta.explicit = f.explicit;
+  meta.album_only = f.albumOnly;
+  meta.mix_name = f.mixName.trim() || null;
+  if (f.ai) meta.ai_declaration = f.ai;
+  else delete meta.ai_declaration;
+
+  const patch: Record<string, unknown> = {
+    // 上游把 null 视为「不更新」，置空必须传空字符串才会真正清空
+    language: f.language,
+    genre_code: f.genre,
+    keywords: f.keywords.trim(),
+    caption: f.caption.trim(),
+    meta_data: meta,
+  };
+  if (f.title.trim()) patch.title = f.title.trim();
+  return patch;
+}
+
 function TrackRow(props: {
-  index: number; track: ReleaseDraftTrackDto; total: number;
-  genres: GenreDto[]; languages: LanguageDto[]; tr: Tr; lang: string; busy: boolean;
+  index: number; track: ReleaseDraftTrackDto;
+  genres: GenreDto[]; languages: LanguageDto[]; tr: Tr; lang: string; disabled: boolean;
+  dragging: boolean; dropIndicator: "before" | "after" | null; audioUploading: boolean;
   onPatch: (patch: Record<string, unknown>) => Promise<void>;
-  onContributors: (c: ContributorDto[]) => Promise<void>;
-  onDelete: () => Promise<void>;
+  onOpenCredits: () => void;
+  onUploadAudio: (file: File) => Promise<void>;
+  onRequestDelete: () => void;
   onResolvePreview: (key: string) => Promise<string | null>;
-  onMove: (dir: number) => void;
+  onDragStart: () => void;
+  onDragOver: (mode: "before" | "after") => void;
+  onDrop: () => void;
+  onDragEnd: () => void;
 }): React.ReactElement {
   const { track, tr } = props;
-  const [title, setTitle] = useState(track.title);
-  const [language, setLanguage] = useState(track.language ?? "");
-  const [genre, setGenre] = useState(track.genre_code ?? "");
-  const [subgenre, setSubgenre] = useState(track.subgenre_code ?? "");
-  const [aiDeclaration, setAiDeclaration] = useState(track.ai_declaration ?? "");
-  const [explicit, setExplicit] = useState(track.explicit);
-  const [albumOnly, setAlbumOnly] = useState(track.album_only);
-  const [mixName, setMixName] = useState(track.mix_name ?? "");
-  const [keywords, setKeywords] = useState(track.keywords ?? "");
-  const [caption, setCaption] = useState(track.caption ?? "");
-  const [contributors, setContributors] = useState<ContributorDto[]>(track.contributors);
+  const [fields, setFields] = useState<TrackFields>(() => fieldsFromTrack(track));
+  const fieldsRef = useRef(fields);
+  fieldsRef.current = fields;
+  const savedRef = useRef(JSON.stringify(fieldsFromTrack(track)));
+  const [saving, setSaving] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [playing, setPlaying] = useState(false);
   const [previewErr, setPreviewErr] = useState(false);
   const audioRef = useRef<HTMLAudioElement>(null);
+  const audioInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    setTitle(track.title);
-    setLanguage(track.language ?? "");
-    setGenre(track.genre_code ?? "");
-    setSubgenre(track.subgenre_code ?? "");
-    setAiDeclaration(track.ai_declaration ?? "");
-    setExplicit(track.explicit);
-    setAlbumOnly(track.album_only);
-    setMixName(track.mix_name ?? "");
-    setKeywords(track.keywords ?? "");
-    setCaption(track.caption ?? "");
-    setContributors(track.contributors);
+    const incoming = fieldsFromTrack(track);
+    const sig = JSON.stringify(incoming);
+    // 服务端回显与最近一次保存一致时，不覆盖用户正在编辑的本地值
+    if (sig === savedRef.current) return;
+    savedRef.current = sig;
+    setFields(incoming);
     setPreviewUrl(null);
     setPlaying(false);
   }, [track]);
@@ -1675,6 +1869,8 @@ function TrackRow(props: {
     }
     return { freq, other };
   }, [props.languages]);
+
+  const topGenres = useMemo(() => props.genres.filter(g => g.depth === 0), [props.genres]);
 
   useEffect(() => {
     const el = audioRef.current;
@@ -1710,165 +1906,411 @@ function TrackRow(props: {
     return Array.from(groups.values()).filter(g => g.items.length > 0);
   }, [props.genres, props.lang, tr]);
 
-  async function save(): Promise<void> {
-    await props.onPatch({
-      title: title.trim(),
-      language: language || null,
-      genre_code: genre || null,
-      keywords: keywords || null,
-      caption: caption || null,
-      ...(aiDeclaration ? { ai_declaration: aiDeclaration as (typeof WORKPLACE_AI_DECLARATION)[number] } : {}),
-      meta_data: {
-        subgenre_code: subgenre || null,
-        explicit,
-        album_only: albumOnly,
-        mix_name: mixName.trim() || null,
-      },
-    });
-    await props.onContributors(contributors);
+  /** 失焦/切换即保存（对齐上游 saveTrackTitle），签名相同则跳过。 */
+  async function persist(next: TrackFields): Promise<void> {
+    const sig = JSON.stringify(next);
+    if (sig === savedRef.current) return;
+    setSaving(true);
+    try {
+      await props.onPatch(buildTrackPatch(next, track));
+      savedRef.current = sig;
+    } catch {
+      // 错误由上层错误横幅提示，这里避免未捕获的 Promise 拒绝
+    } finally { setSaving(false); }
+  }
+
+  function update(patch: Partial<TrackFields>): void {
+    const next = { ...fieldsRef.current, ...patch };
+    fieldsRef.current = next;
+    setFields(next);
+    void persist(next);
+  }
+
+  const rowInput = "w-full rounded border bg-transparent px-2 py-1 text-sm outline-none disabled:opacity-60";
+  const rowSmall = "rounded border bg-transparent px-2 py-1 text-xs outline-none disabled:opacity-60";
+  const hintCls = "flex items-center text-[10px]";
+  const hintStyle: React.CSSProperties = { color: "var(--fg-muted)" };
+
+  return (
+    <li
+      className="relative flex items-start gap-3 px-3 py-3"
+      style={{ backgroundColor: props.dragging ? "var(--bg-tertiary)" : "transparent" }}
+      onDragOver={e => {
+        e.preventDefault();
+        const rect = e.currentTarget.getBoundingClientRect();
+        props.onDragOver(e.clientY - rect.top < rect.height / 2 ? "before" : "after");
+      }}
+      onDrop={e => { e.preventDefault(); props.onDrop(); }}
+    >
+      {props.dropIndicator === "before" ? (
+        <div className="absolute left-0 right-0 top-0 h-0.5" style={{ backgroundColor: "var(--accent)", boxShadow: "0 0 12px var(--accent)" }} />
+      ) : null}
+      {props.dropIndicator === "after" ? (
+        <div className="absolute bottom-0 left-0 right-0 h-0.5" style={{ backgroundColor: "var(--accent)", boxShadow: "0 0 12px var(--accent)" }} />
+      ) : null}
+
+      <audio ref={audioRef} src={previewUrl ?? undefined} className="hidden"
+        onEnded={() => setPlaying(false)} onPause={() => setPlaying(false)} />
+
+      <div draggable={!props.disabled} onDragStart={props.onDragStart} onDragEnd={props.onDragEnd}
+        className="mt-1 cursor-grab px-1" style={{ color: "var(--fg-muted)" }}
+        role="button" aria-label={tr("builder.lineup.drag_hint")}>
+        <GripVertical size={15} />
+      </div>
+      <span className="mt-1 w-5 shrink-0 text-center font-mono text-xs" style={{ color: "var(--fg-muted)" }}>{props.index + 1}</span>
+
+      <div className="min-w-0 flex-1 space-y-2">
+        <div className="flex items-center gap-2">
+          <input className={rowInput} style={borderStyle} value={fields.title} disabled={props.disabled}
+            placeholder={tr("builder.lineup.track_title_placeholder")}
+            onChange={e => setFields(cur => ({ ...cur, title: e.target.value }))}
+            onBlur={() => void persist(fieldsRef.current)}
+            onKeyDown={e => { if (e.key === "Enter") e.currentTarget.blur(); }} />
+          {saving ? <span className="shrink-0 font-mono text-[10px]" style={{ color: "var(--accent)" }}>{tr("builder.lineup.saving")}</span> : null}
+        </div>
+
+        <div className="flex gap-2">
+          <select className={rowSmall + " w-1/3"} style={borderStyle} value={fields.genre} disabled={props.disabled}
+            onChange={e => update({ genre: e.target.value })}>
+            <option value="">{tr("builder.lineup.select_genre")}</option>
+            {topGenres.map(g => <option key={g.code} value={g.code}>{genreLabel(g, props.lang)}</option>)}
+          </select>
+          <input className={rowSmall + " w-2/3"} style={borderStyle} value={fields.keywords} disabled={props.disabled}
+            placeholder={tr("builder.lineup.keywords_placeholder")}
+            onChange={e => setFields(cur => ({ ...cur, keywords: e.target.value }))}
+            onBlur={() => void persist(fieldsRef.current)} />
+        </div>
+
+        <div className="flex gap-2">
+          <select className={rowSmall + " w-1/3"} style={borderStyle} value={fields.subgenre} disabled={props.disabled}
+            onChange={e => update({ subgenre: e.target.value })}>
+            <option value="">{tr("builder.lineup.select_subgenre")}</option>
+            {subgenreGroups.map(grp => (
+              <optgroup key={grp.label} label={grp.label}>
+                {grp.items.map(g => <option key={g.code} value={g.code}>{genreLabel(g, props.lang)}</option>)}
+              </optgroup>
+            ))}
+          </select>
+          <div className={hintCls + " w-2/3"} style={hintStyle}>{tr("builder.lineup.subgenre_hint")}</div>
+        </div>
+
+        <input className={rowSmall + " w-full"} style={borderStyle} value={fields.caption} disabled={props.disabled}
+          placeholder={tr("builder.lineup.caption_placeholder")}
+          onChange={e => setFields(cur => ({ ...cur, caption: e.target.value }))}
+          onBlur={() => void persist(fieldsRef.current)} />
+
+        <div className="flex gap-2">
+          <input className={rowSmall + " w-1/3"} style={borderStyle} value={fields.mixName} disabled={props.disabled}
+            placeholder={tr("builder.lineup.mix_name_placeholder")}
+            onChange={e => setFields(cur => ({ ...cur, mixName: e.target.value }))}
+            onBlur={() => void persist(fieldsRef.current)} />
+          <div className={hintCls + " w-2/3"} style={hintStyle}>{tr("builder.lineup.mix_name_hint")}</div>
+        </div>
+
+        <div className="flex gap-2">
+          <select className={rowSmall + " w-1/3"} style={borderStyle} value={fields.language} disabled={props.disabled}
+            onChange={e => update({ language: e.target.value })}>
+            <option value="">{tr("builder.lineup.select_language")}</option>
+            <optgroup label={tr("builder.metadata.language_frequent")}>
+              {langOptions.freq.map(l => <option key={l.code} value={l.code}>{languageLabel(l, props.lang)}</option>)}
+            </optgroup>
+            <optgroup label={tr("builder.metadata.language_all")}>
+              {langOptions.other.map(l => <option key={l.code} value={l.code}>{languageLabel(l, props.lang)}</option>)}
+            </optgroup>
+          </select>
+          <div className={hintCls + " w-2/3"} style={hintStyle}>{tr("builder.lineup.language_hint")}</div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-4">
+          <label className="flex cursor-pointer items-center gap-2 font-mono text-[10px]" style={{ color: "var(--fg-primary)" }}>
+            <input type="checkbox" className="h-3.5 w-3.5" style={{ accentColor: "#ef4444" }} checked={fields.explicit} disabled={props.disabled}
+              onChange={e => update({ explicit: e.target.checked })} />
+            {tr("builder.lineup.explicit")}
+          </label>
+          <label className="flex cursor-pointer items-center gap-2 font-mono text-[10px]" style={{ color: "var(--fg-primary)" }}>
+            <input type="checkbox" className="h-3.5 w-3.5" style={{ accentColor: "var(--accent)" }} checked={fields.albumOnly} disabled={props.disabled}
+              onChange={e => update({ albumOnly: e.target.checked })} />
+            {tr("builder.lineup.album_only")}
+          </label>
+          <label className="flex items-center gap-2 font-mono text-[10px]">
+            <span style={{ color: fields.ai ? "var(--fg-primary)" : "var(--warning, #f59e0b)" }}>{tr("builder.lineup.ai_declaration")}</span>
+            <select className={rowSmall + " !py-0.5 !text-[10px]"} disabled={props.disabled} value={fields.ai}
+              style={{ ...borderStyle, borderColor: fields.ai ? "var(--border-primary)" : "rgba(245,158,11,0.6)" }}
+              onChange={e => update({ ai: e.target.value })}>
+              <option value="" disabled>{tr("builder.lineup.ai_select")}</option>
+              {WORKPLACE_AI_DECLARATION.map(a => <option key={a} value={a}>{tr(`builder.ai.${a}`)}</option>)}
+            </select>
+          </label>
+        </div>
+
+        <div className="truncate font-mono text-[10px]" style={hintStyle}>
+          {`${track.isrc || tr("builder.lineup.isrc_pending")}${fields.language ? ` · ${fields.language}` : ""}`}
+        </div>
+        {!track.audio_url ? (
+          <div className="font-mono text-[10px]" style={{ color: "var(--warning, #f59e0b)" }}>{tr("builder.lineup.audio_required")}</div>
+        ) : null}
+        {previewErr ? (
+          <div className="font-mono text-[10px]" style={{ color: "var(--warning, #f59e0b)" }}>{tr("builder.lineup.preview_unavailable")}</div>
+        ) : null}
+      </div>
+
+      <div className="mt-1 hidden shrink-0 sm:block" style={{ color: "var(--accent)" }}>
+        <Music size={18} />
+      </div>
+
+      {track.audio_url ? (
+        <button className="btn-ghost shrink-0 !px-2.5 !py-1 text-[10px]" disabled={props.disabled} onClick={() => void togglePreview()}>
+          {playing ? <Pause size={12} /> : <Play size={12} />}
+          <span className="ml-1">{playing ? tr("builder.lineup.pause") : tr("builder.lineup.play")}</span>
+        </button>
+      ) : (
+        <div className="shrink-0">
+          <input ref={audioInputRef} type="file" accept=".wav,audio/wav,audio/x-wav" className="hidden"
+            onChange={e => { const f = e.target.files?.[0]; if (f) void props.onUploadAudio(f); e.target.value = ""; }} />
+          <button className="btn-ghost shrink-0 !px-2.5 !py-1 text-[10px]"
+            disabled={props.disabled || props.audioUploading} onClick={() => audioInputRef.current?.click()}>
+            {props.audioUploading ? <Loader2 size={12} className="animate-spin" /> : <Upload size={12} />}
+            <span className="ml-1">{props.audioUploading ? tr("builder.lineup.uploading") : tr("builder.lineup.upload_audio")}</span>
+          </button>
+        </div>
+      )}
+
+      <div className="flex shrink-0 items-center gap-2">
+        <button className="btn-ghost !px-2.5 !py-1 text-[10px]" disabled={props.disabled} onClick={props.onOpenCredits}>
+          {tr("builder.lineup.credits")}
+        </button>
+        {track.contributors.length > 0 ? (
+          <span className="inline-flex h-[22px] min-w-[22px] items-center justify-center rounded-full px-1.5 font-mono text-[10px] font-semibold"
+            style={{ border: "1px solid rgba(245,158,11,0.4)", backgroundColor: "rgba(245,158,11,0.1)", color: "var(--accent)" }}>
+            {track.contributors.length}
+          </span>
+        ) : null}
+      </div>
+
+      <button className="btn-ghost shrink-0 !px-2.5 !py-1 text-[10px]" disabled={props.disabled}
+        style={{ borderColor: "rgba(239,68,68,0.3)", color: "var(--danger, #ef4444)" }}
+        onClick={props.onRequestDelete}>
+        {tr("builder.lineup.delete")}
+      </button>
+    </li>
+  );
+}
+
+// ===== 曲目演职员弹窗（对齐上游 TRACK CREDITS）=====
+function TrackCreditsModal(props: {
+  tr: Tr; track: ReleaseDraftTrackDto;
+  onClose: () => void;
+  onSave: (c: ContributorDto[]) => Promise<void>;
+  onApplyAll: (c: ContributorDto[]) => Promise<void>;
+  onSearchEntities: (type: "artist" | "publisher" | "contributor", q: string) => Promise<EntitySummaryDto[]>;
+}): React.ReactElement {
+  const { tr } = props;
+  const [list, setList] = useState<ContributorDto[]>(props.track.contributors);
+  const [queries, setQueries] = useState<Record<number, string>>({});
+  const [results, setResults] = useState<Record<number, EntitySummaryDto[]>>({});
+  const [saving, setSaving] = useState(false);
+  const [applying, setApplying] = useState(false);
+  const [confirmApply, setConfirmApply] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const timers = useRef<Record<number, ReturnType<typeof setTimeout>>>({});
+
+  useEffect(() => {
+    const t = timers.current;
+    return () => { Object.values(t).forEach(x => clearTimeout(x)); };
+  }, []);
+
+  /** 按角色推断要搜索的实体类型：Publisher→publisher，制作角色→contributor，其余艺人角色→artist。 */
+  function entityTypeForRole(role: string): "artist" | "publisher" | "contributor" {
+    const r = role.trim().toLowerCase();
+    if (r === "publisher") return "publisher";
+    if (r === "primary artist" || r === "featured artist") return "artist";
+    return "contributor";
+  }
+
+  function onQueryChange(idx: number, role: string, value: string): void {
+    setQueries(q => ({ ...q, [idx]: value }));
+    if (timers.current[idx]) clearTimeout(timers.current[idx]);
+    if (value.trim().length < 2) {
+      setResults(r => ({ ...r, [idx]: [] }));
+      return;
+    }
+    timers.current[idx] = setTimeout(() => {
+      void props.onSearchEntities(entityTypeForRole(role), value.trim())
+        .then(items => setResults(r => ({ ...r, [idx]: items.slice(0, 8) })))
+        .catch(() => setResults(r => ({ ...r, [idx]: [] })));
+    }, 500);
+  }
+
+  function pickEntity(idx: number, e: EntitySummaryDto): void {
+    setList(l => l.map((x, i) => (i === idx ? { ...x, entity_id: e.id, entity_name: e.name, entity_type: e.entity_type } : x)));
+    setResults(r => ({ ...r, [idx]: [] }));
+    setQueries(q => ({ ...q, [idx]: "" }));
+  }
+
+  function serialize(items: ContributorDto[]): ContributorDto[] {
+    return items
+      .filter(c => c.entity_id != null || (c.name ?? "").trim())
+      .map(c => ({
+        role: normalizeContributorRole(c.role ?? "", TRACK_CONTRIBUTOR_ROLES),
+        entity_type: c.entity_id != null ? (c.entity_type ?? "artist") : null,
+        entity_id: c.entity_id ?? null,
+        entity_name: c.entity_name ?? null,
+        name: (c.name ?? "").trim() || null,
+      }));
+  }
+
+  async function submit(): Promise<void> {
+    const missingRole = list.some(c => (c.entity_id != null || (c.name ?? "").trim()) && !normalizeContributorRole(c.role ?? "", TRACK_CONTRIBUTOR_ROLES));
+    if (missingRole) { setError(tr("builder.lineup.role_required")); return; }
+    setSaving(true);
+    setError(null);
+    try { await props.onSave(serialize(list)); }
+    catch { setError(tr("builder.lineup.save_failed")); }
+    finally { setSaving(false); }
+  }
+
+  async function applyAll(): Promise<void> {
+    if (applying) return;
+    setApplying(true);
+    setError(null);
+    try { await props.onApplyAll(serialize(list)); setConfirmApply(false); }
+    catch { setError(tr("builder.lineup.save_failed")); }
+    finally { setApplying(false); }
   }
 
   return (
-    <div className="px-6 py-4">
-      <audio ref={audioRef} src={previewUrl ?? undefined} className="hidden"
-        onEnded={() => setPlaying(false)} onPause={() => setPlaying(false)} />
-      <div className="flex items-center gap-3">
-        <span className="font-mono text-xs" style={{ color: "var(--fg-muted)" }}>{String(props.index + 1).padStart(2, "0")}</span>
-        <input className={INPUT} style={borderStyle} value={title} disabled={props.busy} onChange={e => setTitle(e.target.value)} />
-        <span className="hidden font-mono text-xs sm:block" style={{ color: "var(--fg-muted)" }}>{track.isrc ?? "ISRC —"}</span>
-        <span className="hidden font-mono text-xs sm:block" style={{ color: "var(--fg-muted)" }}>{formatDurationMs(track.duration_ms)}</span>
-        {track.audio_url ? (
-          <button className="btn-ghost shrink-0 !px-2 !py-1 text-[10px]" disabled={props.busy} onClick={() => void togglePreview()}>
-            {playing ? <Pause size={12} /> : <Play size={12} />}
-            <span className="ml-1 hidden sm:inline">{playing ? tr("builder.lineup.pause") : tr("builder.lineup.play")}</span>
-          </button>
-        ) : null}
-        {previewErr ? (
-          <span className="shrink-0 text-[10px]" style={{ color: "var(--warning, #f59e0b)" }}>{tr("builder.lineup.preview_unavailable")}</span>
-        ) : null}
-        <div className="flex shrink-0 items-center gap-1">
-          <button className="btn-ghost !px-2 !py-1" disabled={props.busy || props.index === 0} onClick={() => props.onMove(-1)}><ChevronUp size={13} /></button>
-          <button className="btn-ghost !px-2 !py-1" disabled={props.busy || props.index === props.total - 1} onClick={() => props.onMove(1)}><ChevronDown size={13} /></button>
+    <div className="fixed inset-0 z-50 flex items-center justify-center px-4">
+      <div className="absolute inset-0" style={{ backgroundColor: "rgba(0,0,0,0.8)" }} onClick={props.onClose} />
+      <div className="panel relative max-h-[88vh] w-full max-w-2xl overflow-y-auto p-6">
+        <div className="flex items-start justify-between gap-6">
+          <div className="min-w-0">
+            <span className="label-mono">{tr("builder.lineup.track_credits")}</span>
+            <h3 className="mt-2 truncate text-lg" style={{ color: "var(--fg-primary)" }}>{props.track.title || `#${props.track.id}`}</h3>
+            <p className="mt-2 text-xs" style={{ color: "var(--fg-muted)" }}>{tr("builder.lineup.track_credits_desc")}</p>
+          </div>
+          <button className="shrink-0" style={{ color: "var(--fg-muted)" }} onClick={props.onClose}><X size={18} /></button>
+        </div>
+
+        <div className="mt-6">
+          <div className="mb-3 flex items-end justify-between gap-4">
+            <span className="label-mono">{tr("builder.metadata.contributors_heading")}</span>
+            <button className="btn-ghost !px-3 !py-1.5 text-xs" disabled={saving || applying}
+              onClick={() => setList(l => [...l, { role: "", entity_type: null, entity_id: null, entity_name: null, name: null }])}>
+              <Plus size={12} /> {tr("builder.metadata.add_contributor")}
+            </button>
+          </div>
+
+          <div className="space-y-2">
+            {list.length === 0 ? (
+              <div className="text-xs" style={{ color: "var(--fg-muted)" }}>—</div>
+            ) : list.map((c, idx) => {
+              const role = normalizeContributorRole(c.role ?? "", TRACK_CONTRIBUTOR_ROLES);
+              const roleInList = TRACK_CONTRIBUTOR_ROLES.some(r => r.toLowerCase() === role.toLowerCase());
+              const opts = results[idx] ?? [];
+              return (
+                <div key={idx} className="grid grid-cols-12 items-center gap-2">
+                  <div className="col-span-3">
+                    <select className={SMALL + " w-full"} style={borderStyle} value={role} disabled={saving || applying}
+                      onChange={e => setList(l => l.map((x, i) => (i === idx ? { ...x, role: e.target.value } : x)))}>
+                      <option value="" disabled>{tr("builder.lineup.select_role")}</option>
+                      {TRACK_CONTRIBUTOR_ROLES.map(r => <option key={r} value={r}>{tr(`builder.roles.${roleLabelKey(r)}`)}</option>)}
+                      {role && !roleInList ? <option value={role}>{role}</option> : null}
+                    </select>
+                  </div>
+                  <div className="relative col-span-6">
+                    {c.entity_id != null ? (
+                      <div className="flex items-center justify-between gap-2 rounded border px-3 py-1.5"
+                        style={{ borderColor: "rgba(245,158,11,0.35)", backgroundColor: "var(--bg-tertiary)" }}>
+                        <div className="min-w-0">
+                          <div className="truncate text-xs" style={{ color: "var(--fg-primary)" }}>{c.entity_name || `#${c.entity_id}`}</div>
+                          <div className="font-mono text-[10px] uppercase" style={{ color: "var(--fg-muted)" }}>{c.entity_type || "artist"}</div>
+                        </div>
+                        <button className="btn-ghost !px-2 !py-0.5 text-[10px]" disabled={saving || applying}
+                          onClick={() => setList(l => l.map((x, i) => (i === idx ? { ...x, entity_type: null, entity_id: null, entity_name: null } : x)))}>
+                          {tr("builder.lineup.clear")}
+                        </button>
+                      </div>
+                    ) : (
+                      <>
+                        <input className={SMALL + " w-full"} style={borderStyle}
+                          value={queries[idx] ?? ""} placeholder={tr("builder.lineup.search_entity")}
+                          disabled={saving || applying}
+                          onChange={e => onQueryChange(idx, role, e.target.value)} />
+                        {opts.length > 0 ? (
+                          <div className="absolute z-20 mt-1 max-h-48 w-full overflow-y-auto rounded-md border"
+                            style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-primary)" }}>
+                            {opts.map(e => (
+                              <button key={e.id} className="flex w-full items-center justify-between gap-2 border-b px-3 py-2 text-left last:border-0"
+                                style={{ borderColor: "var(--border-primary)" }}
+                                onClick={() => pickEntity(idx, e)}>
+                                <span className="truncate text-xs" style={{ color: "var(--fg-primary)" }}>{e.name}</span>
+                                <span className="font-mono text-[10px] uppercase" style={{ color: "var(--fg-muted)" }}>{e.entity_type}</span>
+                              </button>
+                            ))}
+                          </div>
+                        ) : null}
+                      </>
+                    )}
+                  </div>
+                  <div className="col-span-2">
+                    <input className={SMALL + " w-full"} style={borderStyle} value={c.name ?? ""}
+                      placeholder={tr("builder.lineup.display_name")} disabled={saving || applying}
+                      onChange={e => setList(l => l.map((x, i) => (i === idx ? { ...x, name: e.target.value } : x)))} />
+                  </div>
+                  <div className="col-span-1 flex justify-end">
+                    <button className="inline-flex h-8 w-8 items-center justify-center rounded border"
+                      style={{ borderColor: "rgba(239,68,68,0.3)", color: "var(--danger, #ef4444)" }}
+                      disabled={saving || applying}
+                      onClick={() => setList(l => l.filter((_, i) => i !== idx))}>
+                      <X size={12} />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {error ? <div className="mt-3 text-xs" style={{ color: "#ef4444" }}>{error}</div> : null}
+
+          <div className="mt-6 flex flex-wrap items-center justify-between gap-3">
+            <button type="button" className="btn-ghost !px-4 !py-2 text-xs"
+              disabled={saving || applying || list.length === 0}
+              onClick={() => { setError(null); setConfirmApply(true); }}>
+              {tr("builder.lineup.apply_credits_all")}
+            </button>
+            <div className="flex items-center gap-2">
+              <button className="btn-ghost" disabled={saving || applying} onClick={props.onClose}>{tr("builder.lineup.inherit_cancel")}</button>
+              <button className="btn-primary" disabled={saving || applying} onClick={() => void submit()}>
+                {saving ? <Loader2 size={14} className="animate-spin" /> : null}
+                {saving ? tr("builder.lineup.saving") : tr("builder.lineup.save")}
+              </button>
+            </div>
+          </div>
         </div>
       </div>
 
-      <div className="mt-4 space-y-4 rounded-md border p-4" style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-tertiary)" }}>
-          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-            <label className="block">
-              <span className="label-mono">{tr("builder.lineup.language")}</span>
-              <select className={INPUT + " mt-1.5"} style={borderStyle} value={language} disabled={props.busy} onChange={e => setLanguage(e.target.value)}>
-                <option value="">—</option>
-                <optgroup label={tr("builder.metadata.language_frequent")}>
-                  {langOptions.freq.map(l => <option key={l.code} value={l.code}>{languageLabel(l, props.lang)}</option>)}
-                </optgroup>
-                <optgroup label={tr("builder.metadata.language_all")}>
-                  {langOptions.other.map(l => <option key={l.code} value={l.code}>{languageLabel(l, props.lang)}</option>)}
-                </optgroup>
-              </select>
-              <span className="mt-1 block text-[10px]" style={{ color: "var(--fg-muted)" }}>{tr("builder.lineup.language_hint")}</span>
-            </label>
-            <label className="block">
-              <span className="label-mono">{tr("builder.lineup.genre")}</span>
-              <select className={INPUT + " mt-1.5"} style={borderStyle} value={genre} disabled={props.busy} onChange={e => setGenre(e.target.value)}>
-                <option value="">—</option>
-                {props.genres.filter(g => g.depth === 0).map(g => <option key={g.code} value={g.code}>{genreLabel(g, props.lang)}</option>)}
-              </select>
-            </label>
-            <label className="block">
-              <span className="label-mono">{tr("builder.lineup.subgenre")}</span>
-              <select className={INPUT + " mt-1.5"} style={borderStyle} value={subgenre} disabled={props.busy} onChange={e => setSubgenre(e.target.value)}>
-                <option value="">—</option>
-                {subgenreGroups.map(grp => (
-                  <optgroup key={grp.label} label={grp.label}>
-                    {grp.items.map(g => <option key={g.code} value={g.code}>{genreLabel(g, props.lang)}</option>)}
-                  </optgroup>
-                ))}
-              </select>
-              <span className="mt-1 block text-[10px]" style={{ color: "var(--fg-muted)" }}>{tr("builder.lineup.subgenre_hint")}</span>
-            </label>
-            <label className="block">
-              <span className="label-mono">{tr("builder.lineup.ai_declaration")}</span>
-              <select className={INPUT + " mt-1.5"} style={borderStyle} value={aiDeclaration} disabled={props.busy} onChange={e => setAiDeclaration(e.target.value)}>
-                <option value="">{tr("builder.lineup.ai_required")}</option>
-                {WORKPLACE_AI_DECLARATION.map(a => <option key={a} value={a}>{tr(`builder.ai.${a}`)}</option>)}
-              </select>
-            </label>
-            <label className="block">
-              <span className="label-mono">{tr("builder.lineup.mix_name")}</span>
-              <input className={INPUT + " mt-1.5"} style={borderStyle} value={mixName} disabled={props.busy} onChange={e => setMixName(e.target.value)} />
-              <span className="mt-1 block text-[10px]" style={{ color: "var(--fg-muted)" }}>{tr("builder.lineup.mix_name_hint")}</span>
-            </label>
-            <label className="block">
-              <span className="label-mono">{tr("builder.lineup.keywords")}</span>
-              <input className={INPUT + " mt-1.5"} style={borderStyle} value={keywords} disabled={props.busy} onChange={e => setKeywords(e.target.value)} />
-            </label>
-            <label className="block md:col-span-2">
-              <span className="label-mono">{tr("builder.lineup.caption")}</span>
-              <input className={INPUT + " mt-1.5"} style={borderStyle} value={caption} disabled={props.busy} onChange={e => setCaption(e.target.value)} />
-            </label>
-            <div className="flex flex-col gap-2 pt-6">
-              <label className="flex items-center gap-2 text-xs" style={{ color: "var(--fg-secondary)" }}>
-                <input type="checkbox" checked={explicit} disabled={props.busy} onChange={e => setExplicit(e.target.checked)} />
-                {tr("builder.lineup.explicit")}
-              </label>
-              <label className="flex items-center gap-2 text-xs" style={{ color: "var(--fg-secondary)" }}>
-                <input type="checkbox" checked={albumOnly} disabled={props.busy} onChange={e => setAlbumOnly(e.target.checked)} />
-                {tr("builder.lineup.album_only")}
-              </label>
+      {/* 应用到全部曲目确认 */}
+      {confirmApply ? (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center px-4">
+          <div className="absolute inset-0" style={{ backgroundColor: "rgba(0,0,0,0.8)" }} onClick={() => setConfirmApply(false)} />
+          <div className="relative w-full max-w-md rounded-lg border p-6" style={{ borderColor: "rgba(245,158,11,0.4)", backgroundColor: "var(--bg-primary)" }}>
+            <div className="flex items-start justify-between gap-4">
+              <div>
+                <span className="label-mono" style={{ color: "var(--accent)" }}>{tr("builder.lineup.apply_credits_all_title")}</span>
+                <p className="mt-3 text-sm leading-relaxed" style={{ color: "var(--fg-secondary)" }}>{tr("builder.lineup.apply_credits_all_desc")}</p>
+              </div>
+              <button className="shrink-0" style={{ color: "var(--fg-muted)" }} onClick={() => setConfirmApply(false)}><X size={16} /></button>
             </div>
-          </div>
-
-          {!track.audio_url ? (
-            <div className="text-[10px] font-mono" style={{ color: "var(--warning, #f59e0b)" }}>{tr("builder.lineup.audio_required")}</div>
-          ) : null}
-
-          {/* 曲目贡献者（CREDITS） */}
-          <div>
-            <div className="flex items-center justify-between">
-              <span className="flex items-center gap-2">
-                <span className="label-mono">{tr("builder.lineup.credits")}</span>
-                {contributors.length > 0 ? (
-                  <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1.5 font-mono text-[10px] font-semibold"
-                    style={{ border: "1px solid var(--border-primary)", color: "var(--accent, #ebb333)" }}>{contributors.length}</span>
-                ) : null}
-              </span>
-              <button className="btn-ghost !px-2 !py-1 text-xs" disabled={props.busy}
-                onClick={() => setContributors(c => [...c, { role: "composer", entity_type: "artist", entity_id: null, entity_name: null, name: null }])}>
-                <Plus size={12} /> {tr("builder.lineup.add_contributor")}
+            <div className="mt-5 flex justify-end gap-2">
+              <button className="btn-ghost" disabled={applying} onClick={() => setConfirmApply(false)}>{tr("builder.lineup.inherit_cancel")}</button>
+              <button className="btn-primary" disabled={applying} onClick={() => void applyAll()}>
+                {applying ? <Loader2 size={14} className="animate-spin" /> : null}
+                {applying ? tr("builder.lineup.applying") : tr("builder.lineup.apply_credits_all_confirm")}
               </button>
             </div>
-            <p className="mt-1 text-[10px]" style={{ color: "var(--fg-muted)" }}>{tr("builder.lineup.credits_desc")}</p>
-            {contributors.length === 0 ? (
-              <p className="mt-2 text-xs" style={{ color: "var(--fg-muted)" }}>{tr("builder.lineup.no_contributors")}</p>
-            ) : (
-              <div className="mt-2 space-y-2">
-                {contributors.map((c, idx) => (
-                  <div key={idx} className="flex items-center gap-2">
-                    <select className={SMALL} style={borderStyle} value={c.role} disabled={props.busy}
-                      onChange={e => setContributors(list => list.map((x, i2) => (i2 === idx ? { ...x, role: e.target.value } : x)))}>
-                      {CONTRIBUTOR_ROLES.map(r => <option key={r} value={r}>{tr(`builder.roles.${r}`)}</option>)}
-                    </select>
-                    <input className={SMALL + " flex-1"} style={borderStyle}
-                      value={c.name ?? ""} placeholder={tr("builder.lineup.name_placeholder")} disabled={props.busy}
-                      onChange={e => setContributors(list => list.map((x, i2) => (i2 === idx ? { ...x, name: e.target.value, entity_id: null, entity_name: null } : x)))} />
-                    <button className="btn-ghost !px-2 !py-1" disabled={props.busy} onClick={() => setContributors(list => list.filter((_, i2) => i2 !== idx))}>
-                      <Trash2 size={12} />
-                    </button>
-                  </div>
-                ))}
-              </div>
-            )}
-          </div>
-
-          <div className="flex justify-between pt-1">
-            <button className="btn-ghost" disabled={props.busy} onClick={() => void props.onDelete()}>
-              <Trash2 size={13} /> {tr("builder.lineup.delete")}
-            </button>
-            <button className="btn-primary" disabled={props.busy} onClick={() => void save()}>
-              {props.busy ? <Loader2 size={14} className="animate-spin" /> : null} {tr("builder.save")}
-            </button>
           </div>
         </div>
+      ) : null}
     </div>
   );
 }

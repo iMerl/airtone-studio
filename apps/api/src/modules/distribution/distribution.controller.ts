@@ -283,6 +283,28 @@ export class DistributionController {
     return this.svc.addTracksFromWorks(id, this.parse(TRACKS_FROM_WORKS_DTO_SCHEMA, body));
   }
 
+  @Post("releases/:id/tracks/:trackId/audio")
+  async uploadTrackAudio(
+    @Param("id", ParseIntPipe) id: number,
+    @Param("trackId", ParseIntPipe) trackId: number,
+    @Req() req: any,
+  ) {
+    const part = await req.file?.();
+    if (!part) throw new BadRequestException({ error: "VALIDATION_FAILED", message: "未收到音频文件" });
+    const file: UploadedFile = {
+      buffer: await part.toBuffer(),
+      filename: part.filename || "track.wav",
+      mimeType: part.mimetype || "audio/wav",
+    };
+    return this.svc.uploadTrackAudio(id, trackId, file);
+  }
+
+  @Post("releases/:id/tracks/contributors/apply-all")
+  async applyContributorsToAll(@Param("id", ParseIntPipe) id: number, @Body() body: unknown) {
+    const dto = this.parse(TRACK_CONTRIBUTORS_PATCH_DTO_SCHEMA, body);
+    return this.svc.applyContributorsToAll(id, dto.contributors);
+  }
+
   @Patch("releases/:id/tracks/:trackId")
   async patchTrack(
     @Param("id", ParseIntPipe) id: number,

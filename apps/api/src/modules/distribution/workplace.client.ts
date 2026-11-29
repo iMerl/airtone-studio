@@ -466,6 +466,27 @@ export class WorkplaceClient {
     return (res.body ?? {}) as Record<string, unknown>;
   }
 
+  /** 单曲音频上传，对齐上游 `POST /api/release/{id}/tracks/{trackId}/audio`。 */
+  async uploadTrackAudio(
+    releaseId: number,
+    trackId: number,
+    file: { buffer: Buffer; filename: string; mimeType: string },
+  ): Promise<Record<string, unknown>> {
+    const form = new FormData();
+    form.append("file", new Blob([new Uint8Array(file.buffer)], { type: file.mimeType || "audio/wav" }), file.filename);
+    const res = await this.request(`/api/release/${releaseId}/tracks/${trackId}/audio`, { method: "POST", form });
+    return (res.body ?? {}) as Record<string, unknown>;
+  }
+
+  /** 将同一套 contributors 覆盖应用到全部曲目。 */
+  async applyContributorsToAll(releaseId: number, contributors: unknown[]): Promise<Record<string, unknown>> {
+    const res = await this.request(`/api/release/${releaseId}/tracks/contributors/apply-all`, {
+      method: "POST",
+      body: { contributors },
+    });
+    return (res.body ?? {}) as Record<string, unknown>;
+  }
+
   async updateContributors(releaseId: number, trackId: number, contributors: unknown[]): Promise<Record<string, unknown>> {
     const res = await this.request(`/api/release/${releaseId}/tracks/${trackId}/contributors`, {
       method: "PATCH",

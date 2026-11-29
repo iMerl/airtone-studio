@@ -110,6 +110,8 @@ export interface DistributionApi {
   assetPreview: (key: string) => Promise<AssetPreviewDto>;
   patchTrack: (id: number, trackId: number, body: TrackPatchDto) => Promise<ReleaseDraftDto>;
   updateContributors: (id: number, trackId: number, contributors: ContributorDto[]) => Promise<ReleaseDraftDto>;
+  applyContributorsToAll: (id: number, contributors: ContributorDto[]) => Promise<ReleaseDraftDto>;
+  uploadTrackAudio: (id: number, trackId: number, file: File) => Promise<ReleaseDraftDto>;
   reorderTracks: (id: number, body: TrackReorderDto) => Promise<ReleaseDraftDto>;
   deleteTrack: (id: number, trackId: number) => Promise<ReleaseDraftDto>;
   qcGuard: (id: number) => Promise<QcGuardResultDto>;
@@ -263,6 +265,13 @@ export function DistributionProvider({ children }: { children: React.ReactNode }
     patchTrack: (id, trackId, body) => json<ReleaseDraftDto>(`${BASE}/releases/${id}/tracks/${trackId}`, "PATCH", body),
     updateContributors: (id, trackId, contributors) =>
       json<ReleaseDraftDto>(`${BASE}/releases/${id}/tracks/${trackId}/contributors`, "PUT", { contributors }),
+    applyContributorsToAll: (id, contributors) =>
+      json<ReleaseDraftDto>(`${BASE}/releases/${id}/tracks/contributors/apply-all`, "POST", { contributors }),
+    uploadTrackAudio: async (id, trackId, file) => {
+      const form = new FormData();
+      form.append("file", file);
+      return request<ReleaseDraftDto>(`${BASE}/releases/${id}/tracks/${trackId}/audio`, { method: "POST", body: form });
+    },
     reorderTracks: (id, body) => json<ReleaseDraftDto>(`${BASE}/releases/${id}/tracks/reorder`, "POST", body),
     deleteTrack: (id, trackId) => json<ReleaseDraftDto>(`${BASE}/releases/${id}/tracks/${trackId}`, "DELETE"),
     qcGuard: (id) => request<QcGuardResultDto>(`${BASE}/releases/${id}/qc-guard`),
