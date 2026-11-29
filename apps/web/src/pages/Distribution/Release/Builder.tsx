@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   AlertCircle, ArrowLeft, CheckCircle2, ChevronDown, ChevronUp, FileAudio, Image as ImageIcon,
-  Loader2, Pause, Play, Plus, Rocket, Search, Trash2, Upload, XCircle,
+  Loader2, Pause, Play, Plus, Rocket, Search, Tags, Trash2, Upload, XCircle,
 } from "lucide-react";
 import type {
   ContributorDto, DspRuleDto, EntitySummaryDto, GenreDto, LanguageDto, QcGuardResultDto,
@@ -47,6 +47,12 @@ type Step = 1 | 2 | 3 | 4;
 
 function todayIso(): string {
   return new Date().toISOString().slice(0, 10);
+}
+
+function formatDurationMs(ms: number | null): string {
+  if (!ms || ms <= 0) return "—";
+  const total = Math.round(ms / 1000);
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, "0")}`;
 }
 
 /** 发行级表单（对齐上游 `form` 对象，仅保留草稿可编辑字段）。 */
@@ -156,7 +162,16 @@ export function ReleaseBuilderPage(): React.ReactElement {
   const releaseIdParam = sp.get("id");
   const releaseId = releaseIdParam ? Number(releaseIdParam) : null;
 
-  const [step, setStep] = useState<Step>(1);
+  // step 以 URL 为唯一来源：刷新后仍停留在当前步骤，也便于直接分享某一步。
+  const stepParam = Number(sp.get("step"));
+  const step: Step = stepParam >= 1 && stepParam <= 4 ? (stepParam as Step) : 1;
+  const goStep = useCallback((n: Step): void => {
+    setSp(prev => {
+      const next = new URLSearchParams(prev);
+      next.set("step", String(n));
+      return next;
+    }, { replace: true });
+  }, [setSp]);
   const [draft, setDraft] = useState<ReleaseDraftDto | null>(null);
   const [form, setForm] = useState<ReleaseForm | null>(null);
   const [busy, setBusy] = useState(false);
@@ -255,11 +270,11 @@ export function ReleaseBuilderPage(): React.ReactElement {
   }, [api, form, releaseId, applyDraft, errText, toast, tr]);
 
   const goNext = useCallback(async (): Promise<void> => {
-    if (!editable) { setStep(s => (Math.min(4, s + 1) as Step)); return; }
+    if (!editable) { goStep(Math.min(4, step + 1) as Step); return; }
     if (!gate.ok) return;
     const saved = await save();
-    if (saved) setStep(s => (Math.min(4, s + 1) as Step));
-  }, [editable, gate.ok, save]);
+    if (saved) goStep(Math.min(4, step + 1) as Step);
+  }, [editable, gate.ok, save, goStep, step]);
 
   // ===== 资产 =====
   const uploadCover = useCallback(async (file: File): Promise<void> => {
@@ -289,13 +304,47 @@ export function ReleaseBuilderPage(): React.ReactElement {
     finally { setBusy(false); }
   }, [api, releaseId, applyDraft, errText, toast, tr]);
 
+  /** 将 release 的流派/子流派批量写入全部曲目（仅 genre_code / subgenre_code）。 */
+  const applyGenreToAll = useCallback(async (genre: string, subgenre: string): Promise<void> => {
+    if (releaseId == null || !draft) return;
+    const targetGenre = genre.trim();
+    const targetSubgenre = subgenre.trim();
+    if (!targetGenre && !targetSubgenre) return;
+    setBusy(true); setErr(null);
+    let applied = 0;
+    let failed = 0;
+    try {
+      for (const t of draft.tracks) {
+        const patch: Record<string, unknown> = {};
+        if (targetGenre) patch.genre_code = targetGenre;
+        if (targetSubgenre) patch.meta_data = { subgenre_code: targetSubgenre };
+        if (Object.keys(patch).length === 0) continue;
+        try {
+          const updated = await api.patchTrack(releaseId, t.id, patch);
+          const next = updated.tracks.find(x => x.id === t.id);
+          if (next) {
+            // 只替换该曲目，保留其他曲目未保存的本地编辑状态
+            setDraft(prev => prev ? { ...prev, tracks: prev.tracks.map(x => (x.id === t.id ? next : x)) } : prev);
+          }
+          applied += 1;
+        } catch {
+          failed += 1;
+        }
+      }
+      if (failed > 0) toast.error({ title: tr("builder.lineup.inherit_failed", { applied, failed }) });
+      else toast.success({ title: tr("builder.lineup.inherit_done", { count: applied }) });
+    } finally {
+      setBusy(false);
+    }
+  }, [api, draft, releaseId, toast, tr]);
+
   // ===== 草稿创建 =====
   async function createDraft(): Promise<void> {
     setBusy(true);
     setErr(null);
     try {
       const r = await api.createDraft({ title: newTitle.trim() || undefined, release_type: newType, local_source: "airtone-studio" });
-      setSp({ id: String(r.release_id) });
+      setSp({ id: String(r.release_id), step: "1" }, { replace: true });
       toast.success({ title: tr("builder.created_title") });
     } catch (e) {
       setErr(errText(e));
@@ -350,7 +399,7 @@ export function ReleaseBuilderPage(): React.ReactElement {
         </div>
       </div>
 
-      <StepBar step={step} tr={tr} onJump={(n) => setStep(n)} />
+      <StepBar step={step} tr={tr} onJump={n => goStep(n)} />
 
       {err ? <ErrorBanner text={err} /> : null}
       {draft && !editable ? (
@@ -389,10 +438,14 @@ export function ReleaseBuilderPage(): React.ReactElement {
         />
       ) : null}
 
-      {draft && step === 3 ? (
+      {draft && form && step === 3 ? (
         <AssetsStep
           draft={draft} tr={tr} lang={lang} busy={busy} editable={editable}
           genres={genres} languages={languages}
+          releaseGenre={form.primary_genre}
+          releaseSubgenre={form.move_music_subgenre}
+          onApplyGenreToAll={applyGenreToAll}
+          onGoToMetadata={() => goStep(2)}
           onOpenCandidates={() => setCandidatesOpen(true)}
           onResolvePreview={async key => (await api.assetPreview(key)).url}
           onUploadCover={uploadCover}
@@ -460,7 +513,7 @@ export function ReleaseBuilderPage(): React.ReactElement {
       {/* 底部步骤导航 */}
       {draft ? (
         <div className="flex items-center justify-between">
-          <button className="btn-ghost" disabled={busy || step === 1} onClick={() => setStep(s => (Math.max(1, s - 1) as Step))}>
+          <button className="btn-ghost" disabled={busy || step === 1} onClick={() => goStep(Math.max(1, step - 1) as Step)}>
             {tr("builder.prev")}
           </button>
           <div className="flex items-center gap-3">
@@ -1298,6 +1351,9 @@ interface UploadQueueItem { id: number; name: string; statusText: string; progre
 function AssetsStep(props: {
   draft: ReleaseDraftDto; tr: Tr; lang: string; busy: boolean; editable: boolean;
   genres: GenreDto[]; languages: LanguageDto[];
+  releaseGenre: string; releaseSubgenre: string;
+  onApplyGenreToAll: (genre: string, subgenre: string) => Promise<void>;
+  onGoToMetadata: () => void;
   onUploadCover: (file: File) => Promise<void>;
   onUploadTracks: (files: File[]) => Promise<void>;
   onPatchTrack: (trackId: number, patch: Record<string, unknown>) => Promise<void>;
@@ -1310,11 +1366,59 @@ function AssetsStep(props: {
   const { draft, tr } = props;
   const coverRef = useRef<HTMLInputElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
-  const [expanded, setExpanded] = useState<number | null>(null);
   const [queue, setQueue] = useState<UploadQueueItem[]>([]);
   const [aiBulkApplying, setAiBulkApplying] = useState(false);
+  const [inheritApplying, setInheritApplying] = useState(false);
+  const [inheritConfirmOpen, setInheritConfirmOpen] = useState(false);
+  const [inheritConflicts, setInheritConflicts] = useState(0);
   const queueSeq = useRef(0);
   const disabled = props.busy || !props.editable;
+
+  const releaseGenre = props.releaseGenre.trim();
+  const releaseSubgenre = props.releaseSubgenre.trim();
+  const hasInheritTarget = Boolean(releaseGenre || releaseSubgenre);
+  const genreName = (code: string): string => {
+    const g = props.genres.find(x => x.code === code);
+    return g ? genreLabel(g, props.lang) : code;
+  };
+  const inheritGenreLabel = releaseGenre ? genreName(releaseGenre) : "—";
+  const inheritSubgenreLabel = releaseSubgenre ? genreName(releaseSubgenre) : "—";
+
+  function countInheritConflicts(): number {
+    let count = 0;
+    for (const t of props.draft.tracks) {
+      const currentGenre = (t.genre_code ?? "").trim();
+      const currentSubgenre = (t.subgenre_code ?? "").trim();
+      if (releaseGenre && currentGenre && currentGenre !== releaseGenre) {
+        count += 1;
+        continue;
+      }
+      if (releaseSubgenre && currentSubgenre && currentSubgenre !== releaseSubgenre) count += 1;
+    }
+    return count;
+  }
+
+  async function confirmInherit(): Promise<void> {
+    if (inheritApplying || !hasInheritTarget) return;
+    setInheritApplying(true);
+    setInheritConfirmOpen(false);
+    try {
+      await props.onApplyGenreToAll(releaseGenre, releaseSubgenre);
+    } finally {
+      setInheritApplying(false);
+    }
+  }
+
+  function requestInherit(): void {
+    if (inheritApplying || disabled || !hasInheritTarget) return;
+    const conflicts = countInheritConflicts();
+    if (conflicts > 0) {
+      setInheritConflicts(conflicts);
+      setInheritConfirmOpen(true);
+      return;
+    }
+    void confirmInherit();
+  }
 
   async function handleUpload(files: File[]): Promise<void> {
     const items: UploadQueueItem[] = files.map(f => ({ id: ++queueSeq.current, name: f.name, statusText: "QUEUED", progress: 0 }));
@@ -1387,6 +1491,29 @@ function AssetsStep(props: {
 
         <p className="px-6 pt-4 text-xs" style={{ color: "var(--fg-muted)" }}>{tr("builder.lineup.hint")}</p>
 
+        {/* 从 release 继承流派 / 子流派到全部曲目 */}
+        {draft.tracks.length > 0 ? (
+          <div className="mx-6 mt-3 flex flex-wrap items-center justify-between gap-3 rounded-md border px-3 py-2" style={{ borderColor: "rgba(245,158,11,0.35)", backgroundColor: "rgba(245,158,11,0.05)" }}>
+            <div className="flex min-w-0 flex-wrap items-center gap-3">
+              <span className="label-mono">{tr("builder.lineup.inherit_heading")}</span>
+              <span className="text-xs" style={{ color: "var(--fg-muted)" }}>
+                {tr("builder.lineup.inherit_from")}:{" "}
+                <span style={{ color: "var(--fg-primary)" }}>{inheritGenreLabel} · {inheritSubgenreLabel}</span>
+              </span>
+              {!hasInheritTarget ? (
+                <button type="button" className="text-xs underline underline-offset-2" style={{ color: "var(--accent)" }} onClick={props.onGoToMetadata}>
+                  {tr("builder.lineup.inherit_missing")}
+                </button>
+              ) : null}
+            </div>
+            <button type="button" className="btn-ghost flex items-center gap-1.5 !px-3 !py-1.5 text-xs"
+              disabled={disabled || inheritApplying || !hasInheritTarget} onClick={requestInherit}>
+              {inheritApplying ? <Loader2 size={13} className="animate-spin" /> : <Tags size={13} />}
+              {inheritApplying ? tr("builder.lineup.inherit_applying") : tr("builder.lineup.inherit_apply")}
+            </button>
+          </div>
+        ) : null}
+
         {/* 生成式 AI 批量声明 */}
         {draft.tracks.length > 0 ? (
           <div className="flex flex-wrap items-center gap-3 px-6 pt-3">
@@ -1441,8 +1568,6 @@ function AssetsStep(props: {
               <TrackRow
                 key={track.id} index={i} track={track} total={draft.tracks.length}
                 genres={props.genres} languages={props.languages} tr={tr} lang={props.lang} busy={disabled}
-                expanded={expanded === track.id}
-                onToggle={() => setExpanded(cur => (cur === track.id ? null : track.id))}
                 onPatch={p => props.onPatchTrack(track.id, p)}
                 onContributors={c => props.onContributors(track.id, c)}
                 onDelete={() => props.onDeleteTrack(track.id)}
@@ -1463,14 +1588,44 @@ function AssetsStep(props: {
           </div>
         )}
       </section>
+
+      {/* 批量继承流派确认弹窗（覆盖已有不同值时才出现） */}
+      {inheritConfirmOpen ? (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center px-4">
+          <div className="absolute inset-0" style={{ backgroundColor: "rgba(0,0,0,0.72)" }} onClick={() => setInheritConfirmOpen(false)} />
+          <div className="relative w-full max-w-md rounded-lg border p-5" style={{ borderColor: "rgba(245,158,11,0.45)", backgroundColor: "var(--bg-primary)" }}>
+            <div className="label-mono" style={{ color: "var(--accent)" }}>{tr("builder.lineup.inherit_confirm_tag")}</div>
+            <h3 className="mt-1 text-lg font-light" style={{ color: "var(--fg-primary)" }}>{tr("builder.lineup.inherit_confirm_title")}</h3>
+            <p className="mt-3 text-sm leading-relaxed" style={{ color: "var(--fg-secondary)" }}>
+              {tr("builder.lineup.inherit_confirm_desc", { count: inheritConflicts })}
+            </p>
+            <div className="mt-3 space-y-1 rounded border p-3 text-xs" style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-tertiary)" }}>
+              <div className="flex justify-between gap-3">
+                <span className="label-mono">{tr("builder.lineup.inherit_target_genre")}</span>
+                <span style={{ color: "var(--fg-primary)" }}>{inheritGenreLabel}</span>
+              </div>
+              <div className="flex justify-between gap-3">
+                <span className="label-mono">{tr("builder.lineup.inherit_target_subgenre")}</span>
+                <span style={{ color: "var(--fg-primary)" }}>{inheritSubgenreLabel}</span>
+              </div>
+            </div>
+            <p className="mt-2 text-xs leading-relaxed" style={{ color: "var(--fg-muted)" }}>{tr("builder.lineup.inherit_confirm_note")}</p>
+            <div className="mt-4 flex justify-end gap-2">
+              <button className="btn-ghost" onClick={() => setInheritConfirmOpen(false)}>{tr("builder.lineup.inherit_cancel")}</button>
+              <button className="btn-primary" disabled={inheritApplying} onClick={() => void confirmInherit()}>
+                {tr("builder.lineup.inherit_confirm_btn")}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
 
 function TrackRow(props: {
   index: number; track: ReleaseDraftTrackDto; total: number;
-  genres: GenreDto[]; languages: LanguageDto[]; tr: Tr; lang: string; busy: boolean; expanded: boolean;
-  onToggle: () => void;
+  genres: GenreDto[]; languages: LanguageDto[]; tr: Tr; lang: string; busy: boolean;
   onPatch: (patch: Record<string, unknown>) => Promise<void>;
   onContributors: (c: ContributorDto[]) => Promise<void>;
   onDelete: () => Promise<void>;
@@ -1482,7 +1637,7 @@ function TrackRow(props: {
   const [language, setLanguage] = useState(track.language ?? "");
   const [genre, setGenre] = useState(track.genre_code ?? "");
   const [subgenre, setSubgenre] = useState(track.subgenre_code ?? "");
-  const [aiDeclaration, setAiDeclaration] = useState(track.ai_declaration ?? "none");
+  const [aiDeclaration, setAiDeclaration] = useState(track.ai_declaration ?? "");
   const [explicit, setExplicit] = useState(track.explicit);
   const [albumOnly, setAlbumOnly] = useState(track.album_only);
   const [mixName, setMixName] = useState(track.mix_name ?? "");
@@ -1499,7 +1654,7 @@ function TrackRow(props: {
     setLanguage(track.language ?? "");
     setGenre(track.genre_code ?? "");
     setSubgenre(track.subgenre_code ?? "");
-    setAiDeclaration(track.ai_declaration ?? "none");
+    setAiDeclaration(track.ai_declaration ?? "");
     setExplicit(track.explicit);
     setAlbumOnly(track.album_only);
     setMixName(track.mix_name ?? "");
@@ -1562,7 +1717,7 @@ function TrackRow(props: {
       genre_code: genre || null,
       keywords: keywords || null,
       caption: caption || null,
-      ai_declaration: aiDeclaration as (typeof WORKPLACE_AI_DECLARATION)[number],
+      ...(aiDeclaration ? { ai_declaration: aiDeclaration as (typeof WORKPLACE_AI_DECLARATION)[number] } : {}),
       meta_data: {
         subgenre_code: subgenre || null,
         explicit,
@@ -1581,6 +1736,7 @@ function TrackRow(props: {
         <span className="font-mono text-xs" style={{ color: "var(--fg-muted)" }}>{String(props.index + 1).padStart(2, "0")}</span>
         <input className={INPUT} style={borderStyle} value={title} disabled={props.busy} onChange={e => setTitle(e.target.value)} />
         <span className="hidden font-mono text-xs sm:block" style={{ color: "var(--fg-muted)" }}>{track.isrc ?? "ISRC —"}</span>
+        <span className="hidden font-mono text-xs sm:block" style={{ color: "var(--fg-muted)" }}>{formatDurationMs(track.duration_ms)}</span>
         {track.audio_url ? (
           <button className="btn-ghost shrink-0 !px-2 !py-1 text-[10px]" disabled={props.busy} onClick={() => void togglePreview()}>
             {playing ? <Pause size={12} /> : <Play size={12} />}
@@ -1593,12 +1749,10 @@ function TrackRow(props: {
         <div className="flex shrink-0 items-center gap-1">
           <button className="btn-ghost !px-2 !py-1" disabled={props.busy || props.index === 0} onClick={() => props.onMove(-1)}><ChevronUp size={13} /></button>
           <button className="btn-ghost !px-2 !py-1" disabled={props.busy || props.index === props.total - 1} onClick={() => props.onMove(1)}><ChevronDown size={13} /></button>
-          <button className="btn-ghost !px-2 !py-1" onClick={props.onToggle}><ChevronDown size={13} className={props.expanded ? "rotate-180" : ""} /></button>
         </div>
       </div>
 
-      {props.expanded ? (
-        <div className="mt-4 space-y-4 rounded-md border p-4" style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-tertiary)" }}>
+      <div className="mt-4 space-y-4 rounded-md border p-4" style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-tertiary)" }}>
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             <label className="block">
               <span className="label-mono">{tr("builder.lineup.language")}</span>
@@ -1635,6 +1789,7 @@ function TrackRow(props: {
             <label className="block">
               <span className="label-mono">{tr("builder.lineup.ai_declaration")}</span>
               <select className={INPUT + " mt-1.5"} style={borderStyle} value={aiDeclaration} disabled={props.busy} onChange={e => setAiDeclaration(e.target.value)}>
+                <option value="">{tr("builder.lineup.ai_required")}</option>
                 {WORKPLACE_AI_DECLARATION.map(a => <option key={a} value={a}>{tr(`builder.ai.${a}`)}</option>)}
               </select>
             </label>
@@ -1714,7 +1869,6 @@ function TrackRow(props: {
             </button>
           </div>
         </div>
-      ) : null}
     </div>
   );
 }

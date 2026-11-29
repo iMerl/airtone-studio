@@ -191,6 +191,18 @@ export class DistributionService {
     };
   }
 
+  /** ACR 命中封面若有私有资源键，解析为可直接加载的地址。 */
+  private async resolveAcrAssets(client: WorkplaceClient, acr: ReleaseAcrViewDto | null): Promise<ReleaseAcrViewDto | null> {
+    if (!acr) return null;
+    for (const track of acr.tracks) {
+      track.matches = await Promise.all(track.matches.map(async (m) => ({
+        ...m,
+        cover_art: await this.resolveAssetUrl(client, m.cover_art),
+      })));
+    }
+    return acr;
+  }
+
   /** 资源存储值 → 浏览器可直接加载的地址：外链透传、本地 /static 补站点前缀、私有 OSS key 换签名预览地址。 */
   private async resolveAssetUrl(client: WorkplaceClient, value: string | null): Promise<string | null> {
     if (!value) return null;
@@ -511,7 +523,7 @@ export class DistributionService {
       return {
         detail,
         progress,
-        acr: this.mapAcrView(acrRaw, { releaseId, title: detail.title, status: detail.status }),
+        acr: await this.resolveAcrAssets(client, this.mapAcrView(acrRaw, { releaseId, title: detail.title, status: detail.status })),
         acr_reason: this.str(this.rec(this.rec(syncRaw).review_notes).reason),
       };
     });
@@ -521,7 +533,7 @@ export class DistributionService {
   async releaseAcr(releaseId: number): Promise<ReleaseAcrViewDto | null> {
     return this.withClient(async (client) => {
       const raw = await client.releaseAcr(releaseId);
-      return this.mapAcrView(raw, { releaseId, title: "", status: "" });
+      return this.resolveAcrAssets(client, this.mapAcrView(raw, { releaseId, title: "", status: "" }));
     });
   }
 
@@ -547,7 +559,7 @@ export class DistributionService {
 
   async getDraft(releaseId: number): Promise<ReleaseDraftDto> {
     return this.withClient(async (client) => {
-      const draft = this.flattenDraft(await client.getRelease(releaseId));
+      const draft = await this.flattenDraftWithAssets(client, await client.getRelease(releaseId));
       await this.upsertLink({
         releaseId,
         title: draft.title,
@@ -562,8 +574,8 @@ export class DistributionService {
   async patchRelease(releaseId: number, dto: ReleasePatchDto): Promise<ReleaseDraftDto> {
     return this.withClient(async (client) => {
       const body = this.pruneUndefined(dto as Record<string, unknown>);
-      if (Object.keys(body).length === 0) return this.flattenDraft(await client.getRelease(releaseId));
-      return this.flattenDraft(await client.patchRelease(releaseId, body));
+      if (Object.keys(body).length === 0) return this.flattenDraftWithAssets(client, await client.getRelease(releaseId));
+      return this.flattenDraftWithAssets(client, await client.patchRelease(releaseId, body));
     });
   }
 
@@ -578,7 +590,7 @@ export class DistributionService {
         filename: `cover.${extensionForImageMime(mime)}`,
         mimeType: mime,
       });
-      return this.flattenDraft(updated);
+      return this.flattenDraftWithAssets(client, updated);
     });
   }
 
@@ -623,7 +635,7 @@ export class DistributionService {
         filename: `declaration_${evidenceType}.${ext}`,
         mimeType,
       });
-      return this.flattenDraft(updated);
+      return this.flattenDraftWithAssets(client, updated);
     });
   }
 
@@ -644,7 +656,7 @@ export class DistributionService {
     }
 
     return this.withClient(async (client) => {
-      const current = this.flattenDraft(await client.getRelease(releaseId));
+      const current = await this.flattenDraftWithAssets(client, await client.getRelease(releaseId));
       const maxTracks = distributionMaxTracks();
       if (current.tracks.length + files.length > maxTracks) {
         throw new BadRequestException({
@@ -654,7 +666,7 @@ export class DistributionService {
         });
       }
       const updated = await client.uploadTracks(releaseId, files);
-      return this.flattenDraft(updated);
+      return this.flattenDraftWithAssets(client, updated);
     });
   }
 
@@ -670,29 +682,29 @@ export class DistributionService {
 
       if (dto.meta_data !== undefined || dto.ai_declaration !== undefined) {
         // 上游 meta_data 为整体替换，先读回现值再合并，避免丢失其他键
-        const current = this.flattenDraft(await client.getRelease(releaseId));
+        const current = await this.flattenDraftWithAssets(client, await client.getRelease(releaseId));
         const track = current.tracks.find((t) => t.id === trackId);
         const merged: Record<string, unknown> = { ...(track?.meta_data ?? {}), ...(dto.meta_data ?? {}) };
         if (dto.ai_declaration !== undefined) merged.ai_declaration = dto.ai_declaration;
         body.meta_data = merged;
       }
-      if (Object.keys(body).length === 0) return this.flattenDraft(await client.getRelease(releaseId));
-      return this.flattenDraft(await client.patchTrack(releaseId, trackId, body));
+      if (Object.keys(body).length === 0) return this.flattenDraftWithAssets(client, await client.getRelease(releaseId));
+      return this.flattenDraftWithAssets(client, await client.patchTrack(releaseId, trackId, body));
     });
   }
 
   async updateContributors(releaseId: number, trackId: number, contributors: ContributorDto[]): Promise<ReleaseDraftDto> {
     return this.withClient(async (client) =>
-      this.flattenDraft(await client.updateContributors(releaseId, trackId, contributors)),
+      this.flattenDraftWithAssets(client, await client.updateContributors(releaseId, trackId, contributors)),
     );
   }
 
   async reorderTracks(releaseId: number, dto: TrackReorderDto): Promise<ReleaseDraftDto> {
-    return this.withClient(async (client) => this.flattenDraft(await client.reorderTracks(releaseId, dto.tracks)));
+    return this.withClient(async (client) => this.flattenDraftWithAssets(client, await client.reorderTracks(releaseId, dto.tracks)));
   }
 
   async deleteTrack(releaseId: number, trackId: number): Promise<ReleaseDraftDto> {
-    return this.withClient(async (client) => this.flattenDraft(await client.deleteTrack(releaseId, trackId)));
+    return this.withClient(async (client) => this.flattenDraftWithAssets(client, await client.deleteTrack(releaseId, trackId)));
   }
 
   async qcGuard(releaseId: number): Promise<QcGuardResultDto> {
@@ -716,7 +728,7 @@ export class DistributionService {
   async quotaEstimate(releaseId: number): Promise<ReleaseQuotaEstimateDto> {
     return this.withClient(async (client) => {
       const [draft, { balance }] = await Promise.all([
-        client.getRelease(releaseId).then((r) => this.flattenDraft(r)),
+        client.getRelease(releaseId).then((r) => this.flattenDraftWithAssets(client, r)),
         client.quotaBalance(),
       ]);
       const trackCount = draft.tracks.length;
@@ -752,7 +764,7 @@ export class DistributionService {
         next_step: this.str(raw.next_step),
       };
       try {
-        const fresh = this.flattenDraft(await client.getRelease(releaseId));
+        const fresh = await this.flattenDraftWithAssets(client, await client.getRelease(releaseId));
         await this.upsertLink({
           releaseId,
           title: fresh.title,
@@ -786,7 +798,7 @@ export class DistributionService {
         hasContent: params.has_content,
       });
       return {
-        items: res.items.map((raw) => {
+        items: await Promise.all(res.items.map(async (raw) => {
           const w = this.rec(raw);
           return {
             id: Number(w.id ?? 0),
@@ -799,9 +811,9 @@ export class DistributionService {
             duration_seconds: this.num(w.duration_seconds),
             genre_primary_code: this.str(w.genre_primary_code),
             has_content: Boolean(w.has_content),
-            cover_url: this.str(w.cover_url),
+            cover_url: await this.resolveAssetUrl(client, this.str(w.cover_url)),
           };
-        }),
+        })),
         page: res.page,
         page_size: res.page_size,
         total: res.total,
@@ -813,7 +825,7 @@ export class DistributionService {
   /** 从备选作品添加曲目（仅 DRAFT/FIX_REQUIRED 可编辑）。 */
   async addTracksFromWorks(releaseId: number, dto: TracksFromWorksDto): Promise<ReleaseDraftDto> {
     return this.withClient(async (client) => {
-      const current = this.flattenDraft(await client.getRelease(releaseId));
+      const current = await this.flattenDraftWithAssets(client, await client.getRelease(releaseId));
       const maxTracks = distributionMaxTracks();
       if (current.tracks.length + dto.work_asset_ids.length > maxTracks) {
         throw new BadRequestException({
@@ -822,7 +834,7 @@ export class DistributionService {
           detail: { current: current.tracks.length, incoming: dto.work_asset_ids.length, max: maxTracks },
         });
       }
-      return this.flattenDraft(await client.addTracksFromWorks(releaseId, dto.work_asset_ids));
+      return this.flattenDraftWithAssets(client, await client.addTracksFromWorks(releaseId, dto.work_asset_ids));
     });
   }
 
@@ -1181,6 +1193,13 @@ export class DistributionService {
       entity_name: this.str(c.entity_name),
       name: this.str(c.name),
     };
+  }
+
+  /** flattenDraft + 将封面等私有资源键解析为浏览器可直接加载的地址。 */
+  private async flattenDraftWithAssets(client: WorkplaceClient, raw: unknown): Promise<ReleaseDraftDto> {
+    const draft = this.flattenDraft(raw);
+    draft.cover_url = await this.resolveAssetUrl(client, draft.cover_url);
+    return draft;
   }
 
   private flattenDraft(raw: unknown): ReleaseDraftDto {
