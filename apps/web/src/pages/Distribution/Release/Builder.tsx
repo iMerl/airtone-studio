@@ -532,15 +532,18 @@ export function ReleaseBuilderPage(): React.ReactElement {
         />
       ) : null}
 
-      {/* 底部步骤导航 */}
+      {/* 底部步骤导航：吸底跟随滚动，长页面无需拉到最下面 */}
       {draft ? (
-        <div className="flex items-center justify-between">
+        <div
+          className="sticky bottom-0 z-20 -mx-6 -mb-8 flex flex-wrap items-center justify-between gap-3 border-t px-6 py-3 backdrop-blur"
+          style={{ borderColor: "var(--border-primary)", backgroundColor: "rgba(11,11,13,0.82)" }}
+        >
           <button className="btn-ghost" disabled={busy || step === 1} onClick={() => goStep(Math.max(1, step - 1) as Step)}>
             {tr("builder.prev")}
           </button>
           <div className="flex items-center gap-3">
             {step !== 4 && !gate.ok && gate.reason ? (
-              <span className="text-xs" style={{ color: "var(--fg-muted)" }}>{gate.reason}</span>
+              <span className="hidden text-xs sm:inline" style={{ color: "var(--fg-muted)" }}>{gate.reason}</span>
             ) : null}
             {editable && step !== 4 ? (
               <button className="btn-ghost" disabled={busy} onClick={() => void save()}>
