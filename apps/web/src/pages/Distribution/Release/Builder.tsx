@@ -827,6 +827,7 @@ function MetadataStep(props: {
 }): React.ReactElement {
   const { form, setForm, tr, disabled } = props;
   const topGenres = useMemo(() => props.genres.filter(g => g.depth === 0), [props.genres]);
+
   const subgenreGroups = useMemo(() => {
     const parents = new Map(props.genres.filter(g => g.depth === 0).map(g => [g.code, g]));
     const groups = new Map<string, { label: string; items: GenreDto[] }>();
@@ -1785,7 +1786,8 @@ interface TrackFields {
 function fieldsFromTrack(t: ReleaseDraftTrackDto): TrackFields {
   return {
     title: t.title,
-    language: t.language ?? "",
+    // 上游返回大写语言码（如 ZH），选项是 ISO 小写码，统一小写避免下拉匹配失败
+    language: (t.language ?? "").toLowerCase(),
     genre: t.genre_code ?? "",
     subgenre: t.subgenre_code ?? "",
     ai: t.ai_declaration ?? "",
@@ -1874,6 +1876,14 @@ function TrackRow(props: {
   }, [props.languages]);
 
   const topGenres = useMemo(() => props.genres.filter(g => g.depth === 0), [props.genres]);
+
+  /** 语言下拉选中值：按大小写无关匹配到选项 code，避免上游大写码导致空白。 */
+  const languageValue = useMemo(() => {
+    const cur = fields.language.toLowerCase();
+    if (!cur) return "";
+    const all = [...langOptions.freq, ...langOptions.other];
+    return all.find(l => l.code.toLowerCase() === cur)?.code ?? cur;
+  }, [fields.language, langOptions]);
 
   useEffect(() => {
     const el = audioRef.current;
@@ -2011,7 +2021,7 @@ function TrackRow(props: {
         </div>
 
         <div className="flex gap-2">
-          <select className={rowSmall + " w-1/3"} style={borderStyle} value={fields.language} disabled={props.disabled}
+          <select className={rowSmall + " w-1/3"} style={borderStyle} value={languageValue} disabled={props.disabled}
             onChange={e => update({ language: e.target.value })}>
             <option value="">{tr("builder.lineup.select_language")}</option>
             <optgroup label={tr("builder.metadata.language_frequent")}>
