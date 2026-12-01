@@ -42,6 +42,7 @@ import type {
   WorkplaceDeclarationEvidenceType,
   YouTubeWhitelistCreateDto,
   YouTubeWhitelistDto,
+  YouTubeWhitelistIsrcOptionDto,
   YouTubeWhitelistListDto,
 } from "@airtone/shared";
 import { QUOTA_COST_DEFAULTS } from "@airtone/shared";
@@ -88,6 +89,8 @@ export class DistributionService {
   private territoryCatalog: TerritoryGroupDto[] | null = null;
   /** 语言目录本地快照缓存。 */
   private languageCatalog: LanguageDto[] | null = null;
+  /** 白名单 ISRC 选项缓存（避免每次打开页面都拉取全部发行详情）。 */
+  private isrcOptionsCache: { at: number; data: YouTubeWhitelistIsrcOptionDto[] } | null = null;
 
   constructor(
     private readonly session: WorkplaceSessionService,
@@ -503,6 +506,40 @@ export class DistributionService {
     return this.withClient(async (client) => {
       const res = await client.youtubeWhitelist();
       return { items: res.items.map((raw) => this.mapWhitelist(raw)), count: res.count };
+    });
+  }
+
+  /** 可选 ISRC：从最近 20 个发行详情中提取已分配 ISRC 的曲目，5 分钟内复用缓存。 */
+  async whitelistIsrcOptions(): Promise<YouTubeWhitelistIsrcOptionDto[]> {
+    const TTL = 5 * 60 * 1000;
+    if (this.isrcOptionsCache && Date.now() - this.isrcOptionsCache.at < TTL) {
+      return this.isrcOptionsCache.data;
+    }
+    return this.withClient(async (client) => {
+      const list = await client.myReleases({ page: 1, pageSize: 20 });
+      const details = await Promise.all(
+        list.items.map(async (raw) => {
+          const id = Number(this.rec(raw).id ?? 0);
+          if (!id) return null;
+          try { return await client.releaseDetailMobile(id); }
+          catch { return null; }
+        }),
+      );
+      const map = new Map<string, YouTubeWhitelistIsrcOptionDto>();
+      for (const raw of details) {
+        if (!raw) continue;
+        const r = this.rec(raw);
+        const tracks = Array.isArray(r.tracks) ? r.tracks : [];
+        for (const item of tracks) {
+          const t = this.rec(item);
+          const isrc = String(t.isrc ?? "").trim().toUpperCase();
+          if (!isrc || map.has(isrc)) continue;
+          map.set(isrc, { isrc, title: String(t.title ?? ""), release_id: Number(r.id ?? 0) });
+        }
+      }
+      const data = [...map.values()];
+      this.isrcOptionsCache = { at: Date.now(), data };
+      return data;
     });
   }
 

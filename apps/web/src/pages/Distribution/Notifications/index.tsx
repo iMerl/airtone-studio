@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
 import { AlertCircle, ArrowRight, Bell, CheckCircle2, Info, Loader2, RefreshCw } from "lucide-react";
 import type { DistributionNotificationDto } from "@airtone/shared";
-import { useDistribution, useDistributionErrorMessage } from "@/contexts/DistributionContext";
+import { NOTIFICATIONS_SEEN_KEY, useDistribution, useDistributionErrorMessage } from "@/contexts/DistributionContext";
 
 type Tr = (k: string, o?: any) => string;
 
@@ -20,7 +20,7 @@ const TYPE_STYLE: Record<string, { color: string; Icon: typeof Info }> = {
 };
 
 export function NotificationsPage(): React.ReactElement {
-  const { api } = useDistribution();
+  const { api, markNotificationsSeen } = useDistribution();
   const errText = useDistributionErrorMessage();
   const { t } = useTranslation(["distribution", "common"]);
   const tr = t as unknown as Tr;
@@ -31,6 +31,10 @@ export function NotificationsPage(): React.ReactElement {
   const [total, setTotal] = useState(0);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
+  // 进入页面时冻结「上次已读时间点」：之后的已读写入不影响本次的新增标记
+  const [seenBaseline] = useState<string | null>(() => {
+    try { return localStorage.getItem(NOTIFICATIONS_SEEN_KEY); } catch { return null; }
+  });
 
   const load = useCallback(async (): Promise<void> => {
     setLoading(true);
@@ -39,14 +43,24 @@ export function NotificationsPage(): React.ReactElement {
       const res = await api.notifications({ page, page_size: PAGE_SIZE });
       setItems(res.items);
       setTotal(res.total);
+      // 成功拉取后写入已读时间点并清空侧栏角标
+      markNotificationsSeen();
     } catch (e) {
       setErr(errText(e));
     } finally {
       setLoading(false);
     }
-  }, [api, page, errText]);
+  }, [api, page, errText, markNotificationsSeen]);
 
   useEffect(() => { void load(); }, [load]);
+
+  /** 是否晚于上次已读时间点（首次使用视为全部新增）。 */
+  function isNew(item: DistributionNotificationDto): boolean {
+    if (!item.created_at) return false;
+    if (!seenBaseline) return true;
+    const base = Date.parse(seenBaseline);
+    return Number.isFinite(base) ? Date.parse(item.created_at) > base : true;
+  }
 
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
 
@@ -97,9 +111,17 @@ export function NotificationsPage(): React.ReactElement {
               return (
                 <li key={item.id} className="flex items-start gap-3 px-6 py-4">
                   <Icon size={16} className="mt-0.5 shrink-0" style={{ color: style.color }} />
+                  <span
+                    className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full"
+                    style={{ backgroundColor: isNew(item) ? "var(--accent)" : "transparent" }}
+                    aria-label={isNew(item) ? tr("notifications.new") : undefined}
+                  />
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
                       <span className="text-sm" style={{ color: "var(--fg-primary)" }}>{item.title}</span>
+                      {isNew(item) ? (
+                        <span className="font-mono text-[9px] uppercase tracking-widest" style={{ color: "var(--accent)" }}>{tr("notifications.new")}</span>
+                      ) : null}
                       <span className="font-mono text-[10px] tracking-widest" style={{ color: "var(--fg-muted)" }}>
                         {item.created_at ? new Date(item.created_at).toLocaleString() : "—"}
                       </span>

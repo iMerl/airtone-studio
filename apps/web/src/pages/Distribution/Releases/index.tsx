@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
-import { AlertCircle, Globe, Loader2, Plus, RefreshCw, Search } from "lucide-react";
+import { AlertCircle, Globe, Loader2, Plus, RefreshCw, Search, X } from "lucide-react";
 import type { ReleaseSummaryDto } from "@airtone/shared";
 import { WORKPLACE_RELEASE_STATUS } from "@airtone/shared";
 import { useDistribution, useDistributionErrorMessage } from "@/contexts/DistributionContext";
@@ -9,6 +9,8 @@ import { useDistribution, useDistributionErrorMessage } from "@/contexts/Distrib
 type Tr = (k: string, o?: any) => string;
 
 const PAGE_SIZE = 20;
+/** 可选页大小（上游接口 page_size 上限 200）。 */
+const PAGE_SIZES = [20, 50, 100] as const;
 const STATUS_COLOR: Record<string, string> = {
   DRAFT: "var(--fg-muted)",
   PENDING_REVIEW: "var(--warning)",
@@ -39,6 +41,7 @@ export function ReleasesPage(): React.ReactElement {
   const [acrOnly, setAcrOnly] = useState(false);
   const [keyword, setKeyword] = useState("");
   const [q, setQ] = useState("");
+  const [pageSize, setPageSize] = useState<number>(PAGE_SIZE);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
 
@@ -51,7 +54,7 @@ export function ReleasesPage(): React.ReactElement {
         acr_alert: acrOnly ? true : undefined,
         q: q || undefined,
         page,
-        page_size: PAGE_SIZE,
+        page_size: pageSize,
       });
       setItems(list.items);
       setTotal(list.total);
@@ -60,11 +63,11 @@ export function ReleasesPage(): React.ReactElement {
     } finally {
       setLoading(false);
     }
-  }, [api, status, acrOnly, q, page, errText]);
+  }, [api, status, acrOnly, q, page, pageSize, errText]);
 
   useEffect(() => { void load(); }, [load]);
 
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
   return (
     <div className="mx-auto max-w-6xl px-6 py-8 space-y-6">
@@ -94,13 +97,29 @@ export function ReleasesPage(): React.ReactElement {
             <div className="relative">
               <Search size={13} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2" style={{ color: "var(--fg-muted)" }} />
               <input
-                className="w-52 rounded-md border py-1.5 pl-8 pr-2 text-xs bg-[var(--bg-primary)] outline-none"
+                className="w-52 rounded-md border py-1.5 pl-8 pr-7 text-xs bg-[var(--bg-primary)] outline-none"
                 style={{ borderColor: "var(--border-primary)", color: "var(--fg-primary)" }}
                 value={keyword}
                 placeholder={tr("releases.search_placeholder")}
-                onChange={e => setKeyword(e.target.value)}
+                onChange={e => {
+                  const v = e.target.value;
+                  setKeyword(v);
+                  // 清空输入框时自动回到无关键词的第一页
+                  if (!v.trim() && q) { setQ(""); setPage(1); }
+                }}
                 onKeyDown={e => { if (e.key === "Enter") { setQ(keyword.trim()); setPage(1); } }}
               />
+              {keyword ? (
+                <button
+                  type="button"
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 rounded p-0.5"
+                  style={{ color: "var(--fg-muted)" }}
+                  title={tr("releases.clear_search")}
+                  onClick={() => { setKeyword(""); if (q) { setQ(""); setPage(1); } }}
+                >
+                  <X size={12} />
+                </button>
+              ) : null}
             </div>
             <button className="btn-ghost !px-2 !py-1 text-xs" onClick={() => { setQ(keyword.trim()); setPage(1); }}>
               <Search size={13} /> {tr("releases.search")}
@@ -122,6 +141,15 @@ export function ReleasesPage(): React.ReactElement {
             >
               <option value="">{tr("releases.all_status")}</option>
               {WORKPLACE_RELEASE_STATUS.map(s => <option key={s} value={s}>{statusLabel(tr, s)}</option>)}
+            </select>
+            <select
+              className="rounded-md border px-3 py-1.5 text-xs bg-[var(--bg-primary)] outline-none"
+              style={{ borderColor: "var(--border-primary)", color: "var(--fg-primary)" }}
+              value={pageSize}
+              title={tr("releases.page_size")}
+              onChange={e => { setPageSize(Number(e.target.value)); setPage(1); }}
+            >
+              {PAGE_SIZES.map(n => <option key={n} value={n}>{tr("releases.page_size_n", { n })}</option>)}
             </select>
           </div>
         </div>

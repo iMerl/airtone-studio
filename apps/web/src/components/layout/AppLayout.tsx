@@ -10,6 +10,7 @@ import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLicense } from "@/contexts/LicenseContext";
 import { useSettings } from "@/contexts/SettingsContext";
+import { useDistribution } from "@/contexts/DistributionContext";
 import { ACTIVATION_ROUTE, LICENSE_STATUS_LABEL_EN, LICENSE_STATUS_LABEL_ZH } from "@/constants/license";
 import { useTranslation } from "react-i18next";
 
@@ -61,6 +62,7 @@ export function AppLayout({ children }: { children: React.ReactNode }): React.Re
   const nav = useNavigate();
   const { info, loading: licenseLoading } = useLicense();
   const { settings } = useSettings();
+  const { unreadCount } = useDistribution();
   const { t } = useTranslation(["nav", "common"]);
 
   const grouped = useMemo(() => {
@@ -91,7 +93,7 @@ export function AppLayout({ children }: { children: React.ReactNode }): React.Re
               <div className="mb-2 px-3 font-mono text-[10px] uppercase tracking-[0.22em]" style={{ color: "var(--fg-muted)" }}>{t(`nav:group.${g}` as any)}</div>
               <div className="space-y-1">
                 {grouped[g]!.map(n => n.children ? (
-                  <ExpandableNavItem key={n.key} item={n} currentPath={loc.pathname} t={t as unknown as AppT} />
+                  <ExpandableNavItem key={n.key} item={n} currentPath={loc.pathname} unreadCount={unreadCount} t={t as unknown as AppT} />
                 ) : (
                   <NavLink key={n.to} to={n.to!} className={({ isActive }) => cn("sidenav-item", isActive || loc.pathname.startsWith(n.to! + "/") ? "active" : "")}>
                     <n.icon size={16} className="shrink-0" />
@@ -236,7 +238,7 @@ export function AppLayout({ children }: { children: React.ReactNode }): React.Re
 
 type AppT = (k: string, opts?: any) => string;
 
-function ExpandableNavItem({ item, currentPath, t }: { item: NavItem; currentPath: string; t: AppT }): React.ReactElement {
+function ExpandableNavItem({ item, currentPath, unreadCount, t }: { item: NavItem; currentPath: string; unreadCount: number; t: AppT }): React.ReactElement {
   const childActive = item.children?.some(c => currentPath === c.to || currentPath.startsWith(c.to + "/")) ?? false;
   const [open, setOpen] = useState(childActive);
 
@@ -249,12 +251,21 @@ function ExpandableNavItem({ item, currentPath, t }: { item: NavItem; currentPat
       </button>
       {open && (
         <div className="mt-1 space-y-1 pl-3">
-          {item.children?.map(c => (
-            <NavLink key={c.to} to={c.to} className={({ isActive }) => cn("sidenav-item", isActive && "active")}>
-              <c.icon size={16} className="shrink-0" />
-              <span className="flex-1 truncate">{t(`nav:${c.key}.label_zh` as any)}</span>
-            </NavLink>
-          ))}
+          {item.children?.map(c => {
+            // 通知未读角标：仅在通知入口显示
+            const badge = c.to === "/distribution/notifications" ? unreadCount : 0;
+            return (
+              <NavLink key={c.to} to={c.to} className={({ isActive }) => cn("sidenav-item", isActive && "active")}>
+                <c.icon size={16} className="shrink-0" />
+                <span className="flex-1 truncate">{t(`nav:${c.key}.label_zh` as any)}</span>
+                {badge > 0 ? (
+                  <span className="ml-auto flex h-4 min-w-4 items-center justify-center rounded-full px-1 font-mono text-[10px]" style={{ backgroundColor: "var(--accent)", color: "#0b0b0d" }}>
+                    {badge > 9 ? "9+" : badge}
+                  </span>
+                ) : null}
+              </NavLink>
+            );
+          })}
         </div>
       )}
     </div>

@@ -38,11 +38,23 @@ import type {
   WorkAssetPageDto,
   WorkplaceDeclarationEvidenceType,
   YouTubeWhitelistCreateDto,
+  YouTubeWhitelistIsrcOptionDto,
   YouTubeWhitelistListDto,
 } from "@airtone/shared";
 import { useApiKey } from "./ApiKeyContext.js";
 
 const BASE = "/api/distribution";
+
+/** 本地记录「通知已读」时间点：上游无已读状态存储，只能按时间戳在本地比较。 */
+export const NOTIFICATIONS_SEEN_KEY = "airtone:notifications_seen_at";
+
+function readSeenAt(): string | null {
+  try { return localStorage.getItem(NOTIFICATIONS_SEEN_KEY); } catch { return null; }
+}
+
+function writeSeenAt(iso: string): void {
+  try { localStorage.setItem(NOTIFICATIONS_SEEN_KEY, iso); } catch { /* localStorage 不可用时忽略 */ }
+}
 
 /** 与后端 `{error, message, detail}` 错误体对应的前端异常。 */
 export class DistributionApiError extends Error {
@@ -101,6 +113,7 @@ export interface DistributionApi {
   dashboardSummary: () => Promise<DistributionDashboardSummaryDto>;
   notifications: (p?: { page?: number; page_size?: number }) => Promise<DistributionNotificationPageDto>;
   youtubeWhitelist: () => Promise<YouTubeWhitelistListDto>;
+  whitelistIsrcOptions: () => Promise<YouTubeWhitelistIsrcOptionDto[]>;
   createYoutubeWhitelist: (p: YouTubeWhitelistCreateDto) => Promise<{ ok: boolean }>;
   refreshYoutubeWhitelist: (id: number) => Promise<{ ok: boolean }>;
   quota: () => Promise<QuotaBalanceDto>;
@@ -124,7 +137,7 @@ export interface DistributionApi {
   patchTrack: (id: number, trackId: number, body: TrackPatchDto) => Promise<ReleaseDraftDto>;
   updateContributors: (id: number, trackId: number, contributors: ContributorDto[]) => Promise<ReleaseDraftDto>;
   applyContributorsToAll: (id: number, contributors: ContributorDto[]) => Promise<ReleaseDraftDto>;
-  uploadTrackAudio: (id: number, trackId: number, file: File) => Promise<ReleaseDraftDto>;
+  uploadTrackAudio: (id: number, trackId: number, file: File, onProgress?: (pct: number) => void) => Promise<ReleaseDraftDto>;
   reorderTracks: (id: number, body: TrackReorderDto) => Promise<ReleaseDraftDto>;
   deleteTrack: (id: number, trackId: number) => Promise<ReleaseDraftDto>;
   qcGuard: (id: number) => Promise<QcGuardResultDto>;
@@ -149,12 +162,17 @@ interface DistributionCtxShape {
   loading: boolean;
   refresh: () => Promise<DistributionStatusDto | null>;
   api: DistributionApi;
+  /** 未读通知数（按本地已读时间点与通知 created_at 比较，最多统计最近 20 条）。 */
+  unreadCount: number;
+  refreshUnread: () => Promise<void>;
+  /** 标记通知为已读：写入本地时间点并清零角标。 */
+  markNotificationsSeen: (at?: string) => void;
 }
 
 const Ctx = createContext<DistributionCtxShape | null>(null);
 
 export function DistributionProvider({ children }: { children: React.ReactNode }): React.ReactElement {
-  const { fetchWithAuth } = useApiKey();
+  const { apiKey, fetchWithAuth, setNeedKey, setPromptOpen } = useApiKey();
   const [status, setStatus] = useState<DistributionStatusDto | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -211,6 +229,37 @@ export function DistributionProvider({ children }: { children: React.ReactNode }
 
   useEffect(() => { void refresh(); }, [refresh]);
 
+  const [unreadCount, setUnreadCount] = useState(0);
+
+  const refreshUnread = useCallback(async (): Promise<void> => {
+    try {
+      const res = await request<DistributionNotificationPageDto>(`${BASE}/notifications${qs({ page: 1, page_size: 20 })}`);
+      const seen = readSeenAt();
+      const seenMs = seen ? Date.parse(seen) : NaN;
+      const n = res.items.filter(item => {
+        if (!item.created_at) return false;
+        // 首次使用（无本地已读时间点）视为全部未读
+        if (!Number.isFinite(seenMs)) return true;
+        return Date.parse(item.created_at) > seenMs;
+      }).length;
+      setUnreadCount(n);
+    } catch {
+      // 未连接 / 上游不可用时静默清零，不影响主界面
+      setUnreadCount(0);
+    }
+  }, [request]);
+
+  const markNotificationsSeen = useCallback((at?: string): void => {
+    writeSeenAt(at ?? new Date().toISOString());
+    setUnreadCount(0);
+  }, []);
+
+  // 连接状态变化后刷新角标；断开时清零
+  useEffect(() => {
+    if (status?.account?.connected) void refreshUnread();
+    else setUnreadCount(0);
+  }, [status?.account?.connected, refreshUnread]);
+
   const api = useMemo<DistributionApi>(() => ({
     login: async (p) => {
       const r = await json<DistributionLoginResultDto>(`${BASE}/account/login`, "POST", p);
@@ -236,6 +285,8 @@ export function DistributionProvider({ children }: { children: React.ReactNode }
     dashboardSummary: () => request<DistributionDashboardSummaryDto>(`${BASE}/dashboard/summary`),
     notifications: (p = {}) => request<DistributionNotificationPageDto>(`${BASE}/notifications${qs(p)}`),
     youtubeWhitelist: () => request<YouTubeWhitelistListDto>(`${BASE}/youtube-whitelist`),
+    whitelistIsrcOptions: async () =>
+      (await request<{ items: YouTubeWhitelistIsrcOptionDto[] }>(`${BASE}/youtube-whitelist/isrc-options`)).items,
     createYoutubeWhitelist: (p) => json<{ ok: boolean }>(`${BASE}/youtube-whitelist`, "POST", p),
     refreshYoutubeWhitelist: (id) => json<{ ok: boolean }>(`${BASE}/youtube-whitelist/${id}/refresh`, "POST"),
     quota: () => request<QuotaBalanceDto>(`${BASE}/quota`),
@@ -292,11 +343,35 @@ export function DistributionProvider({ children }: { children: React.ReactNode }
       json<ReleaseDraftDto>(`${BASE}/releases/${id}/tracks/${trackId}/contributors`, "PUT", { contributors }),
     applyContributorsToAll: (id, contributors) =>
       json<ReleaseDraftDto>(`${BASE}/releases/${id}/tracks/contributors/apply-all`, "POST", { contributors }),
-    uploadTrackAudio: async (id, trackId, file) => {
+    uploadTrackAudio: (id, trackId, file, onProgress) => new Promise<ReleaseDraftDto>((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST", `${BASE}/releases/${id}/tracks/${trackId}/audio`);
+      if (apiKey) xhr.setRequestHeader("X-API-KEY", apiKey);
+      xhr.upload.onprogress = e => {
+        if (!onProgress || !e.lengthComputable || e.total <= 0) return;
+        onProgress(Math.min(100, Math.round((e.loaded / e.total) * 100)));
+      };
+      xhr.onerror = () => reject(new DistributionApiError("API_UNREACHABLE", "网络错误", 0));
+      xhr.onabort = () => reject(new DistributionApiError("API_UNREACHABLE", "上传已取消", 0));
+      xhr.onload = () => {
+        let payload: any = null;
+        try { payload = JSON.parse(xhr.responseText); } catch { payload = null; }
+        if (xhr.status >= 200 && xhr.status < 300) {
+          resolve(payload as ReleaseDraftDto);
+          return;
+        }
+        if (xhr.status === 401 || xhr.status === 403) {
+          setNeedKey(true);
+          setPromptOpen(true);
+        }
+        const code = typeof payload?.error === "string" ? payload.error : "UPSTREAM_ERROR";
+        const message = typeof payload?.message === "string" ? payload.message : `HTTP ${xhr.status}`;
+        reject(new DistributionApiError(code, message, xhr.status, payload?.detail));
+      };
       const form = new FormData();
       form.append("file", file);
-      return request<ReleaseDraftDto>(`${BASE}/releases/${id}/tracks/${trackId}/audio`, { method: "POST", body: form });
-    },
+      xhr.send(form);
+    }),
     reorderTracks: (id, body) => json<ReleaseDraftDto>(`${BASE}/releases/${id}/tracks/reorder`, "POST", body),
     deleteTrack: (id, trackId) => json<ReleaseDraftDto>(`${BASE}/releases/${id}/tracks/${trackId}`, "DELETE"),
     qcGuard: (id) => request<QcGuardResultDto>(`${BASE}/releases/${id}/qc-guard`),
@@ -321,11 +396,11 @@ export function DistributionProvider({ children }: { children: React.ReactNode }
     territories: () => request<TerritoryListDto>(`${BASE}/territories`),
     languages: () => request<LanguageListDto>(`${BASE}/languages`),
     dspRules: () => request<DspRuleListDto>(`${BASE}/dsp-rules`),
-  }), [json, request, refresh]);
+  }), [json, request, refresh, apiKey, setNeedKey, setPromptOpen]);
 
   const value = useMemo<DistributionCtxShape>(
-    () => ({ status, account: status?.account ?? null, loading, refresh, api }),
-    [status, loading, refresh, api],
+    () => ({ status, account: status?.account ?? null, loading, refresh, api, unreadCount, refreshUnread, markNotificationsSeen }),
+    [status, loading, refresh, api, unreadCount, refreshUnread, markNotificationsSeen],
   );
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;

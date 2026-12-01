@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { AlertCircle, CheckCircle2, Coins, Globe, Loader2, LogOut, Mail, Save, ShieldCheck, User } from "lucide-react";
+import { AlertCircle, CheckCircle2, Coins, Globe, Loader2, LogOut, Mail, RefreshCw, Save, ShieldCheck, User } from "lucide-react";
 import { WORKPLACE_ENVIRONMENTS } from "@airtone/shared";
 import type { DistributionProfileDto } from "@airtone/shared";
 import { useApiKey } from "@/contexts/ApiKeyContext";
@@ -32,17 +32,31 @@ export function AccountPage(): React.ReactElement {
   const [profile, setProfile] = useState<DistributionProfileDto | null>(null);
   const [nickname, setNickname] = useState("");
   const [savingProfile, setSavingProfile] = useState(false);
+  const [profileErr, setProfileErr] = useState<string | null>(null);
+  const [profileLoading, setProfileLoading] = useState(false);
+
+  const loadProfile = useCallback(async (): Promise<void> => {
+    if (!account?.connected) return;
+    setProfileLoading(true);
+    setProfileErr(null);
+    try {
+      const p = await api.profile();
+      setProfile(p);
+      setNickname(p.nickname ?? "");
+    } catch (e) {
+      // 读取失败时保留会话昵称兜底，同时给出可见提示与重试入口
+      setProfileErr(errText(e));
+    } finally {
+      setProfileLoading(false);
+    }
+  }, [api, account?.connected, errText]);
 
   useEffect(() => {
-    if (!account?.connected) { setProfile(null); setNickname(""); return; }
-    let alive = true;
+    if (!account?.connected) { setProfile(null); setNickname(""); setProfileErr(null); return; }
     // 先用本地会话缓存的昵称兜底，上游资料接口失败时仍可正常展示
     setNickname(account.nickname ?? "");
-    api.profile()
-      .then(p => { if (!alive) return; setProfile(p); setNickname(p.nickname ?? ""); })
-      .catch(() => { /* 资料读取失败不影响连接状态展示 */ });
-    return () => { alive = false; };
-  }, [api, account?.connected, account?.nickname]);
+    void loadProfile();
+  }, [account?.connected, account?.nickname, loadProfile]);
 
   async function saveProfile(): Promise<void> {
     const name = nickname.trim();
@@ -132,6 +146,17 @@ export function AccountPage(): React.ReactElement {
     }
   }
 
+  /** 令牌剩余时长文案（上游令牌有效期 24 小时）。 */
+  const expiresAt = account?.token_expire_at ? Date.parse(account.token_expire_at) : NaN;
+  const remainingMs = Number.isFinite(expiresAt) ? expiresAt - Date.now() : NaN;
+  function expiresLabel(ms: number): string {
+    if (ms <= 0) return tr("account.expires_expired");
+    const totalMin = Math.max(1, Math.floor(ms / 60000));
+    const h = Math.floor(totalMin / 60);
+    const m = totalMin % 60;
+    return h > 0 ? tr("account.expires_left_h", { h, m }) : tr("account.expires_left_m", { m });
+  }
+
   if (needKey) {
     return (
       <div className="mx-auto max-w-3xl px-6 py-10">
@@ -166,6 +191,17 @@ export function AccountPage(): React.ReactElement {
               <span className="label-mono">{tr("account.profile_heading")}</span>
             </div>
             <div className="space-y-5 p-6">
+              {profileErr ? (
+                <div className="flex flex-wrap items-center gap-3 rounded-md border px-4 py-3" style={{ borderColor: "rgba(239,68,68,0.45)", backgroundColor: "rgba(239,68,68,0.07)" }}>
+                  <AlertCircle size={15} style={{ color: "#ef4444" }} className="shrink-0" />
+                  <span className="min-w-0 flex-1 text-sm" style={{ color: "var(--fg-secondary)" }}>
+                    {tr("account.profile_load_failed")} · {profileErr}
+                  </span>
+                  <button className="btn-ghost shrink-0 !px-2 !py-1 text-xs" disabled={profileLoading} onClick={() => void loadProfile()}>
+                    {profileLoading ? <Loader2 size={12} className="animate-spin" /> : <RefreshCw size={12} />} {tr("account.retry")}
+                  </button>
+                </div>
+              ) : null}
               <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
                 <label className="block">
                   <span className="label-mono">{tr("account.email")}</span>
@@ -206,7 +242,10 @@ export function AccountPage(): React.ReactElement {
               <Field icon={User} label={tr("account.nickname")} value={account.nickname ?? "—"} />
               <Field icon={ShieldCheck} label={tr("account.role")} value={account.role ?? "—"} />
               <Field icon={ShieldCheck} label={tr("account.env")} value={account.base_url} />
-              <Field icon={ShieldCheck} label={tr("account.expires")} value={account.token_expire_at ? new Date(account.token_expire_at).toLocaleString() : "—"} />
+              <Field icon={ShieldCheck} label={tr("account.expires")}
+                value={account.token_expire_at
+                  ? `${new Date(account.token_expire_at).toLocaleString()}${Number.isFinite(remainingMs) ? ` · ${expiresLabel(remainingMs)}` : ""}`
+                  : "—"} />
             </dl>
             {/* distributor 角色无法创建发行 */}
             {account.role === "distributor" ? (

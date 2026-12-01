@@ -175,6 +175,11 @@ export class DistributionController {
     return this.svc.youtubeWhitelist();
   }
 
+  @Get("youtube-whitelist/isrc-options")
+  async whitelistIsrcOptions() {
+    return { items: await this.svc.whitelistIsrcOptions() };
+  }
+
   @Post("youtube-whitelist")
   async createYoutubeWhitelist(@Body() body: unknown) {
     const dto = this.parse(YOUTUBE_WHITELIST_CREATE_DTO_SCHEMA, body);

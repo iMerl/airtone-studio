@@ -277,6 +277,18 @@ export const YOUTUBE_WHITELIST_LIST_DTO_SCHEMA = z.object({
 });
 export type YouTubeWhitelistListDto = z.infer<typeof YOUTUBE_WHITELIST_LIST_DTO_SCHEMA>;
 
+export const YOUTUBE_WHITELIST_ISRC_OPTION_DTO_SCHEMA = z.object({
+  isrc: z.string(),
+  title: z.string(),
+  release_id: z.number(),
+});
+export type YouTubeWhitelistIsrcOptionDto = z.infer<typeof YOUTUBE_WHITELIST_ISRC_OPTION_DTO_SCHEMA>;
+
+export const YOUTUBE_WHITELIST_ISRC_OPTIONS_DTO_SCHEMA = z.object({
+  items: z.array(YOUTUBE_WHITELIST_ISRC_OPTION_DTO_SCHEMA),
+});
+export type YouTubeWhitelistIsrcOptionsDto = z.infer<typeof YOUTUBE_WHITELIST_ISRC_OPTIONS_DTO_SCHEMA>;
+
 export const YOUTUBE_WHITELIST_CREATE_DTO_SCHEMA = z.object({
   video_url: z.string().trim().min(1),
   isrc: z.string().trim().min(1),

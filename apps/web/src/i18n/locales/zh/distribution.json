@@ -34,6 +34,11 @@
     "save": "保存",
     "profile_saved": "个人资料已更新",
     "profile_save_failed": "资料保存失败",
+    "profile_load_failed": "资料读取失败",
+    "retry": "重试",
+    "expires_expired": "已过期",
+    "expires_left_h": "剩余 {h} 小时 {m} 分",
+    "expires_left_m": "剩余 {m} 分钟",
     "release_quota": "发行额度",
     "distribution_quota": "分销额度",
     "err": {
@@ -57,6 +62,7 @@
     "video_url_hint": "支持 youtube.com/watch、youtu.be、shorts 与 embed 链接。",
     "isrc": "ISRC",
     "isrc_hint": "需匹配一条已发行且本地存在的曲目。",
+    "isrc_matched": "已匹配曲目",
     "quota_hint": "提交成功将按上游规则扣除发行额度。",
     "submit": "提交白名单",
     "submitting": "提交中…",
@@ -87,6 +93,7 @@
     "list_heading": "EVENTS · 事件",
     "empty": "暂无通知",
     "empty_desc": "发行状态变化后会在这里出现。",
+    "new": "新",
     "view_release": "查看发行"
   },
   "dashboard": {
@@ -96,7 +103,13 @@
     "active": "进行中发行",
     "published": "已发布",
     "sales": "总销量",
-    "recent": "RECENT RELEASES · 最近发行"
+    "recent": "RECENT RELEASES · 最近发行",
+    "connect_title": "CONNECT · 连接发行账号",
+    "connect_desc": "连接 Melosian Workplace 账号后，这里会展示发行额度、进行中发行与最近发行。",
+    "connect_cta": "连接账号",
+    "load_failed": "发行摘要加载失败",
+    "retry": "重试",
+    "refresh": "刷新"
   },
   "quota": {
     "title_en": "RELEASE QUOTA",
@@ -237,6 +250,9 @@
     "all_status": "全部状态",
     "search": "搜索",
     "search_placeholder": "按标题 / UPC 搜索",
+    "clear_search": "清空搜索",
+    "page_size": "每页条数",
+    "page_size_n": "每页 {n} 条",
     "acr_only": "仅 ACR 告警",
     "acr_badge": "ACR 告警",
     "empty": "暂无发行记录",
@@ -672,6 +688,7 @@
       "check_stray_primary": "非合辑未包含额外主艺人",
       "check_store_conflict": "门店选择与 YouTube 声明无冲突",
       "check_declaration_evidence": "声明 4/5 已上传对应证据文件",
+      "check_copyright_holder": "已填写版权方（不能与标题相同）",
       "quota_deducted": "将扣除的发行配额：",
       "view_detail": "查看发行详情",
       "flow_heading": "提交流程",

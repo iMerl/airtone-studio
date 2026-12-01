@@ -34,6 +34,11 @@
     "save": "Save",
     "profile_saved": "Profile updated",
     "profile_save_failed": "Failed to save profile",
+    "profile_load_failed": "Failed to load profile",
+    "retry": "Retry",
+    "expires_expired": "Expired",
+    "expires_left_h": "{h}h {m}m left",
+    "expires_left_m": "{m}m left",
     "release_quota": "Release quota",
     "distribution_quota": "Distribution quota",
     "err": {
@@ -57,6 +62,7 @@
     "video_url_hint": "Supports youtube.com/watch, youtu.be, shorts and embed links.",
     "isrc": "ISRC",
     "isrc_hint": "Must match an already distributed local track.",
+    "isrc_matched": "Matched track",
     "quota_hint": "A successful submission deducts release quota per upstream rules.",
     "submit": "Submit whitelist",
     "submitting": "Submitting…",
@@ -87,6 +93,7 @@
     "list_heading": "EVENTS",
     "empty": "No notifications yet",
     "empty_desc": "Release status changes will appear here.",
+    "new": "NEW",
     "view_release": "View release"
   },
   "dashboard": {
@@ -96,7 +103,13 @@
     "active": "Active releases",
     "published": "Published",
     "sales": "Total sales",
-    "recent": "RECENT RELEASES"
+    "recent": "RECENT RELEASES",
+    "connect_title": "CONNECT · Distribution account",
+    "connect_desc": "Connect your Melosian Workplace account to see quota, active releases and recent releases here.",
+    "connect_cta": "Connect account",
+    "load_failed": "Failed to load distribution summary",
+    "retry": "Retry",
+    "refresh": "Refresh"
   },
   "quota": {
     "title_en": "RELEASE QUOTA",
@@ -237,6 +250,9 @@
     "all_status": "All statuses",
     "search": "Search",
     "search_placeholder": "Search title / UPC",
+    "clear_search": "Clear search",
+    "page_size": "Page size",
+    "page_size_n": "{n} / page",
     "acr_only": "ACR alert only",
     "acr_badge": "ACR ALERT",
     "empty": "No releases yet",
@@ -672,6 +688,7 @@
       "check_stray_primary": "Non-compilation has no extra primary artist",
       "check_store_conflict": "Store selection is compatible with YouTube declaration",
       "check_declaration_evidence": "Declaration 4/5 has its evidence file uploaded",
+      "check_copyright_holder": "Copyright holder is filled in (and differs from title)",
       "quota_deducted": "Release Quota to be deducted:",
       "view_detail": "View release detail",
       "flow_heading": "Submission flow",

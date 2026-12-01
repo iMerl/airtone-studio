@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { AlertCircle, CheckCircle2, ExternalLink, Loader2, RefreshCw, ShieldCheck } from "lucide-react";
-import type { YouTubeWhitelistDto } from "@airtone/shared";
+import type { YouTubeWhitelistDto, YouTubeWhitelistIsrcOptionDto } from "@airtone/shared";
 import { useDistribution, useDistributionErrorMessage } from "@/contexts/DistributionContext";
 import { useToast } from "@/components/ui/toast";
 
@@ -30,6 +30,7 @@ export function YouTubeWhitelistPage(): React.ReactElement {
   const [videoUrl, setVideoUrl] = useState("");
   const [isrc, setIsrc] = useState("");
   const [items, setItems] = useState<YouTubeWhitelistDto[]>([]);
+  const [isrcOptions, setIsrcOptions] = useState<YouTubeWhitelistIsrcOptionDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [refreshing, setRefreshing] = useState<number | null>(null);
@@ -40,8 +41,12 @@ export function YouTubeWhitelistPage(): React.ReactElement {
     setLoading(true);
     setErr(null);
     try {
-      const res = await api.youtubeWhitelist();
+      const [res, options] = await Promise.all([
+        api.youtubeWhitelist(),
+        api.whitelistIsrcOptions().catch(() => [] as YouTubeWhitelistIsrcOptionDto[]),
+      ]);
       setItems(res.items);
+      setIsrcOptions(options);
     } catch (e) {
       setErr(errText(e));
     } finally {
@@ -89,6 +94,8 @@ export function YouTubeWhitelistPage(): React.ReactElement {
     return v === key ? status : v;
   }
 
+  const matchedIsrc = isrcOptions.find(o => o.isrc === isrc.trim().toUpperCase());
+
   return (
     <div className="mx-auto max-w-6xl px-6 py-8 space-y-6">
       <section className="panel relative overflow-hidden p-8">
@@ -127,8 +134,19 @@ export function YouTubeWhitelistPage(): React.ReactElement {
             <label className="block">
               <span className="label-mono">{tr("whitelist.isrc")}</span>
               <input className={INPUT + " mt-1.5 font-mono uppercase"} style={borderStyle} value={isrc} disabled={submitting}
+                list="whitelist-isrc-options" autoComplete="off"
                 onChange={e => setIsrc(e.target.value)} placeholder="USXXX0000001" />
-              <span className="mt-1.5 block text-xs" style={{ color: "var(--fg-muted)" }}>{tr("whitelist.isrc_hint")}</span>
+              {/* 从已发行曲目中联想 ISRC，选中后下方回显对应曲名 */}
+              <datalist id="whitelist-isrc-options">
+                {isrcOptions.map(o => (
+                  <option key={`${o.release_id}-${o.isrc}`} value={o.isrc}>{o.title}</option>
+                ))}
+              </datalist>
+              <span className="mt-1.5 block text-xs" style={{ color: matchedIsrc ? "var(--success)" : "var(--fg-muted)" }}>
+                {matchedIsrc
+                  ? `${tr("whitelist.isrc_matched")}: ${matchedIsrc.title}`
+                  : tr("whitelist.isrc_hint")}
+              </span>
             </label>
           </div>
           <div className="flex items-center justify-between gap-3">

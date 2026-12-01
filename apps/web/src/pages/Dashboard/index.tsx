@@ -1,7 +1,7 @@
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { AudioLines, Sparkles, CheckCircle2, Clock3, XCircle, TrendingUp, Music2, Activity, ArrowRight, Coins, Globe, BarChart3 } from "lucide-react";
+import { AudioLines, Sparkles, CheckCircle2, Clock3, XCircle, TrendingUp, Music2, Activity, ArrowRight, Coins, Globe, BarChart3, AlertCircle, Loader2, RefreshCw } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import type { LucideIcon } from "lucide-react";
 import { useApiKey } from "@/contexts/ApiKeyContext";
@@ -38,20 +38,33 @@ export function DashboardPage(): React.ReactElement {
   const { t } = useTranslation(["dashboard", "distribution", "common", "tasks"]);
   const { fetchWithAuth } = useApiKey();
   const { settings } = useSettings();
-  const { api: distApi, account } = useDistribution();
+  const { api: distApi, account, status: distStatus } = useDistribution();
   const [data, setData] = useState<DashboardRO>(DEFAULT_DASH);
   const [selftest, setSelftest] = useState<any>(null);
   const [dist, setDist] = useState<DistributionDashboardSummaryDto | null>(null);
+  const [distErr, setDistErr] = useState<string | null>(null);
+  const [distLoading, setDistLoading] = useState(false);
 
   useEffect(() => {
     fetchWithAuth("/api/tasks/dashboard").then(r => r.ok ? r.json() : DEFAULT_DASH).then(setData);
     fetchWithAuth("/api/diagnostics/selftest?skip_queue=1").then(r => r.ok ? r.json() : null).then(setSelftest);
   }, [fetchWithAuth]);
 
-  useEffect(() => {
-    if (!account?.connected) { setDist(null); return; }
-    distApi.dashboardSummary().then(setDist).catch(() => setDist(null));
+  const loadDist = useCallback(async (): Promise<void> => {
+    if (!account?.connected) { setDist(null); setDistErr(null); return; }
+    setDistLoading(true);
+    setDistErr(null);
+    try {
+      setDist(await distApi.dashboardSummary());
+    } catch (e) {
+      setDist(null);
+      setDistErr(e instanceof Error ? e.message : String(e));
+    } finally {
+      setDistLoading(false);
+    }
   }, [distApi, account?.connected]);
+
+  useEffect(() => { void loadDist(); }, [loadDist]);
 
   return (
     <div className="mx-auto max-w-7xl px-6 py-8 space-y-6">
@@ -110,6 +123,32 @@ export function DashboardPage(): React.ReactElement {
       </section>
 
       {/* ============ 发行摘要（对齐 Workplace 创作者仪表盘） ============ */}
+      {distStatus?.enabled && !account?.connected ? (
+        <section className="panel flex flex-wrap items-center justify-between gap-4 p-6">
+          <div>
+            <div className="label-mono">{t("distribution:dashboard.connect_title")}</div>
+            <p className="mt-1 text-sm" style={{ color: "var(--fg-secondary)" }}>{t("distribution:dashboard.connect_desc")}</p>
+          </div>
+          <Link to="/distribution/account" className="btn-primary">
+            {t("distribution:dashboard.connect_cta")} <ArrowRight size={14} />
+          </Link>
+        </section>
+      ) : null}
+
+      {distErr ? (
+        <section className="panel p-6">
+          <div className="label-mono">{t("distribution:dashboard.title_en")}</div>
+          <div className="mt-2 flex flex-wrap items-center gap-3 text-sm" style={{ color: "var(--fg-secondary)" }}>
+            <AlertCircle size={15} style={{ color: "#ef4444" }} />
+            <span>{t("distribution:dashboard.load_failed")}</span>
+            <span className="text-xs" style={{ color: "var(--fg-muted)" }}>{distErr}</span>
+            <button className="btn-ghost !px-2 !py-1 text-xs" disabled={distLoading} onClick={() => void loadDist()}>
+              {distLoading ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />} {t("distribution:dashboard.retry")}
+            </button>
+          </div>
+        </section>
+      ) : null}
+
       {dist ? (
         <section className="panel">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4" style={{ borderColor: "var(--border-primary)" }}>
@@ -117,9 +156,14 @@ export function DashboardPage(): React.ReactElement {
               <div className="label-mono">{t("distribution:dashboard.title_en")}</div>
               <div className="mt-0.5 text-sm" style={{ color: "var(--fg-secondary)" }}>{t("distribution:dashboard.subtitle")}</div>
             </div>
-            <Link to="/distribution/releases" className="btn-ghost">
-              {t("common:btn.view_all")} <ArrowRight size={14} />
-            </Link>
+            <div className="flex items-center gap-2">
+              <button className="btn-ghost !px-2 !py-1 text-xs" disabled={distLoading} onClick={() => void loadDist()}>
+                {distLoading ? <Loader2 size={13} className="animate-spin" /> : <RefreshCw size={13} />} {t("distribution:dashboard.refresh")}
+              </button>
+              <Link to="/distribution/releases" className="btn-ghost">
+                {t("common:btn.view_all")} <ArrowRight size={14} />
+              </Link>
+            </div>
           </div>
 
           <div className="grid grid-cols-2 gap-4 p-5 lg:grid-cols-4">

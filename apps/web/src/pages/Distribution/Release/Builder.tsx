@@ -520,9 +520,9 @@ export function ReleaseBuilderPage(): React.ReactElement {
             catch (e) { setErr(errText(e)); throw e; }
             finally { setBusy(false); }
           }}
-          onUploadTrackAudio={async (trackId, file) => {
+          onUploadTrackAudio={async (trackId, file, onProgress) => {
             setBusy(true); setErr(null);
-            try { applyDraft(await api.uploadTrackAudio(releaseId, trackId, file)); }
+            try { applyDraft(await api.uploadTrackAudio(releaseId, trackId, file, onProgress)); }
             catch (e) { setErr(errText(e)); throw e; }
             finally { setBusy(false); }
           }}
@@ -1470,7 +1470,7 @@ function AssetsStep(props: {
   onGoToMetadata: () => void;
   onUploadCover: (file: File) => Promise<void>;
   onUploadTracks: (files: File[]) => Promise<void>;
-  onUploadTrackAudio: (trackId: number, file: File) => Promise<void>;
+  onUploadTrackAudio: (trackId: number, file: File, onProgress?: (pct: number) => void) => Promise<void>;
   onPatchTrack: (trackId: number, patch: Record<string, unknown>) => Promise<void>;
   onContributors: (trackId: number, contributors: ContributorDto[]) => Promise<void>;
   onApplyContributorsToAll: (contributors: ContributorDto[]) => Promise<void>;
@@ -1493,6 +1493,7 @@ function AssetsStep(props: {
   const [deleteTarget, setDeleteTarget] = useState<ReleaseDraftTrackDto | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [audioUploadingId, setAudioUploadingId] = useState<number | null>(null);
+  const [audioProgress, setAudioProgress] = useState<number | null>(null);
   const [dragId, setDragId] = useState<number | null>(null);
   const [overId, setOverId] = useState<number | null>(null);
   const [overInsert, setOverInsert] = useState<"before" | "after">("before");
@@ -1580,9 +1581,10 @@ function AssetsStep(props: {
   async function handleTrackAudio(trackId: number, file: File): Promise<void> {
     if (audioUploadingId != null) return;
     setAudioUploadingId(trackId);
-    try { await props.onUploadTrackAudio(trackId, file); }
+    setAudioProgress(0);
+    try { await props.onUploadTrackAudio(trackId, file, pct => setAudioProgress(pct)); }
     catch { /* 错误由上层错误横幅提示 */ }
-    finally { setAudioUploadingId(null); }
+    finally { setAudioUploadingId(null); setAudioProgress(null); }
   }
 
   async function confirmDelete(): Promise<void> {
@@ -1752,6 +1754,7 @@ function AssetsStep(props: {
                   dragging={dragId === track.id}
                   dropIndicator={overId === track.id ? overInsert : null}
                   audioUploading={audioUploadingId === track.id}
+                  audioProgress={audioUploadingId === track.id ? audioProgress : null}
                   onPatch={p => props.onPatchTrack(track.id, p)}
                   onOpenCredits={() => setCreditsTrackId(track.id)}
                   onUploadAudio={file => handleTrackAudio(track.id, file)}
@@ -1900,7 +1903,7 @@ function buildTrackPatch(f: TrackFields, t: ReleaseDraftTrackDto): Record<string
 function TrackRow(props: {
   index: number; track: ReleaseDraftTrackDto;
   genres: GenreDto[]; languages: LanguageDto[]; tr: Tr; lang: string; disabled: boolean;
-  dragging: boolean; dropIndicator: "before" | "after" | null; audioUploading: boolean;
+  dragging: boolean; dropIndicator: "before" | "after" | null; audioUploading: boolean; audioProgress: number | null;
   onPatch: (patch: Record<string, unknown>) => Promise<void>;
   onOpenCredits: () => void;
   onUploadAudio: (file: File) => Promise<void>;
@@ -2153,7 +2156,11 @@ function TrackRow(props: {
           <button className="btn-ghost shrink-0 !px-2.5 !py-1 text-[10px]"
             disabled={props.disabled || props.audioUploading} onClick={() => audioInputRef.current?.click()}>
             {props.audioUploading ? <Loader2 size={12} className="animate-spin" /> : <Upload size={12} />}
-            <span className="ml-1">{props.audioUploading ? tr("builder.lineup.uploading") : tr("builder.lineup.upload_audio")}</span>
+            <span className="ml-1">
+              {props.audioUploading
+                ? `${tr("builder.lineup.uploading")}${props.audioProgress != null ? ` ${props.audioProgress}%` : ""}`
+                : tr("builder.lineup.upload_audio")}
+            </span>
           </button>
         </div>
       )}
@@ -2476,6 +2483,8 @@ function SubmitStep(props: {
     const hasGenre = !!form.primary_genre;
     const hasStores = missingMandatoryStores.length === 0 && form.move_music_stores.length > 0;
     const hasDeclaration = form.content_declaration != null;
+    // 上游提交时强制校验版权持有者（且不能是标题兜底值），本地提前拦截
+    const hasCopyrightHolder = form.copyright_holder.trim().length > 0 && form.copyright_holder.trim() !== form.title.trim();
 
     return [
       { key: "title", ok: hasTitle },
@@ -2499,6 +2508,7 @@ function SubmitStep(props: {
       { key: "store_conflict", ok: conflictingStores.length === 0, detail: conflictingStoreNames.join("、") },
       { key: "declaration", ok: hasDeclaration },
       { key: "declaration_evidence", ok: declarationEvidenceOk },
+      { key: "copyright_holder", ok: hasCopyrightHolder },
       { key: "qc", ok: !!props.qc?.ok },
     ];
   }, [draft, form, props.today, props.dspRules, missingMandatoryStores, props.qc]);

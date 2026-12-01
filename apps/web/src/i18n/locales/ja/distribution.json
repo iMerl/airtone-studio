@@ -34,6 +34,11 @@
     "save": "保存",
     "profile_saved": "プロフィールを更新しました",
     "profile_save_failed": "プロフィールの保存に失敗しました",
+    "profile_load_failed": "プロフィールの読み込みに失敗しました",
+    "retry": "再試行",
+    "expires_expired": "期限切れ",
+    "expires_left_h": "残り {h} 時間 {m} 分",
+    "expires_left_m": "残り {m} 分",
     "release_quota": "リリース枠",
     "distribution_quota": "配信枠",
     "err": {
@@ -57,6 +62,7 @@
     "video_url_hint": "youtube.com/watch、youtu.be、shorts、embed リンクに対応します。",
     "isrc": "ISRC",
     "isrc_hint": "配信済みでローカルに存在する曲と一致する必要があります。",
+    "isrc_matched": "一致した曲目",
     "quota_hint": "申請が成功すると上流の規則に従いリリース枠が差し引かれます。",
     "submit": "ホワイトリストを申請",
     "submitting": "送信中…",
@@ -87,6 +93,7 @@
     "list_heading": "EVENTS · イベント",
     "empty": "通知はまだありません",
     "empty_desc": "リリースの状態変化がここに表示されます。",
+    "new": "新着",
     "view_release": "リリースを見る"
   },
   "dashboard": {
@@ -96,7 +103,13 @@
     "active": "進行中のリリース",
     "published": "公開済み",
     "sales": "総売上数",
-    "recent": "RECENT RELEASES · 最近のリリース"
+    "recent": "RECENT RELEASES · 最近のリリース",
+    "connect_title": "CONNECT · 配信アカウント",
+    "connect_desc": "Melosian Workplace アカウントを接続すると、配信枠・進行中のリリース・最近のリリースがここに表示されます。",
+    "connect_cta": "アカウントを接続",
+    "load_failed": "配信サマリーの読み込みに失敗しました",
+    "retry": "再試行",
+    "refresh": "更新"
   },
   "quota": {
     "title_en": "RELEASE QUOTA",
@@ -237,6 +250,9 @@
     "all_status": "すべてのステータス",
     "search": "検索",
     "search_placeholder": "タイトル / UPC で検索",
+    "clear_search": "検索をクリア",
+    "page_size": "表示件数",
+    "page_size_n": "1ページ {n} 件",
     "acr_only": "ACR アラートのみ",
     "acr_badge": "ACR アラート",
     "empty": "リリースはありません",
@@ -672,6 +688,7 @@
       "check_stray_primary": "非コンピレーションに追加の主要アーティストがない",
       "check_store_conflict": "ストア選択と YouTube 宣言が競合していない",
       "check_declaration_evidence": "宣言 4/5 に対応する証跡ファイルがアップロード済み",
+      "check_copyright_holder": "著作権者が入力済み（タイトルと同一不可）",
       "quota_deducted": "差し引かれる配信枠：",
       "view_detail": "リリース詳細を見る",
       "flow_heading": "申請フロー",
