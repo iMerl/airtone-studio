@@ -80,6 +80,14 @@
       "revenue": {
         "label_en": "MY REVENUE",
         "label_zh": "发行收益"
+      },
+      "whitelist": {
+        "label_en": "YOUTUBE WHITELIST",
+        "label_zh": "YouTube 白名单"
+      },
+      "notifications": {
+        "label_en": "NOTIFICATIONS",
+        "label_zh": "通知中心"
       }
     },
     "settings": {

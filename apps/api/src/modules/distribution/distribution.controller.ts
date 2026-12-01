@@ -19,6 +19,7 @@ import { z, type ZodType } from "zod";
 import {
   DISTRIBUTION_LOGIN_DTO_SCHEMA,
   DISTRIBUTION_LOGIN_RESULT_SCHEMA,
+  DISTRIBUTION_PROFILE_UPDATE_DTO_SCHEMA,
   DISTRIBUTION_RESEND_CODE_DTO_SCHEMA,
   DISTRIBUTION_STATUS_DTO_SCHEMA,
   DISTRIBUTION_VERIFY_OTP_DTO_SCHEMA,
@@ -32,6 +33,7 @@ import {
   TRACKS_FROM_WORKS_DTO_SCHEMA,
   WORKPLACE_DECLARATION_EVIDENCE_TYPE,
   WORKPLACE_ENTITY_TYPE,
+  YOUTUBE_WHITELIST_CREATE_DTO_SCHEMA,
 } from "@airtone/shared";
 import { DistributionService, type UploadedFile } from "./distribution.service";
 
@@ -48,6 +50,7 @@ const ENTITY_SYNC_DTO_SCHEMA = z.object({
 const RELEASE_LIST_QUERY_SCHEMA = z.object({
   status: z.string().optional(),
   acr_alert: z.enum(["true", "false"]).optional(),
+  q: z.string().optional(),
   page: z.coerce.number().int().positive().optional(),
   page_size: z.coerce.number().int().positive().max(200).optional(),
 });
@@ -60,6 +63,11 @@ const CONSUMPTION_LIST_QUERY_SCHEMA = z.object({
 
 const CONSUMPTION_EXPORT_QUERY_SCHEMA = z.object({
   action_type: z.string().optional(),
+});
+
+const NOTIFICATION_LIST_QUERY_SCHEMA = z.object({
+  page: z.coerce.number().int().positive().optional(),
+  page_size: z.coerce.number().int().positive().max(100).optional(),
 });
 
 const GENRE_LIST_QUERY_SCHEMA = z.object({
@@ -137,6 +145,45 @@ export class DistributionController {
   async resendCode(@Body() body: unknown) {
     const dto = this.parse(DISTRIBUTION_RESEND_CODE_DTO_SCHEMA, body);
     return this.svc.resendCode(dto);
+  }
+
+  // ---------- 个人资料 / 仪表盘 / 通知 / YouTube 白名单 ----------
+
+  @Get("profile")
+  async profile() {
+    return this.svc.profile();
+  }
+
+  @Patch("profile")
+  async updateProfile(@Body() body: unknown) {
+    const dto = this.parse(DISTRIBUTION_PROFILE_UPDATE_DTO_SCHEMA, body);
+    return this.svc.updateProfile(dto);
+  }
+
+  @Get("dashboard/summary")
+  async dashboardSummary() {
+    return this.svc.dashboardSummary();
+  }
+
+  @Get("notifications")
+  async notifications(@Query() query: unknown) {
+    return this.svc.notifications(this.parse(NOTIFICATION_LIST_QUERY_SCHEMA, query));
+  }
+
+  @Get("youtube-whitelist")
+  async youtubeWhitelist() {
+    return this.svc.youtubeWhitelist();
+  }
+
+  @Post("youtube-whitelist")
+  async createYoutubeWhitelist(@Body() body: unknown) {
+    const dto = this.parse(YOUTUBE_WHITELIST_CREATE_DTO_SCHEMA, body);
+    return this.svc.createYoutubeWhitelist(dto);
+  }
+
+  @Post("youtube-whitelist/:id/refresh")
+  async refreshYoutubeWhitelist(@Param("id", ParseIntPipe) id: number) {
+    return this.svc.refreshYoutubeWhitelist(id);
   }
 
   // ---------- 配额 ----------

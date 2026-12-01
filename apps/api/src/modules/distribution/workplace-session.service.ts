@@ -64,6 +64,14 @@ export class WorkplaceSessionService {
     };
   }
 
+  /** 同步本地会话缓存的昵称（上游资料更新后调用）。 */
+  async updateNickname(nickname: string | null): Promise<void> {
+    const row = await this.getAccountRow();
+    if (!row) return;
+    row.user_nickname = nickname;
+    await this.repo.save(row);
+  }
+
   /** 取得带令牌的上游客户端；未连接时抛 503。 */
   async getClient(): Promise<WorkplaceClient> {
     const row = await this.getAccountRow();

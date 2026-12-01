@@ -4,7 +4,7 @@ import {
   LayoutDashboard, AudioLines, SlidersVertical, AudioWaveform, Music3,
   Settings as SettingsIcon, Zap, Activity, ChevronDown, UserCircle2,
   Globe2, Globe, KeyRound, FileText, FileSearch, ScanSearch, Sparkles,
-  Coins, Rocket, ChartLine, Users,
+  Coins, Rocket, ChartLine, Users, ShieldCheck, Bell,
 } from "lucide-react";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -47,6 +47,8 @@ const NAV: NavItem[] = [
     { to: "/distribution/release/new",   icon: Rocket,      key: "items.distribution.builder" },
     { to: "/distribution/quota",         icon: Coins,       key: "items.distribution.quota" },
     { to: "/distribution/revenue",       icon: ChartLine,   key: "items.distribution.revenue" },
+    { to: "/distribution/youtube-whitelist", icon: ShieldCheck, key: "items.distribution.whitelist" },
+    { to: "/distribution/notifications", icon: Bell,        key: "items.distribution.notifications" },
   ] },
   { to: "/settings",             icon: SettingsIcon,   key: "items.settings",      groupKey: "system" },
 ];

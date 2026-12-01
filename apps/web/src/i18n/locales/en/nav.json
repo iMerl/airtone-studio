@@ -80,6 +80,14 @@
       "revenue": {
         "label_en": "MY REVENUE",
         "label_zh": "Revenue"
+      },
+      "whitelist": {
+        "label_en": "YOUTUBE WHITELIST",
+        "label_zh": "YouTube Whitelist"
+      },
+      "notifications": {
+        "label_en": "NOTIFICATIONS",
+        "label_zh": "Notifications"
       }
     },
     "settings": {

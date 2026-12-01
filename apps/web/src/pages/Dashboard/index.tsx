@@ -1,12 +1,15 @@
 import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { AudioLines, Sparkles, CheckCircle2, Clock3, XCircle, TrendingUp, Music2, Activity, ArrowRight } from "lucide-react";
+import { AudioLines, Sparkles, CheckCircle2, Clock3, XCircle, TrendingUp, Music2, Activity, ArrowRight, Coins, Globe, BarChart3 } from "lucide-react";
 import { useTranslation } from "react-i18next";
+import type { LucideIcon } from "lucide-react";
 import { useApiKey } from "@/contexts/ApiKeyContext";
 import { useSettings } from "@/contexts/SettingsContext";
+import { useDistribution } from "@/contexts/DistributionContext";
+import { statusLabel } from "@/pages/Distribution/Releases/index.js";
 import { fmtDate } from "@/lib/utils";
-import type { TaskRO } from "@airtone/shared";
+import type { DistributionDashboardSummaryDto, TaskRO } from "@airtone/shared";
 
 interface DashboardRO {
   total: number;
@@ -32,16 +35,23 @@ const STATUS_STYLES: Record<string, { fg: string; bg: string; border: string }> 
 };
 
 export function DashboardPage(): React.ReactElement {
-  const { t } = useTranslation(["dashboard", "common", "tasks"]);
+  const { t } = useTranslation(["dashboard", "distribution", "common", "tasks"]);
   const { fetchWithAuth } = useApiKey();
   const { settings } = useSettings();
+  const { api: distApi, account } = useDistribution();
   const [data, setData] = useState<DashboardRO>(DEFAULT_DASH);
   const [selftest, setSelftest] = useState<any>(null);
+  const [dist, setDist] = useState<DistributionDashboardSummaryDto | null>(null);
 
   useEffect(() => {
     fetchWithAuth("/api/tasks/dashboard").then(r => r.ok ? r.json() : DEFAULT_DASH).then(setData);
     fetchWithAuth("/api/diagnostics/selftest?skip_queue=1").then(r => r.ok ? r.json() : null).then(setSelftest);
   }, [fetchWithAuth]);
+
+  useEffect(() => {
+    if (!account?.connected) { setDist(null); return; }
+    distApi.dashboardSummary().then(setDist).catch(() => setDist(null));
+  }, [distApi, account?.connected]);
 
   return (
     <div className="mx-auto max-w-7xl px-6 py-8 space-y-6">
@@ -98,6 +108,50 @@ export function DashboardPage(): React.ReactElement {
         <Kpi title_en={t("dashboard:kpi.processing.title_en")} title_zh={t("dashboard:kpi.processing.title_zh")} value={data.processing} icon={TrendingUp} trend={t("dashboard:kpi.processing.trend")} color="var(--info)" />
         <Kpi title_en={t("dashboard:kpi.success_24h.title_en")} title_zh={t("dashboard:kpi.success_24h.title_zh")} value={data.completed_24h} icon={CheckCircle2} trend={data.failed > 0 ? t("dashboard:kpi.success_24h.trend_fail", { count: data.failed }) : t("dashboard:kpi.success_24h.trend_ok")} color={data.failed > 0 ? "var(--error)" : "var(--success)"} />
       </section>
+
+      {/* ============ 发行摘要（对齐 Workplace 创作者仪表盘） ============ */}
+      {dist ? (
+        <section className="panel">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b px-5 py-4" style={{ borderColor: "var(--border-primary)" }}>
+            <div>
+              <div className="label-mono">{t("distribution:dashboard.title_en")}</div>
+              <div className="mt-0.5 text-sm" style={{ color: "var(--fg-secondary)" }}>{t("distribution:dashboard.subtitle")}</div>
+            </div>
+            <Link to="/distribution/releases" className="btn-ghost">
+              {t("common:btn.view_all")} <ArrowRight size={14} />
+            </Link>
+          </div>
+
+          <div className="grid grid-cols-2 gap-4 p-5 lg:grid-cols-4">
+            <DistMetric icon={Coins} label={t("distribution:dashboard.quota")} value={dist.release_quota.toLocaleString()} color="var(--accent)" />
+            <DistMetric icon={Globe} label={t("distribution:dashboard.active")} value={dist.active_releases.toLocaleString()} color="var(--info)" />
+            <DistMetric icon={CheckCircle2} label={t("distribution:dashboard.published")} value={dist.published_releases.toLocaleString()} color="var(--success)" />
+            <DistMetric icon={BarChart3} label={t("distribution:dashboard.sales")} value={dist.total_sales.toLocaleString()} color="var(--warning)" />
+          </div>
+
+          {dist.recent_releases.length > 0 ? (
+            <div className="border-t" style={{ borderColor: "var(--border-primary)" }}>
+              <div className="px-5 pt-4 font-mono text-[10px] uppercase tracking-widest" style={{ color: "var(--fg-muted)" }}>
+                {t("distribution:dashboard.recent")}
+              </div>
+              <ul className="divide-y" style={{ borderColor: "var(--border-primary)" }}>
+                {dist.recent_releases.slice(0, 6).map(r => (
+                  <li key={r.id} className="flex items-center gap-3 px-5 py-3">
+                    <span className="w-14 shrink-0 font-mono text-[10px] tracking-widest" style={{ color: "var(--fg-muted)" }}>#{r.id}</span>
+                    <Link to={`/distribution/releases/${r.id}`} className="min-w-0 flex-1 truncate text-sm hover:underline" style={{ color: "var(--fg-primary)" }}>
+                      {r.title || "—"}
+                    </Link>
+                    <span className="chip shrink-0">{statusLabel(t as any, r.status)}</span>
+                    <span className="hidden shrink-0 font-mono text-[10px] tracking-widest sm:inline" style={{ color: "var(--fg-muted)" }}>
+                      {r.created_at ? fmtDate(r.created_at) : "—"}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+        </section>
+      ) : null}
 
       {/* ============ Recent 10 ============ */}
       <section className="panel">
@@ -163,6 +217,18 @@ function Row({ label, value, sub }: { label: string; value: string; sub?: string
         <div className="text-sm font-medium" style={{ color: "var(--fg-primary)" }}>{value}</div>
         {sub && <div className="font-mono text-[10px] uppercase tracking-widest" style={{ color: "var(--fg-muted)" }}>{sub}</div>}
       </div>
+    </div>
+  );
+}
+
+function DistMetric({ icon: Icon, label, value, color }: { icon: LucideIcon; label: string; value: string; color: string }) {
+  return (
+    <div className="rounded-md border p-4" style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-tertiary)" }}>
+      <div className="flex items-center gap-2">
+        <Icon size={14} style={{ color }} />
+        <span className="font-mono text-[10px] uppercase tracking-widest" style={{ color: "var(--fg-muted)" }}>{label}</span>
+      </div>
+      <div className="mt-2 text-2xl font-light tracking-tight" style={{ color: "var(--fg-primary)" }}>{value}</div>
     </div>
   );
 }

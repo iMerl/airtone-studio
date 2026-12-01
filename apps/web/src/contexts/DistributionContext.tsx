@@ -4,7 +4,11 @@ import type {
   AssetPreviewDto,
   ContributorDto,
   DistributionAccountDto,
+  DistributionDashboardSummaryDto,
   DistributionLoginResultDto,
+  DistributionNotificationPageDto,
+  DistributionProfileDto,
+  DistributionProfileUpdateDto,
   DistributionStatusDto,
   DspRuleListDto,
   EntityCreateDto,
@@ -33,6 +37,8 @@ import type {
   TracksFromWorksDto,
   WorkAssetPageDto,
   WorkplaceDeclarationEvidenceType,
+  YouTubeWhitelistCreateDto,
+  YouTubeWhitelistListDto,
 } from "@airtone/shared";
 import { useApiKey } from "./ApiKeyContext.js";
 
@@ -90,12 +96,19 @@ export interface DistributionApi {
   verifyOtp: (p: { otp_ticket: string; code: string }) => Promise<DistributionLoginResultDto>;
   logout: () => Promise<void>;
   resendCode: (p: { email: string; base_url?: string; purpose?: string }) => Promise<void>;
+  profile: () => Promise<DistributionProfileDto>;
+  updateProfile: (p: DistributionProfileUpdateDto) => Promise<DistributionProfileDto>;
+  dashboardSummary: () => Promise<DistributionDashboardSummaryDto>;
+  notifications: (p?: { page?: number; page_size?: number }) => Promise<DistributionNotificationPageDto>;
+  youtubeWhitelist: () => Promise<YouTubeWhitelistListDto>;
+  createYoutubeWhitelist: (p: YouTubeWhitelistCreateDto) => Promise<{ ok: boolean }>;
+  refreshYoutubeWhitelist: (id: number) => Promise<{ ok: boolean }>;
   quota: () => Promise<QuotaBalanceDto>;
   consumptions: (p?: { action_type?: string; page?: number; page_size?: number }) => Promise<QuotaConsumptionPageDto>;
   exportConsumptionsCsv: (p?: { action_type?: string }) => Promise<string>;
   revenueSummary: () => Promise<RevenueSummaryDto>;
   revenueTrends: (p?: { page?: number; page_size?: number }) => Promise<RevenueTrendPageDto>;
-  releases: (p?: { status?: string; acr_alert?: boolean; page?: number; page_size?: number }) => Promise<ReleaseSummaryPageDto>;
+  releases: (p?: { status?: string; acr_alert?: boolean; q?: string; page?: number; page_size?: number }) => Promise<ReleaseSummaryPageDto>;
   releaseDetail: (id: number) => Promise<ReleaseDetailViewDto>;
   releaseAcr: (id: number) => Promise<ReleaseAcrViewDto | null>;
   createDraft: (p: { title?: string; release_type?: string; local_source?: string }) => Promise<ReleaseCreateResultDto>;
@@ -214,6 +227,17 @@ export function DistributionProvider({ children }: { children: React.ReactNode }
       await refresh();
     },
     resendCode: async (p) => { await json<{ ok: boolean }>(`${BASE}/account/resend-code`, "POST", p); },
+    profile: () => request<DistributionProfileDto>(`${BASE}/profile`),
+    updateProfile: async (p) => {
+      const r = await json<DistributionProfileDto>(`${BASE}/profile`, "PATCH", p);
+      await refresh();
+      return r;
+    },
+    dashboardSummary: () => request<DistributionDashboardSummaryDto>(`${BASE}/dashboard/summary`),
+    notifications: (p = {}) => request<DistributionNotificationPageDto>(`${BASE}/notifications${qs(p)}`),
+    youtubeWhitelist: () => request<YouTubeWhitelistListDto>(`${BASE}/youtube-whitelist`),
+    createYoutubeWhitelist: (p) => json<{ ok: boolean }>(`${BASE}/youtube-whitelist`, "POST", p),
+    refreshYoutubeWhitelist: (id) => json<{ ok: boolean }>(`${BASE}/youtube-whitelist/${id}/refresh`, "POST"),
     quota: () => request<QuotaBalanceDto>(`${BASE}/quota`),
     consumptions: (p = {}) => request<QuotaConsumptionPageDto>(`${BASE}/consumptions${qs(p)}`),
     exportConsumptionsCsv: (p = {}) => request<string>(`${BASE}/consumptions/export${qs(p)}`, undefined, true),
@@ -224,6 +248,7 @@ export function DistributionProvider({ children }: { children: React.ReactNode }
         `${BASE}/releases${qs({
           status: p.status,
           acr_alert: p.acr_alert === undefined ? undefined : String(p.acr_alert),
+          q: p.q,
           page: p.page,
           page_size: p.page_size,
         })}`,

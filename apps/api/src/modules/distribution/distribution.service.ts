@@ -4,6 +4,10 @@ import { Repository } from "typeorm";
 import type {
   AssetPreviewDto,
   ContributorDto,
+  DistributionDashboardSummaryDto,
+  DistributionNotificationPageDto,
+  DistributionProfileDto,
+  DistributionProfileUpdateDto,
   DspRuleListDto,
   EntityCreateDto,
   EntityDetailDto,
@@ -24,6 +28,7 @@ import type {
   ReleaseProgressAcrTrackDto,
   ReleaseQuotaEstimateDto,
   ReleaseSubmitResultDto,
+  ReleaseSummaryDto,
   ReleaseSummaryPageDto,
   ReleaseSyncMappingDto,
   ReleaseSyncStatusDto,
@@ -35,6 +40,9 @@ import type {
   TracksFromWorksDto,
   WorkAssetPageDto,
   WorkplaceDeclarationEvidenceType,
+  YouTubeWhitelistCreateDto,
+  YouTubeWhitelistDto,
+  YouTubeWhitelistListDto,
 } from "@airtone/shared";
 import { QUOTA_COST_DEFAULTS } from "@airtone/shared";
 import * as fs from "node:fs";
@@ -400,36 +408,176 @@ export class DistributionService {
     });
   }
 
-  // ---------- 发行（只读） ----------
+  // ---------- 资料 / 仪表盘 / 通知 / YouTube 白名单 ----------
 
-  async releases(params: { status?: string; acr_alert?: boolean; page?: number; page_size?: number }): Promise<ReleaseSummaryPageDto> {
+  private mapProfile(me: { id: number; email: string; nickname: string | null; role: string; releaseQuota: number; distributionQuota: number }): DistributionProfileDto {
+    return {
+      id: me.id,
+      email: me.email,
+      nickname: me.nickname,
+      role: me.role,
+      release_quota: me.releaseQuota,
+      distribution_quota: me.distributionQuota,
+    };
+  }
+
+  async profile(): Promise<DistributionProfileDto> {
+    return this.withClient(async (client) => this.mapProfile(await client.me()));
+  }
+
+  async updateProfile(payload: DistributionProfileUpdateDto): Promise<DistributionProfileDto> {
     return this.withClient(async (client) => {
-      const page = await client.myReleases({
-        status: params.status,
-        acrAlert: params.acr_alert,
-        page: params.page,
-        pageSize: params.page_size,
-      });
+      await client.updateProfile({ nickname: payload.nickname });
+      const me = await client.me();
+      // 本地会话里缓存的昵称同步更新，避免账号页显示旧值
+      await this.session.updateNickname(me.nickname);
+      return this.mapProfile(me);
+    });
+  }
+
+  async dashboardSummary(): Promise<DistributionDashboardSummaryDto> {
+    return this.withClient(async (client) => {
+      const r = this.rec(await client.dashboardSummary());
+      const rawCounts = this.rec(r.release_counts);
+      const releaseCounts: Record<string, number> = {};
+      for (const [key, value] of Object.entries(rawCounts)) {
+        if (typeof value === "number") releaseCounts[key] = value;
+      }
+      return {
+        release_quota: Number(r.release_quota ?? 0),
+        own_tracks: Number(r.own_tracks ?? 0),
+        active_releases: Number(r.active_releases ?? 0),
+        published_releases: Number(r.published_releases ?? 0),
+        release_counts: releaseCounts,
+        total_sales: Number(r.total_sales ?? 0),
+        recent_releases: Array.isArray(r.recent_releases)
+          ? r.recent_releases.map((raw: unknown) => this.mapReleaseSummary(raw))
+          : [],
+      };
+    });
+  }
+
+  async notifications(params: { page?: number; page_size?: number }): Promise<DistributionNotificationPageDto> {
+    return this.withClient(async (client) => {
+      const page = await client.notifications({ page: params.page, pageSize: params.page_size });
       return {
         items: page.items.map((raw) => {
           const r = this.rec(raw);
           return {
             id: Number(r.id ?? 0),
+            type: String(r.type ?? "info"),
             title: String(r.title ?? ""),
-            release_type: String(r.release_type ?? ""),
-            status: String(r.status ?? ""),
-            catalogue_number: this.str(r.catalogue_number),
-            upc: this.str(r.upc),
-            track_count: this.num(r.track_count),
-            cover_url: this.str(r.cover_url),
-            acr_alert: this.bool(r.acr_alert),
+            body: this.str(r.body),
+            release_id: this.num(r.release_id),
             created_at: this.str(r.created_at),
-            submitted_at: this.str(r.submitted_at),
           };
         }),
         page: page.page,
         page_size: page.page_size,
         total: page.total,
+      };
+    });
+  }
+
+  private mapWhitelist(raw: unknown): YouTubeWhitelistDto {
+    const r = this.rec(raw);
+    return {
+      id: Number(r.id ?? 0),
+      track_id: this.num(r.track_id),
+      isrc: String(r.isrc ?? ""),
+      video_url: String(r.video_url ?? ""),
+      video_id: this.str(r.video_id),
+      remote_request_id: this.str(r.remote_request_id),
+      status: String(r.status ?? ""),
+      remote_status: this.str(r.remote_status),
+      approval_needed: this.bool(r.approval_needed),
+      approval_status: this.str(r.approval_status),
+      rejection_reason: this.str(r.rejection_reason),
+      created_at: this.str(r.created_at),
+      updated_at: this.str(r.updated_at),
+      track_title: this.str(r.track_title),
+    };
+  }
+
+  async youtubeWhitelist(): Promise<YouTubeWhitelistListDto> {
+    return this.withClient(async (client) => {
+      const res = await client.youtubeWhitelist();
+      return { items: res.items.map((raw) => this.mapWhitelist(raw)), count: res.count };
+    });
+  }
+
+  async createYoutubeWhitelist(payload: YouTubeWhitelistCreateDto): Promise<{ ok: boolean }> {
+    return this.withClient(async (client) => {
+      await client.createYoutubeWhitelist({ videoUrl: payload.video_url, isrc: payload.isrc });
+      return { ok: true };
+    });
+  }
+
+  async refreshYoutubeWhitelist(id: number): Promise<{ ok: boolean }> {
+    return this.withClient(async (client) => {
+      await client.refreshYoutubeWhitelist(id);
+      return { ok: true };
+    });
+  }
+
+  // ---------- 发行（只读） ----------
+
+  private mapReleaseSummary(raw: unknown): ReleaseSummaryDto {
+    const r = this.rec(raw);
+    return {
+      id: Number(r.id ?? 0),
+      title: String(r.title ?? ""),
+      release_type: String(r.release_type ?? ""),
+      status: String(r.status ?? ""),
+      catalogue_number: this.str(r.catalogue_number),
+      upc: this.str(r.upc),
+      track_count: this.num(r.track_count),
+      cover_url: this.str(r.cover_url),
+      acr_alert: this.bool(r.acr_alert),
+      created_at: this.str(r.created_at),
+      submitted_at: this.str(r.submitted_at),
+    };
+  }
+
+  async releases(params: { status?: string; acr_alert?: boolean; q?: string; page?: number; page_size?: number }): Promise<ReleaseSummaryPageDto> {
+    return this.withClient(async (client) => {
+      const keyword = (params.q ?? "").trim().toLowerCase();
+      if (!keyword) {
+        const page = await client.myReleases({
+          status: params.status,
+          acrAlert: params.acr_alert,
+          page: params.page,
+          pageSize: params.page_size,
+        });
+        return {
+          items: page.items.map((raw) => this.mapReleaseSummary(raw)),
+          page: page.page,
+          page_size: page.page_size,
+          total: page.total,
+        };
+      }
+
+      // 上游移动列表不支持关键词检索：按状态拉取分页后本地过滤（安全上限 10 页 / 1000 条）
+      const PAGE_SIZE = 100;
+      const MAX_PAGES = 10;
+      const pageSize = params.page_size ?? 20;
+      const pageNo = params.page ?? 1;
+      const matched: ReleaseSummaryDto[] = [];
+      for (let p = 1; p <= MAX_PAGES; p += 1) {
+        const res = await client.myReleases({ status: params.status, acrAlert: params.acr_alert, page: p, pageSize: PAGE_SIZE });
+        for (const raw of res.items) {
+          const item = this.mapReleaseSummary(raw);
+          const haystack = [item.title, item.upc, item.catalogue_number].filter(Boolean).join(" ").toLowerCase();
+          if (haystack.includes(keyword)) matched.push(item);
+        }
+        if (res.items.length === 0 || matched.length >= res.total || res.items.length < PAGE_SIZE) break;
+      }
+      const start = (pageNo - 1) * pageSize;
+      return {
+        items: matched.slice(start, start + pageSize),
+        page: pageNo,
+        page_size: pageSize,
+        total: matched.length,
       };
     });
   }

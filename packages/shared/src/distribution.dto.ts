@@ -206,6 +206,83 @@ export const RELEASE_SUMMARY_PAGE_DTO_SCHEMA = z.object({
 });
 export type ReleaseSummaryPageDto = z.infer<typeof RELEASE_SUMMARY_PAGE_DTO_SCHEMA>;
 
+// ===== 用户侧扩展：资料 / 仪表盘 / 通知 / YouTube 白名单 =====
+
+export const DISTRIBUTION_PROFILE_DTO_SCHEMA = z.object({
+  id: z.number(),
+  email: z.string(),
+  nickname: z.string().nullable(),
+  role: z.string(),
+  release_quota: z.number(),
+  distribution_quota: z.number(),
+});
+export type DistributionProfileDto = z.infer<typeof DISTRIBUTION_PROFILE_DTO_SCHEMA>;
+
+export const DISTRIBUTION_PROFILE_UPDATE_DTO_SCHEMA = z.object({
+  nickname: z.string().trim().min(1).max(64),
+});
+export type DistributionProfileUpdateDto = z.infer<typeof DISTRIBUTION_PROFILE_UPDATE_DTO_SCHEMA>;
+
+export const DISTRIBUTION_DASHBOARD_SUMMARY_DTO_SCHEMA = z.object({
+  release_quota: z.number(),
+  own_tracks: z.number(),
+  active_releases: z.number(),
+  published_releases: z.number(),
+  release_counts: z.record(z.string(), z.number()),
+  total_sales: z.number(),
+  recent_releases: z.array(RELEASE_SUMMARY_DTO_SCHEMA),
+});
+export type DistributionDashboardSummaryDto = z.infer<typeof DISTRIBUTION_DASHBOARD_SUMMARY_DTO_SCHEMA>;
+
+export const DISTRIBUTION_NOTIFICATION_DTO_SCHEMA = z.object({
+  id: z.number(),
+  /** info | success | warning | error */
+  type: z.string(),
+  title: z.string(),
+  body: z.string().nullable(),
+  release_id: z.number().nullable(),
+  created_at: z.string().nullable(),
+});
+export type DistributionNotificationDto = z.infer<typeof DISTRIBUTION_NOTIFICATION_DTO_SCHEMA>;
+
+export const DISTRIBUTION_NOTIFICATION_PAGE_DTO_SCHEMA = z.object({
+  items: z.array(DISTRIBUTION_NOTIFICATION_DTO_SCHEMA),
+  page: z.number(),
+  page_size: z.number(),
+  total: z.number(),
+});
+export type DistributionNotificationPageDto = z.infer<typeof DISTRIBUTION_NOTIFICATION_PAGE_DTO_SCHEMA>;
+
+export const YOUTUBE_WHITELIST_DTO_SCHEMA = z.object({
+  id: z.number(),
+  track_id: z.number().nullable(),
+  isrc: z.string(),
+  video_url: z.string(),
+  video_id: z.string().nullable(),
+  remote_request_id: z.string().nullable(),
+  status: z.string(),
+  remote_status: z.string().nullable(),
+  approval_needed: z.boolean().nullable(),
+  approval_status: z.string().nullable(),
+  rejection_reason: z.string().nullable(),
+  created_at: z.string().nullable(),
+  updated_at: z.string().nullable(),
+  track_title: z.string().nullable(),
+});
+export type YouTubeWhitelistDto = z.infer<typeof YOUTUBE_WHITELIST_DTO_SCHEMA>;
+
+export const YOUTUBE_WHITELIST_LIST_DTO_SCHEMA = z.object({
+  items: z.array(YOUTUBE_WHITELIST_DTO_SCHEMA),
+  count: z.number(),
+});
+export type YouTubeWhitelistListDto = z.infer<typeof YOUTUBE_WHITELIST_LIST_DTO_SCHEMA>;
+
+export const YOUTUBE_WHITELIST_CREATE_DTO_SCHEMA = z.object({
+  video_url: z.string().trim().min(1),
+  isrc: z.string().trim().min(1),
+});
+export type YouTubeWhitelistCreateDto = z.infer<typeof YOUTUBE_WHITELIST_CREATE_DTO_SCHEMA>;
+
 export const RELEASE_TRACK_VIEW_DTO_SCHEMA = z.object({
   track_id: z.number().nullable(),
   track_no: z.number().nullable(),

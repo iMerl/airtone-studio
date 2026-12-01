@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate } from "react-router-dom";
-import { AlertCircle, Globe, Loader2, Plus, RefreshCw } from "lucide-react";
+import { AlertCircle, Globe, Loader2, Plus, RefreshCw, Search } from "lucide-react";
 import type { ReleaseSummaryDto } from "@airtone/shared";
 import { WORKPLACE_RELEASE_STATUS } from "@airtone/shared";
 import { useDistribution, useDistributionErrorMessage } from "@/contexts/DistributionContext";
@@ -37,6 +37,8 @@ export function ReleasesPage(): React.ReactElement {
   const [total, setTotal] = useState(0);
   const [status, setStatus] = useState("");
   const [acrOnly, setAcrOnly] = useState(false);
+  const [keyword, setKeyword] = useState("");
+  const [q, setQ] = useState("");
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
 
@@ -47,6 +49,7 @@ export function ReleasesPage(): React.ReactElement {
       const list = await api.releases({
         status: status || undefined,
         acr_alert: acrOnly ? true : undefined,
+        q: q || undefined,
         page,
         page_size: PAGE_SIZE,
       });
@@ -57,7 +60,7 @@ export function ReleasesPage(): React.ReactElement {
     } finally {
       setLoading(false);
     }
-  }, [api, status, acrOnly, page, errText]);
+  }, [api, status, acrOnly, q, page, errText]);
 
   useEffect(() => { void load(); }, [load]);
 
@@ -87,7 +90,21 @@ export function ReleasesPage(): React.ReactElement {
       <section className="panel">
         <div className="flex flex-wrap items-center justify-between gap-3 border-b px-6 py-4" style={{ borderColor: "var(--border-primary)" }}>
           <span className="label-mono">{tr("releases.list_label")}</span>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <div className="relative">
+              <Search size={13} className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2" style={{ color: "var(--fg-muted)" }} />
+              <input
+                className="w-52 rounded-md border py-1.5 pl-8 pr-2 text-xs bg-[var(--bg-primary)] outline-none"
+                style={{ borderColor: "var(--border-primary)", color: "var(--fg-primary)" }}
+                value={keyword}
+                placeholder={tr("releases.search_placeholder")}
+                onChange={e => setKeyword(e.target.value)}
+                onKeyDown={e => { if (e.key === "Enter") { setQ(keyword.trim()); setPage(1); } }}
+              />
+            </div>
+            <button className="btn-ghost !px-2 !py-1 text-xs" onClick={() => { setQ(keyword.trim()); setPage(1); }}>
+              <Search size={13} /> {tr("releases.search")}
+            </button>
             <label className="flex items-center gap-2 text-xs" style={{ color: "var(--fg-secondary)" }}>
               <input
                 type="checkbox"

@@ -26,6 +26,8 @@ import { ReleaseDetailPage } from "./pages/Distribution/Releases/Detail.js";
 import { EntitiesPage } from "./pages/Distribution/Entities/index.js";
 import { RevenuePage } from "./pages/Distribution/Revenue/index.js";
 import { ReleaseBuilderPage } from "./pages/Distribution/Release/Builder.js";
+import { YouTubeWhitelistPage } from "./pages/Distribution/YouTubeWhitelist/index.js";
+import { NotificationsPage } from "./pages/Distribution/Notifications/index.js";
 import { DistributionProvider } from "./contexts/DistributionContext.js";
 import { ActivationPage } from "./pages/Activation/index.js";
 import { EulaProvider, useEula } from "./hooks/useEula.js";
@@ -96,6 +98,8 @@ function WorkspaceRoot(): React.ReactElement {
                     <Route path="/distribution/account" element={<AccountPage />} />
                     <Route path="/distribution/quota" element={<QuotaPage />} />
                     <Route path="/distribution/revenue" element={<RevenuePage />} />
+                    <Route path="/distribution/youtube-whitelist" element={<YouTubeWhitelistPage />} />
+                    <Route path="/distribution/notifications" element={<NotificationsPage />} />
                     <Route path="/distribution/entities" element={<EntitiesPage />} />
                     <Route path="/distribution/releases" element={<ReleasesPage />} />
                     <Route path="/distribution/releases/:id" element={<ReleaseDetailPage />} />

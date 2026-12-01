@@ -377,6 +377,51 @@ export class WorkplaceClient {
     return (body ?? {}) as Record<string, unknown>;
   }
 
+  // ---------- 用户侧扩展（仪表盘 / 通知 / 资料 / YouTube 白名单） ----------
+
+  /** 创作者仪表盘摘要，对齐上游 `GET /api/mobile/v1/dashboard/summary`。 */
+  async dashboardSummary(): Promise<Record<string, unknown>> {
+    const { body } = await this.request("/api/mobile/v1/dashboard/summary");
+    return (this.unwrap(body) ?? {}) as Record<string, unknown>;
+  }
+
+  /** 通知中心（由发行审计流水派生），对齐上游 `GET /api/mobile/v1/notifications`。 */
+  async notifications(params: { page?: number; pageSize?: number }): Promise<WorkplacePage<unknown>> {
+    const { body } = await this.request("/api/mobile/v1/notifications", {
+      query: { page: params.page, page_size: params.pageSize },
+    });
+    const items = (this.unwrap(body) as unknown[]) ?? [];
+    return { items: Array.isArray(items) ? items : [], ...this.pagination(body, Array.isArray(items) ? items : []) };
+  }
+
+  /** 更新个人资料（昵称），对齐上游 `POST /api/profile/update`。 */
+  async updateProfile(payload: { nickname: string }): Promise<void> {
+    await this.request("/api/profile/update", { method: "POST", body: payload });
+  }
+
+  /** YouTube 白名单列表，对齐上游 `GET /api/youtube/whitelist`。 */
+  async youtubeWhitelist(): Promise<{ items: unknown[]; count: number }> {
+    const { body } = await this.request("/api/youtube/whitelist");
+    const d = (body ?? {}) as Record<string, unknown>;
+    const items = Array.isArray(d.items) ? d.items : [];
+    return { items, count: typeof d.count === "number" ? d.count : items.length };
+  }
+
+  /** 提交 YouTube 白名单申请，对齐上游 `POST /api/youtube/whitelist`。 */
+  async createYoutubeWhitelist(payload: { videoUrl: string; isrc: string }): Promise<Record<string, unknown>> {
+    const { body } = await this.request("/api/youtube/whitelist", {
+      method: "POST",
+      body: { video_url: payload.videoUrl, isrc: payload.isrc },
+    });
+    return (body ?? {}) as Record<string, unknown>;
+  }
+
+  /** 刷新单条白名单上游状态，对齐上游 `POST /api/youtube/whitelist/{id}/refresh`。 */
+  async refreshYoutubeWhitelist(id: number): Promise<Record<string, unknown>> {
+    const { body } = await this.request(`/api/youtube/whitelist/${id}/refresh`, { method: "POST" });
+    return (body ?? {}) as Record<string, unknown>;
+  }
+
   // ---------- 只读（收益） ----------
   // 对齐上游收益页（`/revenue`）所用的非移动端点：summary 返回完整门店分布
   //（移动网关只取前 5），trends 返回逐条销售流水（移动网关仅返回按月聚合值）。
