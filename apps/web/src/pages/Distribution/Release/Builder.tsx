@@ -61,7 +61,11 @@ const FREQUENT_LANGUAGE_CODES = ["zxx", "en", "zh", "cmn", "cmn_hans", "cmn_hant
 type Step = 1 | 2 | 3 | 4;
 
 function todayIso(): string {
-  return new Date().toISOString().slice(0, 10);
+  // 必须用本地日期：toISOString 为 UTC，东八区 00:00–08:00 会滞后一天
+  const d = new Date();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${d.getFullYear()}-${m}-${day}`;
 }
 
 /** 发行级表单（对齐上游 `form` 对象，仅保留草稿可编辑字段）。 */
@@ -206,9 +210,20 @@ export function ReleaseBuilderPage(): React.ReactElement {
   // 备选作品弹窗
   const [candidatesOpen, setCandidatesOpen] = useState(false);
 
+  // 自动保存基线：保存成功或重新载入草稿后更新，避免重复提交
+  const savedFormSig = useRef<string>("");
+  const latestFormSig = useRef<string>("");
+  const autoSaving = useRef(false);
+  const busyRef = useRef(busy);
+  busyRef.current = busy;
+
   const applyDraft = useCallback((d: ReleaseDraftDto) => {
+    const nextForm = formFromDraft(d);
     setDraft(d);
-    setForm(formFromDraft(d));
+    setForm(nextForm);
+    const sig = JSON.stringify(nextForm);
+    savedFormSig.current = sig;
+    latestFormSig.current = sig;
   }, []);
 
   const loadDraft = useCallback(async (id: number): Promise<ReleaseDraftDto | null> => {
@@ -242,6 +257,28 @@ export function ReleaseBuilderPage(): React.ReactElement {
   const editable = !!draft && (draft.status === "DRAFT" || draft.status === "FIX_REQUIRED");
   const today = todayIso();
 
+  // 第 1/2 步自动保存：停止输入 1.2s 后落盘，避免刷新/切换丢失修改
+  latestFormSig.current = form ? JSON.stringify(form) : "";
+  useEffect(() => {
+    if (!form || !draft || releaseId == null || !editable) return;
+    const sig = latestFormSig.current;
+    if (!sig || sig === savedFormSig.current) return;
+    const timer = setTimeout(() => {
+      if (autoSaving.current || busyRef.current) return;
+      if (latestFormSig.current !== sig) return; // 仍在输入，等下一轮
+      autoSaving.current = true;
+      void api.patchRelease(releaseId, buildReleasePatch(form))
+        .then(d => {
+          savedFormSig.current = sig;
+          // 期间没有新的本地修改才回填服务端结果，避免打断输入
+          if (latestFormSig.current === sig) applyDraft(d);
+        })
+        .catch(() => { /* 自动保存静默失败；显式保存/下一步会提示具体错误 */ })
+        .finally(() => { autoSaving.current = false; });
+    }, 1200);
+    return () => clearTimeout(timer);
+  }, [form, draft, editable, releaseId, api, applyDraft]);
+
   // ===== 门控（严格对齐上游）=====
   const gate = useMemo<{ ok: boolean; reason: string | null }>(() => {
     if (!form || !draft) return { ok: false, reason: null };
@@ -250,7 +287,8 @@ export function ReleaseBuilderPage(): React.ReactElement {
       return { ok, reason: ok ? null : tr("builder.gate.title") };
     }
     if (step === 2) {
-      const ok = !!form.release_date && form.release_date >= today;
+      // 对齐上游 nextStep：发行日期可留空，仅拒绝早于今天的日期
+      const ok = !form.release_date || form.release_date >= today;
       return { ok, reason: ok ? null : tr("builder.gate.release_date") };
     }
     if (step === 3) {
@@ -304,6 +342,21 @@ export function ReleaseBuilderPage(): React.ReactElement {
     } catch (e) { setErr(errText(e)); }
     finally { setBusy(false); }
   }, [api, releaseId, errText, toast, tr]);
+
+  /** 查询实体是否已同步到分销（MMD），用于第 2 步的未同步告警。 */
+  const loadEntitySyncState = useCallback(async (id: number): Promise<{ synced: boolean; externalId: string | null }> => {
+    const d = await api.entityDetail(id);
+    const mm = d.move_music;
+    const status = (mm?.sync_status ?? "").toLowerCase();
+    return {
+      synced: Boolean(mm?.external_id) || status === "synced" || status === "mapped",
+      externalId: mm?.external_id ?? null,
+    };
+  }, [api]);
+
+  const syncEntity = useCallback(async (id: number): Promise<void> => {
+    await api.syncEntity(id);
+  }, [api]);
 
   const uploadTracks = useCallback(async (files: File[]): Promise<void> => {
     if (releaseId == null) return;
@@ -444,6 +497,8 @@ export function ReleaseBuilderPage(): React.ReactElement {
             return e;
           }}
           onUploadEvidence={uploadEvidence}
+          onLoadEntitySync={loadEntitySyncState}
+          onSyncEntity={syncEntity}
         />
       ) : null}
 
@@ -507,6 +562,7 @@ export function ReleaseBuilderPage(): React.ReactElement {
           draft={draft} form={form} tr={tr} lang={lang} busy={busy} today={today}
           genres={genres} dspRules={dspRules} qc={qc} estimate={estimate} result={submitResult}
           artists={artists} labels={labels} publishers={publishers}
+          onViewDetail={() => nav(`/distribution/releases/${releaseId}`)}
           onLoadSync={() => api.syncStatus(releaseId)}
           onRun={async () => {
             setBusy(true); setErr(null);
@@ -824,6 +880,8 @@ function MetadataStep(props: {
   onLoadSync: () => Promise<ReleaseSyncStatusDto>;
   onNewEntity: (entityType: WorkplaceEntityType, name: string) => Promise<EntitySummaryDto>;
   onUploadEvidence: (type: "license" | "proof_of_purchase", file: File) => Promise<void>;
+  onLoadEntitySync: (id: number) => Promise<{ synced: boolean; externalId: string | null }>;
+  onSyncEntity: (id: number) => Promise<void>;
 }): React.ReactElement {
   const { form, setForm, tr, disabled } = props;
   const topGenres = useMemo(() => props.genres.filter(g => g.depth === 0), [props.genres]);
@@ -866,15 +924,27 @@ function MetadataStep(props: {
           <span className="label-mono">{tr("builder.metadata.entities_heading")}</span>
         </div>
         <div className="grid grid-cols-1 gap-5 p-6 md:grid-cols-2">
-          <EntitySelect label={tr("builder.metadata.artist")} value={form.primary_artist_id} disabled={disabled}
-            onChange={v => setForm(f => f && { ...f, primary_artist_id: v })} items={props.artists} tr={tr}
-            onCreate={n => props.onNewEntity("artist", n)} />
-          <EntitySelect label={tr("builder.metadata.label")} value={form.label_id} disabled={disabled}
-            onChange={v => setForm(f => f && { ...f, label_id: v })} items={props.labels} tr={tr}
-            onCreate={n => props.onNewEntity("label", n)} />
-          <EntitySelect label={tr("builder.metadata.publisher_entity")} value={form.publisher_id} disabled={disabled}
-            onChange={v => setForm(f => f && { ...f, publisher_id: v })} items={props.publishers} tr={tr}
-            onCreate={n => props.onNewEntity("publisher", n)} />
+          <div>
+            <EntitySelect label={tr("builder.metadata.artist")} value={form.primary_artist_id} disabled={disabled}
+              onChange={v => setForm(f => f && { ...f, primary_artist_id: v })} items={props.artists} tr={tr}
+              onCreate={n => props.onNewEntity("artist", n)} />
+            <EntitySyncBadge tr={tr} entityId={form.primary_artist_id} disabled={disabled}
+              onLoad={props.onLoadEntitySync} onSync={props.onSyncEntity} />
+          </div>
+          <div>
+            <EntitySelect label={tr("builder.metadata.label")} value={form.label_id} disabled={disabled}
+              onChange={v => setForm(f => f && { ...f, label_id: v })} items={props.labels} tr={tr}
+              onCreate={n => props.onNewEntity("label", n)} />
+            <EntitySyncBadge tr={tr} entityId={form.label_id} disabled={disabled}
+              onLoad={props.onLoadEntitySync} onSync={props.onSyncEntity} />
+          </div>
+          <div>
+            <EntitySelect label={tr("builder.metadata.publisher_entity")} value={form.publisher_id} disabled={disabled}
+              onChange={v => setForm(f => f && { ...f, publisher_id: v })} items={props.publishers} tr={tr}
+              onCreate={n => props.onNewEntity("publisher", n)} />
+            <EntitySyncBadge tr={tr} entityId={form.publisher_id} disabled={disabled}
+              onLoad={props.onLoadEntitySync} onSync={props.onSyncEntity} />
+          </div>
           <label className="block">
             <span className="label-mono">{tr("builder.metadata.publisher_name")}</span>
             <input className={INPUT + " mt-1.5"} style={borderStyle} value={form.publisher} disabled={disabled}
@@ -2337,6 +2407,7 @@ function SubmitStep(props: {
   onRun: () => Promise<void>;
   onLoadSync: () => Promise<ReleaseSyncStatusDto>;
   onSubmit: () => Promise<void>;
+  onViewDetail: () => void;
 }): React.ReactElement {
   const { draft, form, tr } = props;
 
@@ -2357,25 +2428,80 @@ function SubmitStep(props: {
     return props.dspRules.filter(r => r.is_mandatory && !selected.has(r.store_id)).map(r => r.dsp_name);
   }, [props.dspRules, form.move_music_stores]);
 
-  const checks = useMemo(() => {
+  const checks = useMemo<Array<{ key: string; ok: boolean; detail?: string }>>(() => {
+    const trackNames = (list: ReleaseDraftTrackDto[]): string => list.map(t => t.title || `#${t.id}`).join("、");
+    const rolesOf = (cs: ContributorDto[]): Set<string> =>
+      new Set(cs.map(c => (c.role ?? "").trim().toLowerCase()).filter(Boolean));
+
+    const missingAudio = draft.tracks.filter(t => !t.audio_url);
+    const missingAi = draft.tracks.filter(t => !(t.ai_declaration ?? "").trim());
+    const missingTrackGenre = draft.tracks.filter(t => !(t.genre_code ?? "").trim());
+    const missingTrackLanguage = draft.tracks.filter(t => !(t.language ?? "").trim());
+    const missingComposer = draft.tracks.filter(t => !rolesOf(t.contributors).has("composer"));
+    const missingLyricist = draft.tracks.filter(t =>
+      (t.language ?? "").trim().toLowerCase() !== "zxx" && !rolesOf(t.contributors).has("lyricist"));
+    const unnamedTrackContributor = draft.tracks.filter(t =>
+      t.contributors.some(c => !String(c.name ?? c.entity_name ?? "").trim() && c.entity_id == null));
+    const unnamedReleaseContributor = form.contributors.some(c =>
+      !String(c.name ?? c.entity_name ?? "").trim() && c.entity_id == null);
+
+    const oneTrackTitleOk = draft.tracks.length !== 1 || (() => {
+      const only = draft.tracks[0];
+      const trackTitle = (only?.title ?? "").trim().toLowerCase();
+      const releaseTitle = form.title.trim().toLowerCase();
+      return !trackTitle || !releaseTitle || trackTitle === releaseTitle;
+    })();
+    const appleStyleOk = !(draft.tracks.length > 1 && draft.tracks.some(t => /\s+track\s+\d+\s*$/i.test(t.title ?? "")));
+    const hasPrimaryArtistRole = (c: ContributorDto): boolean =>
+      c.entity_type === "artist" && (c.role ?? "").trim().toLowerCase() === "primary artist";
+    const compilationPrimaryOk = form.release_type !== "COMPILATION" || form.contributors.some(hasPrimaryArtistRole);
+    const strayPrimaryOk = form.release_type === "COMPILATION" || !form.contributors.some(hasPrimaryArtistRole);
+
+    const evidence = draft.declaration_evidence ?? {};
+    const declarationEvidenceOk = form.content_declaration == null
+      || ((form.content_declaration !== 4 || Boolean(evidence.license))
+        && (form.content_declaration !== 5 || Boolean(evidence.proof_of_purchase)));
+
+    const conflictingStores = form.youtube_declaration
+      ? []
+      : form.move_music_stores.filter(id => YOUTUBE_FALSE_EXCLUDED_STORE_IDS.includes(String(id)));
+    const conflictingStoreNames = conflictingStores.map(id =>
+      props.dspRules.find(r => r.store_id === String(id))?.dsp_name ?? String(id));
+
     const hasTitle = form.title.trim().length > 0 && form.title.trim() !== "Untitled Release";
     const hasCover = !!draft.cover_url;
     const hasTracks = draft.tracks.length > 0 && draft.tracks.length <= 20;
-    const hasDate = !!form.release_date && form.release_date >= props.today;
+    // 对齐上游 submitBlockingReason：发行日期非必填，仅拒绝早于今天的日期
+    const hasDate = !form.release_date || form.release_date >= props.today;
     const hasGenre = !!form.primary_genre;
     const hasStores = missingMandatoryStores.length === 0 && form.move_music_stores.length > 0;
     const hasDeclaration = form.content_declaration != null;
+
     return [
       { key: "title", ok: hasTitle },
       { key: "cover", ok: hasCover },
       { key: "tracks", ok: hasTracks },
+      { key: "audio", ok: missingAudio.length === 0, detail: trackNames(missingAudio) },
+      { key: "ai", ok: missingAi.length === 0, detail: trackNames(missingAi) },
+      { key: "track_genre", ok: missingTrackGenre.length === 0, detail: trackNames(missingTrackGenre) },
+      { key: "track_language", ok: missingTrackLanguage.length === 0, detail: trackNames(missingTrackLanguage) },
+      { key: "composer", ok: missingComposer.length === 0, detail: trackNames(missingComposer) },
+      { key: "lyricist", ok: missingLyricist.length === 0, detail: trackNames(missingLyricist) },
+      { key: "track_contributor", ok: unnamedTrackContributor.length === 0, detail: trackNames(unnamedTrackContributor) },
+      { key: "release_contributor", ok: !unnamedReleaseContributor },
+      { key: "one_track_title", ok: oneTrackTitleOk },
+      { key: "apple_style", ok: appleStyleOk },
+      { key: "compilation_primary", ok: compilationPrimaryOk },
+      { key: "stray_primary", ok: strayPrimaryOk },
       { key: "genre", ok: hasGenre },
       { key: "date", ok: hasDate },
-      { key: "stores", ok: hasStores },
+      { key: "stores", ok: hasStores, detail: missingMandatoryStores.join("、") },
+      { key: "store_conflict", ok: conflictingStores.length === 0, detail: conflictingStoreNames.join("、") },
       { key: "declaration", ok: hasDeclaration },
+      { key: "declaration_evidence", ok: declarationEvidenceOk },
       { key: "qc", ok: !!props.qc?.ok },
     ];
-  }, [draft, form, props.today, missingMandatoryStores, props.qc]);
+  }, [draft, form, props.today, props.dspRules, missingMandatoryStores, props.qc]);
 
   const ready = checks.every(c => c.ok);
 
@@ -2419,6 +2545,11 @@ function SubmitStep(props: {
           {props.result.upc_assigned ? <span>UPC: <b className="font-mono" style={{ color: "var(--fg-primary)" }}>{draft.upc ?? "—"}</b></span> : null}
           {props.result.remaining_quota != null ? <span>{tr("builder.review.balance")}: <b className="font-mono" style={{ color: "var(--fg-primary)" }}>{props.result.remaining_quota.toLocaleString()}</b></span> : null}
         </div>
+        <div className="mt-6 flex flex-wrap justify-center gap-3">
+          <button className="btn-primary" onClick={() => props.onViewDetail()}>
+            {tr("builder.submit.view_detail")}
+          </button>
+        </div>
       </section>
     );
   }
@@ -2458,9 +2589,16 @@ function SubmitStep(props: {
         </div>
         <div className="space-y-2 p-6">
           {checks.map(c => (
-            <div key={c.key} className="flex items-center gap-2 text-sm" style={{ color: "var(--fg-secondary)" }}>
-              {c.ok ? <CheckCircle2 size={15} style={{ color: "var(--success)" }} /> : <XCircle size={15} style={{ color: "#ef4444" }} />}
-              {tr(`builder.submit.check_${c.key}`)}
+            <div key={c.key} className="flex items-start gap-2 text-sm" style={{ color: "var(--fg-secondary)" }}>
+              {c.ok
+                ? <CheckCircle2 size={15} className="mt-0.5 shrink-0" style={{ color: "var(--success)" }} />
+                : <XCircle size={15} className="mt-0.5 shrink-0" style={{ color: "#ef4444" }} />}
+              <span className="min-w-0">
+                {tr(`builder.submit.check_${c.key}`)}
+                {!c.ok && c.detail ? (
+                  <span className="ml-2 text-xs" style={{ color: "var(--fg-muted)" }}>{c.detail}</span>
+                ) : null}
+              </span>
             </div>
           ))}
           <div className="flex items-center gap-2 pt-2 text-sm" style={{ color: "var(--fg-secondary)" }}>
@@ -2550,8 +2688,17 @@ function SubmitStep(props: {
                 <Metric label={tr("builder.review.balance")} value={props.estimate.balance != null ? props.estimate.balance.toLocaleString() : "—"} />
               </div>
               {props.estimate.sufficient === false ? (
-                <div className="mt-3 flex items-center gap-2 text-xs" style={{ color: "#ef4444" }}>
-                  <AlertCircle size={13} /> {tr("builder.review.insufficient")}
+                <div className="mt-3 rounded-md border px-4 py-3 text-xs" style={{ borderColor: "rgba(239,68,68,0.45)", backgroundColor: "rgba(239,68,68,0.07)" }}>
+                  <div className="flex items-center gap-2" style={{ color: "#ef4444" }}>
+                    <AlertCircle size={13} /> {tr("builder.review.insufficient")}
+                  </div>
+                  <div className="mt-2 flex flex-wrap gap-x-6 gap-y-1 font-mono" style={{ color: "var(--fg-secondary)" }}>
+                    <span>{tr("builder.review.required")}: <b style={{ color: "#ef4444" }}>{props.estimate.total_points.toLocaleString()}</b></span>
+                    <span>{tr("builder.review.available")}: <b style={{ color: "var(--fg-primary)" }}>{props.estimate.balance != null ? props.estimate.balance.toLocaleString() : "—"}</b></span>
+                    {props.estimate.balance != null ? (
+                      <span>{tr("builder.review.shortfall")}: <b style={{ color: "#ef4444" }}>{Math.max(0, props.estimate.total_points - props.estimate.balance).toLocaleString()}</b></span>
+                    ) : null}
+                  </div>
                 </div>
               ) : null}
             </div>
@@ -2581,6 +2728,75 @@ function SubmitStep(props: {
 }
 
 // ===== 通用小组件 =====
+function EntitySyncBadge(props: {
+  tr: Tr; entityId: string; disabled: boolean;
+  onLoad: (id: number) => Promise<{ synced: boolean; externalId: string | null }>;
+  onSync: (id: number) => Promise<void>;
+}): React.ReactElement | null {
+  const id = Number(props.entityId);
+  const valid = Number.isFinite(id) && id > 0;
+  const [state, setState] = useState<{ synced: boolean; externalId: string | null } | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [syncing, setSyncing] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const loadRef = useRef(props.onLoad);
+  loadRef.current = props.onLoad;
+
+  useEffect(() => {
+    if (!valid) { setState(null); setFailed(false); return; }
+    let alive = true;
+    setLoading(true);
+    setFailed(false);
+    void loadRef.current(id)
+      .then(s => { if (alive) setState(s); })
+      .catch(() => { if (alive) setFailed(true); })
+      .finally(() => { if (alive) setLoading(false); });
+    return () => { alive = false; };
+  }, [valid, id]);
+
+  async function sync(): Promise<void> {
+    if (!valid || syncing) return;
+    setSyncing(true);
+    setFailed(false);
+    try {
+      await props.onSync(id);
+      setState(await loadRef.current(id));
+    } catch {
+      setFailed(true);
+    } finally {
+      setSyncing(false);
+    }
+  }
+
+  if (!valid) return null;
+  if (loading) {
+    return <div className="mt-1.5 text-[10px]" style={{ color: "var(--fg-muted)" }}>{props.tr("builder.metadata.entity_sync_checking")}</div>;
+  }
+  if (state?.synced) {
+    return (
+      <div className="mt-1.5 flex items-center gap-1.5 text-[10px]" style={{ color: "var(--success)" }}>
+        <CheckCircle2 size={11} />
+        <span>{props.tr("builder.metadata.entity_synced")}{state.externalId ? ` · ${state.externalId}` : ""}</span>
+      </div>
+    );
+  }
+  if (state) {
+    return (
+      <div className="mt-1.5 rounded border px-2 py-1.5 text-[10px]"
+        style={{ borderColor: "rgba(245,158,11,0.35)", backgroundColor: "rgba(245,158,11,0.06)", color: "var(--warning, #f59e0b)" }}>
+        <div>{props.tr("builder.metadata.entity_not_synced")}</div>
+        <button type="button" className="mt-1 underline underline-offset-2 disabled:opacity-50"
+          style={{ color: "var(--accent)" }} disabled={props.disabled || syncing} onClick={() => void sync()}>
+          {syncing ? props.tr("builder.metadata.entity_syncing") : props.tr("builder.metadata.entity_sync")}
+        </button>
+      </div>
+    );
+  }
+  return failed
+    ? <div className="mt-1.5 text-[10px]" style={{ color: "var(--fg-muted)" }}>{props.tr("builder.metadata.entity_sync_failed")}</div>
+    : null;
+}
+
 function EntitySelect(props: {
   label: string; value: string; onChange: (v: string) => void; items: EntitySummaryDto[]; tr: Tr; disabled: boolean;
   onCreate: (name: string) => Promise<EntitySummaryDto>;

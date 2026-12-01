@@ -9,7 +9,8 @@ import { statusLabel } from "./index.js";
 
 type Tr = (k: string, o?: any) => string;
 
-const EDITABLE = new Set(["DRAFT", "FIX_REQUIRED", "PENDING_REVIEW"]);
+// 仅 DRAFT / FIX_REQUIRED 可编辑（与上游一致）；PENDING_REVIEW 之后只读
+const EDITABLE = new Set(["DRAFT", "FIX_REQUIRED"]);
 
 /** 上游 MMD（Move Music Distribution）分发状态主线，顺序对齐上游 admin mmStatusSteps。 */
 const MMD_STEPS = ["offline", "ready", "approval", "locked", "delivering", "distributed", "live"] as const;
