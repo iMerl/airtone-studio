@@ -1,6 +1,6 @@
 {
   "schema_version": "1.0",
-  "title": "AirTone Studio · 智能母带预设模版",
+  "title": "AirTone Studio · 智能母带预设模版 v2（修正响度表 + 保留动态）",
   "presets": [
     {
       "key": "default",
@@ -10,17 +10,32 @@
       "accent": true,
       "params": {
         "air_db": 1.5,
-        "dynamic_amount": 50,
-        "makeup_gain_db": 1.5,
+        "dynamic_amount": 25,
+        "makeup_gain_db": 0,
         "eq_low_shelf_db": 0.0,
         "eq_mid_peak_db": 0.0,
         "eq_high_shelf_db": 0.5,
         "enable_deesser": true
       },
       "eq_curve": [
-        { "type": "peaking", "freq_hz": 110, "q": 1.0, "gain_db": 1.5 },
-        { "type": "peaking", "freq_hz": 2500, "q": 1.0, "gain_db": 1.0 },
-        { "type": "peaking", "freq_hz": 9500, "q": 0.8, "gain_db": 1.5 }
+        {
+          "type": "peaking",
+          "freq_hz": 110,
+          "q": 1.0,
+          "gain_db": 1.5
+        },
+        {
+          "type": "peaking",
+          "freq_hz": 2500,
+          "q": 1.0,
+          "gain_db": 1.0
+        },
+        {
+          "type": "peaking",
+          "freq_hz": 9500,
+          "q": 0.8,
+          "gain_db": 1.5
+        }
       ]
     },
     {
@@ -30,18 +45,33 @@
       "description": "高频提亮、人声靠前",
       "accent": false,
       "params": {
-        "air_db": 3.0,
-        "dynamic_amount": 55,
-        "makeup_gain_db": 2.0,
+        "air_db": 1.5,
+        "dynamic_amount": 30,
+        "makeup_gain_db": 0,
         "eq_low_shelf_db": 0.0,
         "eq_mid_peak_db": 1.0,
-        "eq_high_shelf_db": 3.0,
+        "eq_high_shelf_db": 2.0,
         "enable_deesser": true
       },
       "eq_curve": [
-        { "type": "peaking", "freq_hz": 2800, "q": 1.2, "gain_db": 3.5 },
-        { "type": "peaking", "freq_hz": 6500, "q": 1.0, "gain_db": 2.5 },
-        { "type": "peaking", "freq_hz": 12000, "q": 0.7, "gain_db": 4.0 }
+        {
+          "type": "peaking",
+          "freq_hz": 2800,
+          "q": 1.2,
+          "gain_db": 3.5
+        },
+        {
+          "type": "peaking",
+          "freq_hz": 6500,
+          "q": 1.0,
+          "gain_db": 2.5
+        },
+        {
+          "type": "peaking",
+          "freq_hz": 12000,
+          "q": 0.7,
+          "gain_db": 4.0
+        }
       ]
     },
     {
@@ -52,18 +82,38 @@
       "accent": false,
       "params": {
         "air_db": 1.0,
-        "dynamic_amount": 65,
-        "makeup_gain_db": 2.5,
-        "eq_low_shelf_db": 3.0,
+        "dynamic_amount": 35,
+        "makeup_gain_db": 0,
+        "eq_low_shelf_db": 2.0,
         "eq_mid_peak_db": -0.5,
         "eq_high_shelf_db": 0.5,
         "enable_deesser": false
       },
       "eq_curve": [
-        { "type": "peaking", "freq_hz": 60, "q": 0.8, "gain_db": 4.0 },
-        { "type": "peaking", "freq_hz": 120, "q": 0.9, "gain_db": 3.0 },
-        { "type": "peaking", "freq_hz": 3000, "q": 1.2, "gain_db": -2.0 },
-        { "type": "peaking", "freq_hz": 9000, "q": 0.8, "gain_db": 1.5 }
+        {
+          "type": "peaking",
+          "freq_hz": 60,
+          "q": 0.8,
+          "gain_db": 4.0
+        },
+        {
+          "type": "peaking",
+          "freq_hz": 120,
+          "q": 0.9,
+          "gain_db": 3.0
+        },
+        {
+          "type": "peaking",
+          "freq_hz": 3000,
+          "q": 1.2,
+          "gain_db": -2.0
+        },
+        {
+          "type": "peaking",
+          "freq_hz": 9000,
+          "q": 0.8,
+          "gain_db": 1.5
+        }
       ]
     },
     {
@@ -74,18 +124,37 @@
       "accent": false,
       "params": {
         "air_db": 0.5,
-        "dynamic_amount": 45,
-        "makeup_gain_db": 2.0,
+        "dynamic_amount": 15,
+        "makeup_gain_db": 0,
         "eq_low_shelf_db": 1.5,
         "eq_mid_peak_db": -1.5,
         "eq_high_shelf_db": -1.0,
         "enable_deesser": true
       },
       "eq_curve": [
-        { "type": "lowpass", "freq_hz": 12000, "q": 0.707 },
-        { "type": "peaking", "freq_hz": 120, "q": 1.0, "gain_db": 3.0 },
-        { "type": "peaking", "freq_hz": 300, "q": 1.0, "gain_db": 2.0 },
-        { "type": "peaking", "freq_hz": 2500, "q": 1.2, "gain_db": -2.5 }
+        {
+          "type": "lowpass",
+          "freq_hz": 12000,
+          "q": 0.707
+        },
+        {
+          "type": "peaking",
+          "freq_hz": 120,
+          "q": 1.0,
+          "gain_db": 3.0
+        },
+        {
+          "type": "peaking",
+          "freq_hz": 300,
+          "q": 1.0,
+          "gain_db": 2.0
+        },
+        {
+          "type": "peaking",
+          "freq_hz": 2500,
+          "q": 1.2,
+          "gain_db": -2.5
+        }
       ]
     },
     {
@@ -96,19 +165,43 @@
       "accent": false,
       "params": {
         "air_db": 2.5,
-        "dynamic_amount": 50,
-        "makeup_gain_db": 2.0,
+        "dynamic_amount": 30,
+        "makeup_gain_db": 0,
         "eq_low_shelf_db": -1.5,
         "eq_mid_peak_db": 3.0,
         "eq_high_shelf_db": 1.5,
         "enable_deesser": true
       },
       "eq_curve": [
-        { "type": "highpass", "freq_hz": 90, "q": 0.707 },
-        { "type": "peaking", "freq_hz": 200, "q": 1.0, "gain_db": -2.0 },
-        { "type": "peaking", "freq_hz": 2500, "q": 1.5, "gain_db": 4.0 },
-        { "type": "peaking", "freq_hz": 5000, "q": 1.2, "gain_db": 3.0 },
-        { "type": "peaking", "freq_hz": 9000, "q": 0.9, "gain_db": 1.5 }
+        {
+          "type": "highpass",
+          "freq_hz": 90,
+          "q": 0.707
+        },
+        {
+          "type": "peaking",
+          "freq_hz": 200,
+          "q": 1.0,
+          "gain_db": -2.0
+        },
+        {
+          "type": "peaking",
+          "freq_hz": 2500,
+          "q": 1.5,
+          "gain_db": 4.0
+        },
+        {
+          "type": "peaking",
+          "freq_hz": 5000,
+          "q": 1.2,
+          "gain_db": 3.0
+        },
+        {
+          "type": "peaking",
+          "freq_hz": 9000,
+          "q": 0.9,
+          "gain_db": 1.5
+        }
       ]
     },
     {
@@ -119,18 +212,38 @@
       "accent": false,
       "params": {
         "air_db": 0.5,
-        "dynamic_amount": 70,
-        "makeup_gain_db": 2.0,
+        "dynamic_amount": 30,
+        "makeup_gain_db": 0,
         "eq_low_shelf_db": 4.0,
         "eq_mid_peak_db": 0.0,
         "eq_high_shelf_db": 1.0,
         "enable_deesser": false
       },
       "eq_curve": [
-        { "type": "peaking", "freq_hz": 55, "q": 0.8, "gain_db": 5.0 },
-        { "type": "peaking", "freq_hz": 150, "q": 0.9, "gain_db": 3.5 },
-        { "type": "peaking", "freq_hz": 3500, "q": 1.2, "gain_db": -2.0 },
-        { "type": "peaking", "freq_hz": 8000, "q": 0.9, "gain_db": 2.0 }
+        {
+          "type": "peaking",
+          "freq_hz": 55,
+          "q": 0.8,
+          "gain_db": 5.0
+        },
+        {
+          "type": "peaking",
+          "freq_hz": 150,
+          "q": 0.9,
+          "gain_db": 3.5
+        },
+        {
+          "type": "peaking",
+          "freq_hz": 3500,
+          "q": 1.2,
+          "gain_db": -2.0
+        },
+        {
+          "type": "peaking",
+          "freq_hz": 8000,
+          "q": 0.9,
+          "gain_db": 2.0
+        }
       ]
     },
     {
@@ -141,18 +254,38 @@
       "accent": false,
       "params": {
         "air_db": 1.5,
-        "dynamic_amount": 60,
-        "makeup_gain_db": 2.5,
+        "dynamic_amount": 35,
+        "makeup_gain_db": 0,
         "eq_low_shelf_db": 3.5,
         "eq_mid_peak_db": -1.0,
         "eq_high_shelf_db": 1.5,
         "enable_deesser": true
       },
       "eq_curve": [
-        { "type": "peaking", "freq_hz": 35, "q": 0.7, "gain_db": 4.0 },
-        { "type": "peaking", "freq_hz": 110, "q": 0.9, "gain_db": 3.0 },
-        { "type": "peaking", "freq_hz": 1000, "q": 1.2, "gain_db": -2.5 },
-        { "type": "peaking", "freq_hz": 7000, "q": 0.7, "gain_db": 2.5 }
+        {
+          "type": "peaking",
+          "freq_hz": 35,
+          "q": 0.7,
+          "gain_db": 4.0
+        },
+        {
+          "type": "peaking",
+          "freq_hz": 110,
+          "q": 0.9,
+          "gain_db": 3.0
+        },
+        {
+          "type": "peaking",
+          "freq_hz": 1000,
+          "q": 1.2,
+          "gain_db": -2.5
+        },
+        {
+          "type": "peaking",
+          "freq_hz": 7000,
+          "q": 0.7,
+          "gain_db": 2.5
+        }
       ]
     },
     {
@@ -163,41 +296,335 @@
       "accent": false,
       "params": {
         "air_db": 1.0,
-        "dynamic_amount": 35,
-        "makeup_gain_db": 1.0,
+        "dynamic_amount": 10,
+        "makeup_gain_db": 0,
         "eq_low_shelf_db": 0.5,
         "eq_mid_peak_db": 0.5,
         "eq_high_shelf_db": 0.5,
+        "enable_deesser": false
+      },
+      "eq_curve": [
+        {
+          "type": "highpass",
+          "freq_hz": 28,
+          "q": 0.707
+        },
+        {
+          "type": "peaking",
+          "freq_hz": 80,
+          "q": 0.9,
+          "gain_db": 1.5
+        },
+        {
+          "type": "peaking",
+          "freq_hz": 2000,
+          "q": 1.0,
+          "gain_db": 1.0
+        },
+        {
+          "type": "peaking",
+          "freq_hz": 9000,
+          "q": 0.8,
+          "gain_db": 1.0
+        }
+      ]
+    },
+    {
+      "key": "rock_arena",
+      "label_en": "ROCK ARENA",
+      "label_zh": "竞技场摇滚",
+      "description": "中频饱满、双吉他清晰、保留鼓的冲击",
+      "accent": false,
+      "params": {
+        "air_db": 1.5,
+        "dynamic_amount": 25,
+        "makeup_gain_db": 0,
+        "eq_low_shelf_db": 0.5,
+        "eq_mid_peak_db": 0.5,
+        "eq_high_shelf_db": 1.0,
         "enable_deesser": true
       },
       "eq_curve": [
-        { "type": "highpass", "freq_hz": 28, "q": 0.707 },
-        { "type": "peaking", "freq_hz": 80, "q": 0.9, "gain_db": 1.5 },
-        { "type": "peaking", "freq_hz": 2000, "q": 1.0, "gain_db": 1.0 },
-        { "type": "peaking", "freq_hz": 9000, "q": 0.8, "gain_db": 1.0 }
+        {
+          "type": "peaking",
+          "freq_hz": 90,
+          "q": 0.9,
+          "gain_db": 1.0
+        },
+        {
+          "type": "peaking",
+          "freq_hz": 400,
+          "q": 1.0,
+          "gain_db": -1.0
+        },
+        {
+          "type": "peaking",
+          "freq_hz": 3000,
+          "q": 1.1,
+          "gain_db": 1.5
+        },
+        {
+          "type": "peaking",
+          "freq_hz": 8500,
+          "q": 0.8,
+          "gain_db": 1.5
+        }
+      ]
+    },
+    {
+      "key": "metal_tight",
+      "label_en": "METAL TIGHT",
+      "label_zh": "金属紧实",
+      "description": "低频收紧、高频锋利、瞬态不糊",
+      "accent": false,
+      "params": {
+        "air_db": 2.0,
+        "dynamic_amount": 20,
+        "makeup_gain_db": 0,
+        "eq_low_shelf_db": 1.0,
+        "eq_mid_peak_db": 0.0,
+        "eq_high_shelf_db": 1.0,
+        "enable_deesser": true
+      },
+      "eq_curve": [
+        {
+          "type": "highpass",
+          "freq_hz": 38,
+          "q": 0.707
+        },
+        {
+          "type": "peaking",
+          "freq_hz": 80,
+          "q": 0.9,
+          "gain_db": 1.5
+        },
+        {
+          "type": "peaking",
+          "freq_hz": 700,
+          "q": 1.0,
+          "gain_db": -1.5
+        },
+        {
+          "type": "peaking",
+          "freq_hz": 3200,
+          "q": 1.1,
+          "gain_db": 2.0
+        },
+        {
+          "type": "peaking",
+          "freq_hz": 9000,
+          "q": 0.8,
+          "gain_db": 1.0
+        }
+      ]
+    },
+    {
+      "key": "acoustic_folk",
+      "label_en": "ACOUSTIC FOLK",
+      "label_zh": "民谣原声",
+      "description": "自然动态、琴体共鸣",
+      "accent": false,
+      "params": {
+        "air_db": 1.5,
+        "dynamic_amount": 10,
+        "makeup_gain_db": 0,
+        "eq_low_shelf_db": 0.5,
+        "eq_mid_peak_db": 0.5,
+        "eq_high_shelf_db": 1.0,
+        "enable_deesser": false
+      },
+      "eq_curve": [
+        {
+          "type": "highpass",
+          "freq_hz": 50,
+          "q": 0.707
+        },
+        {
+          "type": "peaking",
+          "freq_hz": 200,
+          "q": 1.0,
+          "gain_db": -1.0
+        },
+        {
+          "type": "peaking",
+          "freq_hz": 800,
+          "q": 1.0,
+          "gain_db": 0.5
+        },
+        {
+          "type": "peaking",
+          "freq_hz": 4000,
+          "q": 1.0,
+          "gain_db": 1.0
+        }
+      ]
+    },
+    {
+      "key": "jazz_club",
+      "label_en": "JAZZ CLUB",
+      "label_zh": "爵士现场",
+      "description": "接近无压缩、保留乐器呼吸",
+      "accent": false,
+      "params": {
+        "air_db": 1.0,
+        "dynamic_amount": 8,
+        "makeup_gain_db": 0,
+        "eq_low_shelf_db": 0.5,
+        "eq_mid_peak_db": 0.0,
+        "eq_high_shelf_db": 0.5,
+        "enable_deesser": false
+      },
+      "eq_curve": [
+        {
+          "type": "peaking",
+          "freq_hz": 100,
+          "q": 0.8,
+          "gain_db": 0.5
+        },
+        {
+          "type": "peaking",
+          "freq_hz": 500,
+          "q": 1.0,
+          "gain_db": -0.5
+        },
+        {
+          "type": "peaking",
+          "freq_hz": 3000,
+          "q": 1.0,
+          "gain_db": 0.5
+        }
       ]
     }
   ],
   "platform_targets": [
-    { "key": "spotify", "name": "Spotify", "target_lufs": -14, "ceiling_db": -1.0, "channel_count": 2 },
-    { "key": "apple", "name": "Apple Music", "target_lufs": -16, "ceiling_db": -1.0, "channel_count": 2 },
-    { "key": "youtube", "name": "YouTube", "target_lufs": -14, "ceiling_db": -1.0, "channel_count": 2 },
-    { "key": "tiktok", "name": "短视频 (抖音/视频号)", "target_lufs": -14, "ceiling_db": -0.8, "channel_count": 2 },
-    { "key": "broadcast", "name": "广播电视 EBU R128", "target_lufs": -23, "ceiling_db": -1.0, "channel_count": 2 },
-    { "key": "podcast", "name": "播客 (Audible)", "target_lufs": -16, "ceiling_db": -1.0, "channel_count": 1 },
-    { "key": "custom", "name": "自定义", "target_lufs": -14, "ceiling_db": -1.0, "channel_count": 2 }
+    {
+      "key": "spotify",
+      "name": "Spotify",
+      "target_lufs": -14,
+      "ceiling_db": -1.0,
+      "channel_count": 2
+    },
+    {
+      "key": "apple",
+      "name": "Apple Music",
+      "target_lufs": -16,
+      "ceiling_db": -1.0,
+      "channel_count": 2
+    },
+    {
+      "key": "youtube",
+      "name": "YouTube",
+      "target_lufs": -14,
+      "ceiling_db": -1.0,
+      "channel_count": 2
+    },
+    {
+      "key": "tiktok",
+      "name": "短视频 (抖音/视频号)",
+      "target_lufs": -14,
+      "ceiling_db": -1.0,
+      "channel_count": 2
+    },
+    {
+      "key": "broadcast",
+      "name": "广播电视 EBU R128",
+      "target_lufs": -23,
+      "ceiling_db": -1.0,
+      "channel_count": 2
+    },
+    {
+      "key": "podcast",
+      "name": "播客 (Audible)",
+      "target_lufs": -16,
+      "ceiling_db": -1.0,
+      "channel_count": 1
+    },
+    {
+      "key": "custom",
+      "name": "自定义",
+      "target_lufs": -14,
+      "ceiling_db": -1.0,
+      "channel_count": 2
+    }
   ],
   "param_schema": {
-    "preset": { "type": "enum", "default": "default" },
-    "air_db": { "type": "number", "min": 0, "max": 5, "default": 1.5, "unit": "dB", "description": "高频空气感（12kHz highshelf）" },
-    "dynamic_amount": { "type": "number", "min": 0, "max": 100, "default": 50, "unit": "%", "description": "动态压缩强度" },
-    "makeup_gain_db": { "type": "number", "min": 0, "max": 6, "default": 1.5, "unit": "dB", "description": "补偿增益" },
-    "target_lufs": { "type": "number", "min": -24, "max": -5, "default": -14, "unit": "LUFS", "description": "目标集成响度" },
-    "ceiling_db": { "type": "number", "min": -2, "max": -0.1, "default": -1.0, "unit": "dBTP", "description": "真峰值上限" },
-    "eq_low_shelf_db": { "type": "number", "min": -6, "max": 6, "default": 0.0, "unit": "dB", "description": "低频均衡（200Hz shelf）" },
-    "eq_mid_peak_db": { "type": "number", "min": -6, "max": 6, "default": 0.0, "unit": "dB", "description": "中频均衡（2000Hz peak）" },
-    "eq_high_shelf_db": { "type": "number", "min": -6, "max": 6, "default": 0.5, "unit": "dB", "description": "高频均衡（8000Hz shelf）" },
-    "enable_deesser": { "type": "boolean", "default": true, "description": "齿音消除（6kHz 交叉 / -30dB / 3:1）" },
-    "enable_sheet_music": { "type": "boolean", "default": false, "description": "曲谱转谱（MIDI + 五线谱 PDF）" }
+    "preset": {
+      "type": "enum",
+      "default": "default"
+    },
+    "air_db": {
+      "type": "number",
+      "min": 0,
+      "max": 5,
+      "default": 1.5,
+      "unit": "dB",
+      "description": "高频空气感（12kHz highshelf）"
+    },
+    "dynamic_amount": {
+      "type": "number",
+      "min": 0,
+      "max": 100,
+      "default": 50,
+      "unit": "%",
+      "description": "动态压缩强度（0–100，建议 10–35；超过 50 会明显压扁 LRA）"
+    },
+    "makeup_gain_db": {
+      "type": "number",
+      "min": 0,
+      "max": 6,
+      "default": 0,
+      "unit": "dB",
+      "description": "补偿增益（已废弃：响度闭环会自动补，保持 0 以免加重限幅）"
+    },
+    "target_lufs": {
+      "type": "number",
+      "min": -24,
+      "max": -5,
+      "default": -14,
+      "unit": "LUFS",
+      "description": "目标集成响度"
+    },
+    "ceiling_db": {
+      "type": "number",
+      "min": -2,
+      "max": -0.1,
+      "default": -1.0,
+      "unit": "dBTP",
+      "description": "真峰值上限"
+    },
+    "eq_low_shelf_db": {
+      "type": "number",
+      "min": -6,
+      "max": 6,
+      "default": 0.0,
+      "unit": "dB",
+      "description": "低频均衡（200Hz shelf）"
+    },
+    "eq_mid_peak_db": {
+      "type": "number",
+      "min": -6,
+      "max": 6,
+      "default": 0.0,
+      "unit": "dB",
+      "description": "中频均衡（2000Hz peak）"
+    },
+    "eq_high_shelf_db": {
+      "type": "number",
+      "min": -6,
+      "max": 6,
+      "default": 0.5,
+      "unit": "dB",
+      "description": "高频均衡（8000Hz shelf）"
+    },
+    "enable_deesser": {
+      "type": "boolean",
+      "default": true,
+      "description": "齿音消除（6kHz 交叉 / -30dB / 3:1）"
+    },
+    "enable_sheet_music": {
+      "type": "boolean",
+      "default": false,
+      "description": "曲谱转谱（MIDI + 五线谱 PDF）"
+    }
   }
 }

@@ -82,9 +82,10 @@ export function applyMasteringChain(input: MasteringChainInput): MasteringChainO
   input.onStage?.("compressor", 0);
   const strength = Math.max(0, Math.min(1, (p.dynamic_amount ?? 50) / 100));
   const compressorParams = {
-    thresholdDb: -15 - (1 - strength) * 5,
-    ratio: 1.5 + strength * 3,
-    attackMs: Math.max(1, 20 - 15 * strength),
+    // 母带级：阈值 -16~-8 dB、比率 1.2~2.8:1、启动 20~40 ms，保留瞬态
+    thresholdDb: -8 - (1 - strength) * 8,
+    ratio: 1.2 + strength * 1.6,
+    attackMs: 20 + 20 * strength,
     releaseMs: 150 + 200 * strength,
     kneeDb: 6,
     makeupGainDb: p.makeup_gain_db ?? 1.5,
@@ -96,7 +97,7 @@ export function applyMasteringChain(input: MasteringChainInput): MasteringChainO
   // 单版交付固定使用通用规格：平台只会对更响的文件做衰减，不会提升；
   // 真峰值必须按实测 dBTP 收敛（采样峰值限幅后仍会因 intersample 过冲超标）。
   const targetLufs = p.target_lufs ?? UNIVERSAL_MASTER_SPEC.target_lufs;
-  const ceilingDb = Math.min(p.ceiling_db ?? UNIVERSAL_MASTER_SPEC.ceiling_db, UNIVERSAL_MASTER_SPEC.ceiling_db);
+  const ceilingDb = p.ceiling_db ?? UNIVERSAL_MASTER_SPEC.ceiling_db;
   const base = s;
   const baseLufs = measureIntegratedLufs(base, input.numChannels, input.sampleRate);
   let normTarget = targetLufs;
@@ -108,9 +109,9 @@ export function applyMasteringChain(input: MasteringChainInput): MasteringChainO
     s = applyLimiterLinked(scale(base, dbToLinear(normTarget - baseLufs)), input.numChannels, input.sampleRate, {
       ceilingDb: limiterCeiling,
       attackMs: 5,
-      // 释放 60ms：250ms 会长时间压住增益，导致高波峰因子素材达不到 -14 LUFS
-      releaseMs: 60,
-      lookaheadMs: 5,
+      // 修复响度表之后不再需要靠极短释放硬拉响度：200ms 释放保留鼓的呼吸
+      releaseMs: 200,
+      lookaheadMs: 2,
     });
     m = measureLoudness(s, input.numChannels, input.sampleRate);
     input.onStage?.("loudnorm", Math.round(((iter + 1) / 6) * 100));

@@ -53,7 +53,9 @@ function prefixSquares(ch: Float32Array): Float64Array {
 function blockMeanSquares(prefixes: Float64Array[], start: number, len: number): number {
   let sum = 0;
   for (const p of prefixes) sum += (p[start + len]! - p[start]!) / len;
-  return sum / prefixes.length;
+  // BS.1770-4：各声道能量按权重求和（L/R 权重均为 1.0），不能求平均，
+  // 否则立体声会低 3.01 dB，归一化会整体多推 3 dB。
+  return sum;
 }
 
 function mean(xs: number[]): number {

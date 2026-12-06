@@ -16,7 +16,7 @@ export type MasteringPlatformKey = typeof PLATFORM_KEYS[number];
 // 真峰值取 -2.0 dBTP，为 AAC/Opus/Vorbis 有损转码的 intersample 过冲留余量。
 export const UNIVERSAL_MASTER_SPEC = {
   target_lufs: -14,
-  ceiling_db: -2.0,
+  ceiling_db: -1.0,
   sample_rate: 44100,
   bit_depth: 16,
   max_lra_lu: 8,
