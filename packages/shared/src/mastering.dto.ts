@@ -13,7 +13,7 @@ export type MasteringPlatformKey = typeof PLATFORM_KEYS[number];
 
 // ===== 通用单版交付规格（一次导出服务所有主流平台）=====
 // 取各平台归一目标中最响的一档（-14 LUFS），平台只会衰减、不会提升；
-// 真峰值取 -2.0 dBTP，为 AAC/Opus/Vorbis 有损转码的 intersample 过冲留余量。
+// 真峰值取 -1.0 dBTP，在满足平台归一化要求的同时，为 AAC/Opus/Vorbis 有损转码的 intersample 过冲留出安全余量。
 export const UNIVERSAL_MASTER_SPEC = {
   target_lufs: -14,
   ceiling_db: -1.0,
