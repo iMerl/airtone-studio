@@ -864,6 +864,8 @@ export class DistributionService {
       else if (dto.genre !== undefined) body.genre = dto.genre;
       if (dto.keywords !== undefined) body.keywords = dto.keywords;
       if (dto.caption !== undefined) body.caption = dto.caption;
+      // ISRC 由上游做归一化、重复校验与「系统分配锁定」校验；空字符串表示清空。
+      if (dto.isrc !== undefined) body.isrc = dto.isrc;
 
       if (dto.meta_data !== undefined || dto.ai_declaration !== undefined) {
         // 上游 meta_data 为整体替换，先读回现值再合并，避免丢失其他键

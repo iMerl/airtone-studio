@@ -543,6 +543,8 @@ export const TRACK_PATCH_DTO_SCHEMA = z.object({
   genre_code: z.string().nullable().optional(),
   keywords: z.string().nullable().optional(),
   caption: z.string().nullable().optional(),
+  /** 用户自有 ISRC；为空字符串表示清空，系统分配的 ISRC 不允许覆盖。 */
+  isrc: z.string().nullable().optional(),
   ai_declaration: z.enum(WORKPLACE_AI_DECLARATION).optional(),
   /** 曲目扩展元数据（整体替换，前端提交前需合并现值）。 */
   meta_data: z.record(z.unknown()).optional(),

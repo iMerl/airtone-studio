@@ -423,8 +423,8 @@ export function useDistributionErrorMessage(): (e: unknown) => string {
         const translated = translate(key);
         const hasTranslated = Boolean(translated) && translated !== key;
         const raw = (e.message ?? "").trim();
-        // 校验/额度等错误，上游 message 带有具体的缺失项与配额数字，必须透传给用户
-        if (["VALIDATION_FAILED", "QUOTA_INSUFFICIENT"].includes(e.code) && raw) {
+        // 校验/额度/冲突类错误，上游 message 带有具体的缺失项、配额数字或冲突对象，必须透传给用户
+        if (["VALIDATION_FAILED", "QUOTA_INSUFFICIENT", "CONFLICT"].includes(e.code) && raw) {
           return hasTranslated ? `${translated} ${raw}` : raw;
         }
         if (hasTranslated) return translated;
