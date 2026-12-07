@@ -1,8 +1,23 @@
-import { Injectable } from "@nestjs/common";
+import { ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import { InjectRepository } from "@nestjs/typeorm";
 import { Repository } from "typeorm";
+import * as fs from "fs/promises";
+import * as path from "path";
+import * as os from "os";
 import { TaskEntity } from "../../database/entities/all-entities";
 import { LIST_TASK_QUERY_SCHEMA, TASK_RO_SCHEMA, type ListTaskQuery, type TaskRO, type TaskListRO } from "@airtone/shared";
+
+// 解析工作区目录：与 upload.service / main.ts 的 {WORKSPACE}/{HOME} 占位规则保持一致
+function resolveDir(raw: string): string {
+  const ws = process.env.AIRTONE_WORKSPACE_ROOT?.trim() ? path.resolve(process.env.AIRTONE_WORKSPACE_ROOT.trim()) : process.cwd();
+  return raw.replace(/\{HOME\}/g, os.homedir()).replace(/\{WORKSPACE\}/g, ws);
+}
+
+// 仅允许删除 uploads / exports 目录内的路径，防止异常数据导致误删系统文件
+function isInside(target: string, dir: string): boolean {
+  const rel = path.relative(path.resolve(dir), path.resolve(target));
+  return rel !== "" && !rel.startsWith("..") && !path.isAbsolute(rel);
+}
 
 function formatDuration(s: number | null): string | null {
   if (s == null || isNaN(s)) return null;
@@ -68,6 +83,28 @@ export class TasksService {
     t.current_step = "cancelled";
     await this.tasksRepo.save(t);
     return toRO(t);
+  }
+
+  async remove(id: string): Promise<{ deleted: true }> {
+    const t = await this.tasksRepo.findOne({ where: { id } });
+    if (!t) throw new NotFoundException("任务不存在");
+    if (t.status === "pending" || t.status === "queued" || t.status === "processing") {
+      throw new ConflictException("任务处理中，请先取消后再删除");
+    }
+
+    const uploadDir = resolveDir(process.env.AIRTONE_UPLOAD_DIR ?? "{WORKSPACE}/workspace/uploads");
+    const exportDir = resolveDir(process.env.AIRTONE_EXPORT_DIR ?? "{WORKSPACE}/workspace/exports");
+
+    // 先清理本地文件；文件缺失或清理失败不阻断数据库记录删除
+    if (t.output_dir_abs && isInside(t.output_dir_abs, exportDir)) {
+      await fs.rm(t.output_dir_abs, { recursive: true, force: true }).catch(() => undefined);
+    }
+    if (t.input_object_key && isInside(t.input_object_key, uploadDir)) {
+      await fs.rm(t.input_object_key, { force: true }).catch(() => undefined);
+    }
+
+    await this.tasksRepo.delete({ id });
+    return { deleted: true };
   }
 
   async dashboard(): Promise<{ total: number; processing: number; completed_24h: number; failed: number; avg_mastering_ms: number; avg_aerotone_ms: number; recent: TaskRO[] }> {

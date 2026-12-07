@@ -91,7 +91,15 @@
     "desc": "全 {total} 件",
     "empty": "タスクなし",
     "detect_tab": "検出",
-    "cleanup_tab": "クリーニング"
+    "cleanup_tab": "クリーニング",
+    "delete": {
+      "action": "タスクを削除",
+      "title": "タスクを削除",
+      "confirm": "「{title}」を削除しますか？タスク記録とローカルの音声／書き出しファイルも削除されます。この操作は元に戻せません。",
+      "confirm_btn": "削除",
+      "cancel": "キャンセル",
+      "deleted": "タスクを削除しました"
+    }
   },
   "badge": "検査"
 }

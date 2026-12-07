@@ -453,7 +453,12 @@ export class WorkplaceClient {
     const { status, location } = await this.request("/release/new", { redirectManual: true });
     const match = location ? /\/release\/(\d+)\/edit/.exec(location) : null;
     if (!match) {
-      throw new WorkplaceError("UPSTREAM_ERROR", `草稿创建失败：未取得发行 ID（HTTP ${status}）`, status, location);
+      throw new WorkplaceError(
+        "UPSTREAM_ERROR",
+        `草稿创建失败：未取得发行 ID（HTTP ${status}）。请先确认已在「我的实体」创建并同步至少一个艺人、厂牌、发行商和贡献者。`,
+        status,
+        location,
+      );
     }
     return Number(match[1]);
   }

@@ -1,11 +1,12 @@
 import React, { useEffect, useMemo, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { useTranslation } from "react-i18next";
 import { motion } from "framer-motion";
 import {
-  ArrowLeft, Clock3, Download, FileJson, ShieldAlert, XCircle,
+  ArrowLeft, Clock3, Download, FileJson, ShieldAlert, XCircle, Trash2, Loader2,
 } from "lucide-react";
 import { useApiKey } from "@/contexts/ApiKeyContext";
+import { useToast } from "@/components/ui/toast";
 import { SpectrumChart } from "../components/SpectrumChart";
 import type { CleanupReport, ForensicsReport, ForensicsSignal, TaskRO } from "@airtone/shared";
 
@@ -21,8 +22,12 @@ export function ForensicsDetailPage(): React.ReactElement {
   const { t } = useTranslation(["forensics", "common"]);
   const { taskId } = useParams<{ taskId: string }>();
   const { fetchWithAuth } = useApiKey();
+  const nav = useNavigate();
+  const toast = useToast();
   const [task, setTask] = useState<TaskRO | null>(null);
   const [tick, setTick] = useState(0);
+  const [pendingDelete, setPendingDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     if (!taskId) return;
@@ -39,6 +44,25 @@ export function ForensicsDetailPage(): React.ReactElement {
   }, [task?.status]);
 
   const isCleanup = task?.module === "cleanup";
+  const backRoute = isCleanup ? "/forensics/tasks?tab=cleanup" : "/forensics/tasks";
+  const isActive = task?.status === "pending" || task?.status === "queued" || task?.status === "processing";
+
+  const confirmDelete = async (): Promise<void> => {
+    if (!taskId) return;
+    setDeleting(true);
+    try {
+      const res = await fetchWithAuth(`/api/tasks/${taskId}`, { method: "DELETE" });
+      if (!res.ok) {
+        const body = await res.json().catch(() => null);
+        throw new Error(body?.message ?? t("forensics:list.delete.action"));
+      }
+      toast.success({ title: t("forensics:list.delete.deleted") });
+      nav(backRoute);
+    } catch (e) {
+      toast.error({ title: e instanceof Error ? e.message : t("forensics:list.delete.action") });
+      setDeleting(false);
+    }
+  };
   const detectionReport = useMemo<ForensicsReport | null>(() => {
     const raw = task?.reports?.forensics;
     return raw && typeof raw === "object" ? raw as ForensicsReport : null;
@@ -54,10 +78,15 @@ export function ForensicsDetailPage(): React.ReactElement {
   return (
     <div className="mx-auto max-w-6xl px-6 py-8 space-y-6">
       <div className="flex items-center justify-between">
-        <Link to={isCleanup ? "/forensics/tasks?tab=cleanup" : "/forensics/tasks"} className="btn-ghost">
+        <Link to={backRoute} className="btn-ghost">
           <ArrowLeft size={14} /> {t("forensics:list.title_zh")}
         </Link>
         <div className="flex items-center gap-2">
+          {task && !isActive ? (
+            <button className="btn-ghost" style={{ color: "var(--error)" }} onClick={() => setPendingDelete(true)}>
+              <Trash2 size={14} /> {t("forensics:list.delete.action")}
+            </button>
+          ) : null}
           <span className="chip" style={{ color: s.fg, borderColor: s.border, backgroundColor: s.bg }}>{status}</span>
           <span className="font-mono text-[10px] uppercase tracking-widest" style={{ color: "var(--fg-muted)" }}>{task?.duration_fmt ?? "—"}</span>
         </div>
@@ -93,6 +122,31 @@ export function ForensicsDetailPage(): React.ReactElement {
       {status === "completed" && !detectionReport && !cleanupReport && (
         <section className="panel p-8 text-center text-sm" style={{ color: "var(--fg-muted)" }}>{t("forensics:report.no_report")}</section>
       )}
+
+      {pendingDelete ? (
+        <div
+          className="fixed inset-0 z-[90] flex items-center justify-center bg-black/60 p-4"
+          onClick={() => (deleting ? undefined : setPendingDelete(false))}
+        >
+          <div className="panel w-full max-w-sm p-6" onClick={e => e.stopPropagation()}>
+            <div className="text-lg" style={{ color: "var(--fg-primary)" }}>{t("forensics:list.delete.title")}</div>
+            <p className="mt-2 text-sm" style={{ color: "var(--fg-secondary)" }}>
+              {t("forensics:list.delete.confirm", { title: task?.title ?? "" })}
+            </p>
+            <div className="mt-5 flex justify-end gap-2">
+              <button className="btn-ghost" disabled={deleting} onClick={() => setPendingDelete(false)}>{t("forensics:list.delete.cancel")}</button>
+              <button
+                className="btn-primary"
+                disabled={deleting}
+                style={{ backgroundColor: "rgba(239,68,68,0.9)", borderColor: "rgba(239,68,68,0.9)" }}
+                onClick={() => void confirmDelete()}
+              >
+                {deleting ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />} {t("forensics:list.delete.confirm_btn")}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

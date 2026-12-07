@@ -58,6 +58,11 @@
     "report_dynamic_range": "动态范围",
     "download_all": "打包下载全部",
     "retry": "重试此任务",
-    "new_task": "新建同参数任务"
+    "new_task": "新建同参数任务",
+    "delete": "删除任务",
+    "delete_confirm": "确定要删除此任务吗？任务记录与本地音频 / 导出文件将一并删除，该操作不可撤销。",
+    "delete_btn": "删除",
+    "delete_cancel": "取消",
+    "deleted": "任务已删除"
   }
 }

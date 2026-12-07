@@ -58,6 +58,11 @@
     "report_dynamic_range": "Dynamic Range",
     "download_all": "Download All (ZIP)",
     "retry": "Retry This Task",
-    "new_task": "New Task With Same Params"
+    "new_task": "New Task With Same Params",
+    "delete": "Delete Task",
+    "delete_confirm": "Delete this task? The task record together with its local audio/export files will be permanently removed. This cannot be undone.",
+    "delete_btn": "Delete",
+    "delete_cancel": "Cancel",
+    "deleted": "Task deleted"
   }
 }

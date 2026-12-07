@@ -91,7 +91,15 @@
     "desc": "共 {total} 条任务记录",
     "empty": "暂无任务",
     "detect_tab": "检测",
-    "cleanup_tab": "净化"
+    "cleanup_tab": "净化",
+    "delete": {
+      "action": "删除任务",
+      "title": "删除任务",
+      "confirm": "确定要删除「{title}」吗？任务记录与本地音频 / 导出文件将一并删除，该操作不可撤销。",
+      "confirm_btn": "删除",
+      "cancel": "取消",
+      "deleted": "任务已删除"
+    }
   },
   "badge": "检测"
 }

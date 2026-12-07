@@ -368,8 +368,9 @@
   "builder": {
     "title_en": "RELEASE BUILDER",
     "new_title": "新建发行草稿",
-    "new_subtitle": "填写基本信息后创建草稿，随后按上游四步统一工作流推进：核心标识 → 元数据与实体 → 素材上传 → 提交与预检。",
+    "new_subtitle": "填写标题与类型后创建草稿，随后按上游四步统一工作流推进；创建后直接进入第 2 步，避免重复填写。",
     "create": "创建草稿",
+    "creating": "正在创建草稿…",
     "created_title": "草稿已创建",
     "back_list": "返回列表",
     "save": "保存",

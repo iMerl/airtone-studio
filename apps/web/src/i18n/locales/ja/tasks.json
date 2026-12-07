@@ -58,6 +58,11 @@
     "report_dynamic_range": "动态范围",
     "download_all": "打包下载全部",
     "retry": "重试此任务",
-    "new_task": "新建同参数任务"
+    "new_task": "新建同参数任务",
+    "delete": "タスクを削除",
+    "delete_confirm": "このタスクを削除しますか？タスク記録とローカルの音声／書き出しファイルも削除されます。この操作は元に戻せません。",
+    "delete_btn": "削除",
+    "delete_cancel": "キャンセル",
+    "deleted": "タスクを削除しました"
   }
 }

@@ -17,4 +17,7 @@ export class TasksController {
 
   @Delete("/:id/cancel")
   cancel(@Param("id") id: string) { return this.svc.cancel(id); }
+
+  @Delete("/:id")
+  remove(@Param("id") id: string) { return this.svc.remove(id); }
 }

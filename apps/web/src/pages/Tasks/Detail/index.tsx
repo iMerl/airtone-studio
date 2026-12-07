@@ -1,10 +1,11 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { useParams, useLocation, Link } from "react-router-dom";
+import { useParams, useLocation, Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { AudioLines, Download, AlertTriangle, CheckCircle2, XCircle, Clock3, ArrowLeft, FolderOpen, FileText, Play, WifiOff } from "lucide-react";
+import { AudioLines, Download, AlertTriangle, CheckCircle2, XCircle, Clock3, ArrowLeft, FolderOpen, FileText, Play, WifiOff, Trash2, Loader2 } from "lucide-react";
 import { useApiKey } from "@/contexts/ApiKeyContext";
 import { useTaskRealtime } from "@/hooks/useTaskRealtime";
+import { useToast } from "@/components/ui/toast";
 import { fmtDate, fmtBytes } from "@/lib/utils";
 import type { TaskRO, LyricsOutputFormat, LyricsResult } from "@airtone/shared";
 import { LyricsEditorTable } from "@/components/LyricsEditorTable/index.js";
@@ -52,9 +53,13 @@ export function TaskDetailPage({ module: _module }: { module: string | null }): 
   const location = useLocation();
   const routeTitle = (location.state as { title?: string } | null)?.title;
   const { fetchWithAuth } = useApiKey();
+  const nav = useNavigate();
+  const toast = useToast();
   const { lastProgress, status: wsStatus, reconnect } = useTaskRealtime(taskId);
   const [task, setTask] = useState<TaskRO | null>(null);
   const [poll, setPoll] = useState(0);
+  const [pendingDelete, setPendingDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   useEffect(() => {
     if (!taskId) return;
@@ -91,6 +96,24 @@ export function TaskDetailPage({ module: _module }: { module: string | null }): 
     return dir || null;
   }, [task?.outputs]);
   const backRoute = isLyrics ? "/lyrics/create" : (moduleName === "stem_separation" ? "/stem/create" : (moduleName.startsWith("aerotone") ? "/aerotone/create" : "/mastering/tasks"));
+  const isActive = task?.status === "pending" || task?.status === "queued" || task?.status === "processing";
+
+  const confirmDelete = async (): Promise<void> => {
+    if (!taskId) return;
+    setDeleting(true);
+    try {
+      const res = await fetchWithAuth(`/api/tasks/${taskId}`, { method: "DELETE" });
+      if (!res.ok) {
+        const body = await res.json().catch(() => null);
+        throw new Error(body?.message ?? t("tasks:detail.delete_btn"));
+      }
+      toast.success({ title: t("tasks:detail.deleted") });
+      nav(backRoute);
+    } catch (e) {
+      toast.error({ title: e instanceof Error ? e.message : t("tasks:detail.delete_btn") });
+      setDeleting(false);
+    }
+  };
 
   const status = task?.status ?? "pending";
   const s = STATUS_STYLES[status] ?? STATUS_STYLES.pending!;
@@ -216,9 +239,16 @@ export function TaskDetailPage({ module: _module }: { module: string | null }): 
 
   return (
     <div className="mx-auto max-w-7xl px-6 py-8 space-y-6">
-      <div className="flex items-center gap-3">
-        <Link to={backRoute} className="btn-ghost"><ArrowLeft size={14} /> 返回</Link>
-        <div className="label-mono">{t("tasks:detail.title_en")} · {t("tasks:detail.title_zh")}</div>
+      <div className="flex items-center justify-between gap-3">
+        <div className="flex min-w-0 items-center gap-3">
+          <Link to={backRoute} className="btn-ghost"><ArrowLeft size={14} /> 返回</Link>
+          <div className="label-mono truncate">{t("tasks:detail.title_en")} · {t("tasks:detail.title_zh")}</div>
+        </div>
+        {task && !isActive ? (
+          <button className="btn-ghost shrink-0" style={{ color: "var(--error)" }} onClick={() => setPendingDelete(true)}>
+            <Trash2 size={14} /> {t("tasks:detail.delete")}
+          </button>
+        ) : null}
       </div>
 
       <section className="panel relative overflow-hidden p-6">
@@ -341,6 +371,29 @@ export function TaskDetailPage({ module: _module }: { module: string | null }): 
             outputDirHint={lyricHint}
           />
         </section>
+      ) : null}
+
+      {pendingDelete ? (
+        <div
+          className="fixed inset-0 z-[90] flex items-center justify-center bg-black/60 p-4"
+          onClick={() => (deleting ? undefined : setPendingDelete(false))}
+        >
+          <div className="panel w-full max-w-sm p-6" onClick={e => e.stopPropagation()}>
+            <div className="text-lg" style={{ color: "var(--fg-primary)" }}>{t("tasks:detail.delete")}</div>
+            <p className="mt-2 text-sm" style={{ color: "var(--fg-secondary)" }}>{t("tasks:detail.delete_confirm")}</p>
+            <div className="mt-5 flex justify-end gap-2">
+              <button className="btn-ghost" disabled={deleting} onClick={() => setPendingDelete(false)}>{t("tasks:detail.delete_cancel")}</button>
+              <button
+                className="btn-primary"
+                disabled={deleting}
+                style={{ backgroundColor: "rgba(239,68,68,0.9)", borderColor: "rgba(239,68,68,0.9)" }}
+                onClick={() => void confirmDelete()}
+              >
+                {deleting ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />} {t("tasks:detail.delete_btn")}
+              </button>
+            </div>
+          </div>
+        </div>
       ) : null}
     </div>
   );

@@ -293,7 +293,10 @@ export function ReleaseBuilderPage(): React.ReactElement {
   const [estimate, setEstimate] = useState<ReleaseQuotaEstimateDto | null>(null);
   const [submitResult, setSubmitResult] = useState<ReleaseSubmitResultDto | null>(null);
 
-  // ===== 草稿创建 =====
+  // ===== 草稿创建（作为合并后的 Step 1，创建后直接进入 Step 2，避免重复填写）=====
+  const creatingRef = useRef(false);
+  const [creating, setCreating] = useState(false);
+  const [createError, setCreateError] = useState<string | null>(null);
   const [newTitle, setNewTitle] = useState("");
   const [newType, setNewType] = useState<string>("SINGLE");
 
@@ -527,16 +530,22 @@ export function ReleaseBuilderPage(): React.ReactElement {
 
   // ===== 草稿创建 =====
   async function createDraft(): Promise<void> {
-    setBusy(true);
-    setErr(null);
+    if (creatingRef.current) return;
+    const title = newTitle.trim();
+    if (!title) return;
+    creatingRef.current = true;
+    setCreating(true);
+    setCreateError(null);
     try {
-      const r = await api.createDraft({ title: newTitle.trim() || undefined, release_type: newType, local_source: "airtone-studio" });
-      setSp({ id: String(r.release_id), step: "1" }, { replace: true });
+      const r = await api.createDraft({ title, release_type: newType, local_source: "airtone-studio" });
+      // 标题与类型已在创建时写入，直接进入 Step 2
+      setSp({ id: String(r.release_id), step: "2" }, { replace: true });
       toast.success({ title: tr("builder.created_title") });
     } catch (e) {
-      setErr(errText(e));
+      setCreateError(errText(e));
     } finally {
-      setBusy(false);
+      setCreating(false);
+      creatingRef.current = false;
     }
   }
 
@@ -546,29 +555,37 @@ export function ReleaseBuilderPage(): React.ReactElement {
         <div>
           <button className="btn-ghost" onClick={() => nav("/distribution/releases")}><ArrowLeft size={14} /> {tr("builder.back_list")}</button>
         </div>
+
+        <StepBar step={1} tr={tr} onJump={() => {}} />
+
         <section className="panel p-8">
           <span className="chip chip-accent">{tr("builder.title_en")}</span>
           <h1 className="mt-3 text-3xl font-light tracking-tight" style={{ color: "var(--fg-primary)" }}>{tr("builder.new_title")}</h1>
           <p className="mt-2 text-sm" style={{ color: "var(--fg-secondary)" }}>{tr("builder.new_subtitle")}</p>
 
-          {err ? <ErrorBanner text={err} /> : null}
+          {createError ? <div className="mt-6"><ErrorBanner text={createError} /></div> : null}
 
           <div className="mt-6 space-y-4">
             <label className="block">
-              <span className="label-mono">{tr("builder.core.title")}</span>
-              <input className={INPUT + " mt-1.5"} style={borderStyle} value={newTitle} disabled={busy} onChange={e => setNewTitle(e.target.value)} placeholder={tr("releases.untitled")} />
+              <span className="label-mono">{tr("builder.core.title")} <span style={{ color: "var(--accent)" }}>*</span></span>
+              <input className={INPUT + " mt-1.5"} style={borderStyle} value={newTitle} disabled={creating}
+                onChange={e => setNewTitle(e.target.value)} placeholder={tr("builder.core.title_placeholder")} />
             </label>
             <label className="block">
               <span className="label-mono">{tr("builder.core.release_type")}</span>
-              <select className={INPUT + " mt-1.5"} style={borderStyle} value={newType} disabled={busy} onChange={e => setNewType(e.target.value)}>
+              <select className={INPUT + " mt-1.5"} style={borderStyle} value={newType} disabled={creating}
+                onChange={e => setNewType(e.target.value)}>
                 {WORKPLACE_RELEASE_TYPE.map(rt => <option key={rt} value={rt}>{releaseTypeLabel(tr, rt)}</option>)}
               </select>
             </label>
+
+            <NamingRulesPanel tr={tr} />
           </div>
 
           <div className="mt-6 flex justify-end">
-            <button className="btn-primary" disabled={busy} onClick={() => void createDraft()}>
-              {busy ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />} {tr("builder.create")}
+            <button className="btn-primary" disabled={creating || !newTitle.trim()} onClick={() => void createDraft()}>
+              {creating ? <Loader2 size={14} className="animate-spin" /> : <Plus size={14} />}
+              {creating ? tr("builder.creating") : tr("builder.create")}
             </button>
           </div>
         </section>
@@ -941,6 +958,26 @@ interface StepProps {
   disabled: boolean;
 }
 
+// ===== 命名规范面板（Step 1 与新建入口共用）=====
+function NamingRulesPanel({ tr }: { tr: Tr }): React.ReactElement {
+  return (
+    <div className="rounded-md border px-4 py-4"
+      style={{ borderColor: "rgba(245,158,11,0.35)", backgroundColor: "rgba(245,158,11,0.05)" }}>
+      <div className="label-mono" style={{ color: "var(--accent)" }}>{tr("builder.core.naming_eyebrow")}</div>
+      <h3 className="mt-1 text-sm font-semibold" style={{ color: "var(--fg-primary)" }}>{tr("builder.core.naming_title")}</h3>
+      <p className="mt-2 text-xs leading-relaxed" style={{ color: "var(--fg-secondary)" }}>{tr("builder.core.naming_desc")}</p>
+      <ol className="mt-3 space-y-1.5 text-[11px] leading-relaxed" style={{ color: "var(--fg-secondary)" }}>
+        {[1, 2, 3, 4, 5, 6].map(n => (
+          <li key={n} className="flex gap-2">
+            <span className="shrink-0 font-mono" style={{ color: "var(--accent)" }}>{String(n).padStart(2, "0")}</span>
+            <span>{tr(`builder.core.naming_rule_${n}`)}</span>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
 // ===== Step 1: CORE IDENTIFICATION =====
 function CoreStep({ form, setForm, tr, disabled }: StepProps): React.ReactElement {
   return (
@@ -949,20 +986,7 @@ function CoreStep({ form, setForm, tr, disabled }: StepProps): React.ReactElemen
         <span className="label-mono">{tr("builder.core.heading")}</span>
       </div>
       <div className="grid grid-cols-1 gap-5 p-6 md:grid-cols-2">
-        <div className="md:col-span-2 rounded-md border px-4 py-4"
-          style={{ borderColor: "rgba(245,158,11,0.35)", backgroundColor: "rgba(245,158,11,0.05)" }}>
-          <div className="label-mono" style={{ color: "var(--accent)" }}>{tr("builder.core.naming_eyebrow")}</div>
-          <h3 className="mt-1 text-sm font-semibold" style={{ color: "var(--fg-primary)" }}>{tr("builder.core.naming_title")}</h3>
-          <p className="mt-2 text-xs leading-relaxed" style={{ color: "var(--fg-secondary)" }}>{tr("builder.core.naming_desc")}</p>
-          <ol className="mt-3 space-y-1.5 text-[11px] leading-relaxed" style={{ color: "var(--fg-secondary)" }}>
-            {[1, 2, 3, 4, 5, 6].map(n => (
-              <li key={n} className="flex gap-2">
-                <span className="shrink-0 font-mono" style={{ color: "var(--accent)" }}>{String(n).padStart(2, "0")}</span>
-                <span>{tr(`builder.core.naming_rule_${n}`)}</span>
-              </li>
-            ))}
-          </ol>
-        </div>
+        <div className="md:col-span-2"><NamingRulesPanel tr={tr} /></div>
         <label className="block md:col-span-2">
           <span className="label-mono">{tr("builder.core.title")} <span style={{ color: "var(--accent)" }}>*</span></span>
           <input className={INPUT + " mt-1.5"} style={borderStyle} value={form.title} disabled={disabled}

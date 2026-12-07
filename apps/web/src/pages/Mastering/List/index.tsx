@@ -1,7 +1,8 @@
 import React, { useEffect, useState } from "react";
-import { Link, useSearchParams } from "react-router-dom";
-import { CheckCircle2, Clock3, XCircle, Search, Filter, ArrowRight } from "lucide-react";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { CheckCircle2, Clock3, XCircle, Search, Filter, ArrowRight, Trash2, Loader2 } from "lucide-react";
 import { useApiKey } from "@/contexts/ApiKeyContext";
+import { useToast } from "@/components/ui/toast";
 import { fmtDate } from "@/lib/utils";
 import type { TaskRO, TaskStatus, TaskModule } from "@airtone/shared";
 
@@ -16,6 +17,8 @@ const STATUS_STYLES: Record<string, { fg: string; bg: string; border: string; ic
 
 export function MasteringListPage(): React.ReactElement {
   const [sp] = useSearchParams();
+  const nav = useNavigate();
+  const toast = useToast();
   const { fetchWithAuth } = useApiKey();
   const [items, setItems] = useState<TaskRO[]>([]);
   const [total, setTotal] = useState(0);
@@ -24,6 +27,7 @@ export function MasteringListPage(): React.ReactElement {
   const [status, setStatus] = useState<TaskStatus | undefined>(sp.get("status") as TaskStatus | undefined);
   const [title, setTitle] = useState<string>(sp.get("q") ?? "");
   const [tick, setTick] = useState(0);
+  const [pendingDelete, setPendingDelete] = useState<{ task: TaskRO | null; busy: boolean }>({ task: null, busy: false });
 
   useEffect(() => {
     const query = new URLSearchParams();
@@ -43,6 +47,25 @@ export function MasteringListPage(): React.ReactElement {
     const timer = setInterval(() => setTick(v => v + 1), 2500);
     return () => clearInterval(timer);
   }, [hasActive]);
+
+  const confirmDelete = async (): Promise<void> => {
+    const target = pendingDelete.task;
+    if (!target) return;
+    setPendingDelete(d => ({ ...d, busy: true }));
+    try {
+      const res = await fetchWithAuth(`/api/tasks/${target.id}`, { method: "DELETE" });
+      if (!res.ok) {
+        const body = await res.json().catch(() => null);
+        throw new Error(body?.message ?? "删除失败");
+      }
+      toast.success({ title: "任务已删除" });
+      setPendingDelete({ task: null, busy: false });
+      setTick(v => v + 1);
+    } catch (e) {
+      toast.error({ title: e instanceof Error ? e.message : "删除失败" });
+      setPendingDelete(d => ({ ...d, busy: false }));
+    }
+  };
 
   return (
     <div className="mx-auto max-w-7xl px-6 py-8 space-y-6">
@@ -98,8 +121,16 @@ export function MasteringListPage(): React.ReactElement {
             const s = STATUS_STYLES[t.status] ?? STATUS_STYLES.pending!;
             const Icon = s.icon;
             const detailTo = t.module === "smart_mastering" ? `/mastering/tasks/${t.id}` : `/tasks/${t.id}`;
+            const canDelete = t.status !== "pending" && t.status !== "queued" && t.status !== "processing";
             return (
-              <Link key={t.id} to={detailTo} className="grid grid-cols-12 gap-4 items-center px-5 py-3 hover:bg-[var(--bg-hover)] transition-colors">
+              <div
+                key={t.id}
+                role="link"
+                tabIndex={0}
+                onClick={() => nav(detailTo)}
+                onKeyDown={e => { if (e.key === "Enter") nav(detailTo); }}
+                className="grid grid-cols-12 gap-4 items-center px-5 py-3 cursor-pointer hover:bg-[var(--bg-hover)] transition-colors"
+              >
                 <div className="col-span-12 md:col-span-5 flex items-center gap-3 min-w-0">
                   <div className="flex h-8 w-8 items-center justify-center rounded-md border shrink-0" style={{ borderColor: s.border, backgroundColor: s.bg, color: s.fg }}>
                     <Icon size={14} />
@@ -120,9 +151,19 @@ export function MasteringListPage(): React.ReactElement {
                     <div className="h-full rounded-full transition-all" style={{ width: `${t.progress}%`, backgroundColor: s.fg }} />
                   </div>
                   <span className="font-mono text-[10px] whitespace-nowrap" style={{ color: "var(--fg-muted)" }}>{t.progress.toFixed(0)}%</span>
+                  {canDelete && (
+                    <button
+                      type="button"
+                      title="删除任务"
+                      onClick={e => { e.preventDefault(); e.stopPropagation(); setPendingDelete({ task: t, busy: false }); }}
+                      className="btn-ghost !px-2 !py-1 shrink-0"
+                    >
+                      <Trash2 size={13} />
+                    </button>
+                  )}
                   <ArrowRight size={12} style={{ color: "var(--fg-muted)" }} className="shrink-0" />
                 </div>
-              </Link>
+              </div>
             );
           })}
         </div>
@@ -134,6 +175,31 @@ export function MasteringListPage(): React.ReactElement {
           </div>
         </div>
       </section>
+
+      {pendingDelete.task ? (
+        <div
+          className="fixed inset-0 z-[90] flex items-center justify-center bg-black/60 p-4"
+          onClick={() => (pendingDelete.busy ? undefined : setPendingDelete({ task: null, busy: false }))}
+        >
+          <div className="panel w-full max-w-sm p-6" onClick={e => e.stopPropagation()}>
+            <div className="text-lg" style={{ color: "var(--fg-primary)" }}>删除任务</div>
+            <p className="mt-2 text-sm" style={{ color: "var(--fg-secondary)" }}>
+              确定要删除「{pendingDelete.task.title}」吗？任务记录与本地音频 / 导出文件将一并删除，该操作不可撤销。
+            </p>
+            <div className="mt-5 flex justify-end gap-2">
+              <button className="btn-ghost" disabled={pendingDelete.busy} onClick={() => setPendingDelete({ task: null, busy: false })}>取消</button>
+              <button
+                className="btn-primary"
+                disabled={pendingDelete.busy}
+                style={{ backgroundColor: "rgba(239,68,68,0.9)", borderColor: "rgba(239,68,68,0.9)" }}
+                onClick={() => void confirmDelete()}
+              >
+                {pendingDelete.busy ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />} 删除
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }

@@ -368,8 +368,9 @@
   "builder": {
     "title_en": "RELEASE BUILDER",
     "new_title": "New release draft",
-    "new_subtitle": "Create a draft with basic info, then follow the upstream four-step workflow: core identification → metadata & entities → asset upload → submit & review.",
+    "new_subtitle": "Enter a title and type to create the draft, then follow the upstream four-step workflow. After creation you go straight to Step 2 to avoid duplicate input.",
     "create": "Create draft",
+    "creating": "Creating draft…",
     "created_title": "Draft created",
     "back_list": "Back to list",
     "save": "Save",
