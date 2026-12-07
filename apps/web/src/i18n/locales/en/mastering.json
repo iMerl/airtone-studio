@@ -121,6 +121,17 @@
       "release": { "en": "RELEASE", "zh": "Release (ms)" }
     }
   },
+  "list": {
+    "delete": {
+      "action": "Delete Task",
+      "title": "Delete Task",
+      "confirm": "Delete \"{title}\"? The task record together with its local audio/export files will be permanently removed. This cannot be undone.",
+      "confirm_btn": "Delete",
+      "cancel": "Cancel",
+      "deleted": "Task deleted",
+      "failed": "Delete failed"
+    }
+  },
   "btn": {
     "start_mastering_en": "START MASTERING",
     "start_aerotone_en": "START AEROTONE",

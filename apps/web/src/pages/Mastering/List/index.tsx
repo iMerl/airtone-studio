@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import { useTranslation } from "react-i18next";
 import { CheckCircle2, Clock3, XCircle, Search, Filter, ArrowRight, Trash2, Loader2 } from "lucide-react";
 import { useApiKey } from "@/contexts/ApiKeyContext";
 import { useToast } from "@/components/ui/toast";
@@ -16,6 +17,7 @@ const STATUS_STYLES: Record<string, { fg: string; bg: string; border: string; ic
 };
 
 export function MasteringListPage(): React.ReactElement {
+  const { t: tr } = useTranslation("mastering");
   const [sp] = useSearchParams();
   const nav = useNavigate();
   const toast = useToast();
@@ -56,13 +58,13 @@ export function MasteringListPage(): React.ReactElement {
       const res = await fetchWithAuth(`/api/tasks/${target.id}`, { method: "DELETE" });
       if (!res.ok) {
         const body = await res.json().catch(() => null);
-        throw new Error(body?.message ?? "删除失败");
+        throw new Error(body?.message ?? tr("list.delete.failed"));
       }
-      toast.success({ title: "任务已删除" });
+      toast.success({ title: tr("list.delete.deleted") });
       setPendingDelete({ task: null, busy: false });
       setTick(v => v + 1);
     } catch (e) {
-      toast.error({ title: e instanceof Error ? e.message : "删除失败" });
+      toast.error({ title: e instanceof Error ? e.message : tr("list.delete.failed") });
       setPendingDelete(d => ({ ...d, busy: false }));
     }
   };
@@ -154,7 +156,7 @@ export function MasteringListPage(): React.ReactElement {
                   {canDelete && (
                     <button
                       type="button"
-                      title="删除任务"
+                      title={tr("list.delete.action")}
                       onClick={e => { e.preventDefault(); e.stopPropagation(); setPendingDelete({ task: t, busy: false }); }}
                       className="btn-ghost !px-2 !py-1 shrink-0"
                     >
@@ -182,19 +184,19 @@ export function MasteringListPage(): React.ReactElement {
           onClick={() => (pendingDelete.busy ? undefined : setPendingDelete({ task: null, busy: false }))}
         >
           <div className="panel w-full max-w-sm p-6" onClick={e => e.stopPropagation()}>
-            <div className="text-lg" style={{ color: "var(--fg-primary)" }}>删除任务</div>
+            <div className="text-lg" style={{ color: "var(--fg-primary)" }}>{tr("list.delete.title")}</div>
             <p className="mt-2 text-sm" style={{ color: "var(--fg-secondary)" }}>
-              确定要删除「{pendingDelete.task.title}」吗？任务记录与本地音频 / 导出文件将一并删除，该操作不可撤销。
+              {tr("list.delete.confirm", { title: pendingDelete.task.title })}
             </p>
             <div className="mt-5 flex justify-end gap-2">
-              <button className="btn-ghost" disabled={pendingDelete.busy} onClick={() => setPendingDelete({ task: null, busy: false })}>取消</button>
+              <button className="btn-ghost" disabled={pendingDelete.busy} onClick={() => setPendingDelete({ task: null, busy: false })}>{tr("list.delete.cancel")}</button>
               <button
                 className="btn-primary"
                 disabled={pendingDelete.busy}
                 style={{ backgroundColor: "rgba(239,68,68,0.9)", borderColor: "rgba(239,68,68,0.9)" }}
                 onClick={() => void confirmDelete()}
               >
-                {pendingDelete.busy ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />} 删除
+                {pendingDelete.busy ? <Loader2 size={14} className="animate-spin" /> : <Trash2 size={14} />} {tr("list.delete.confirm_btn")}
               </button>
             </div>
           </div>

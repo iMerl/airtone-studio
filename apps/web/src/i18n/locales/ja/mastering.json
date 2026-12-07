@@ -117,6 +117,17 @@
       "release": { "en": "RELEASE", "zh": "释放时间 (ms)" }
     }
   },
+  "list": {
+    "delete": {
+      "action": "タスクを削除",
+      "title": "タスクを削除",
+      "confirm": "「{title}」を削除しますか？タスク記録とローカルの音声／書き出しファイルも削除されます。この操作は元に戻せません。",
+      "confirm_btn": "削除",
+      "cancel": "キャンセル",
+      "deleted": "タスクを削除しました",
+      "failed": "削除に失敗しました"
+    }
+  },
   "btn": {
     "start_mastering_en": "START MASTERING",
     "start_aerotone_en": "START AEROTONE",

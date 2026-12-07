@@ -117,6 +117,17 @@
       "release": { "en": "RELEASE", "zh": "释放时间 (ms)" }
     }
   },
+  "list": {
+    "delete": {
+      "action": "删除任务",
+      "title": "删除任务",
+      "confirm": "确定要删除「{title}」吗？任务记录与本地音频 / 导出文件将一并删除，该操作不可撤销。",
+      "confirm_btn": "删除",
+      "cancel": "取消",
+      "deleted": "任务已删除",
+      "failed": "删除失败"
+    }
+  },
   "btn": {
     "start_mastering_en": "START MASTERING",
     "start_aerotone_en": "START AEROTONE",

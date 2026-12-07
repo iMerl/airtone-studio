@@ -129,7 +129,7 @@ export interface DistributionApi {
   patchRelease: (id: number, body: ReleasePatchDto) => Promise<ReleaseDraftDto>;
   uploadCover: (id: number, file: File) => Promise<ReleaseDraftDto>;
   uploadDeclarationEvidence: (id: number, evidenceType: WorkplaceDeclarationEvidenceType, file: File) => Promise<ReleaseDraftDto>;
-  uploadTracks: (id: number, files: File[]) => Promise<ReleaseDraftDto>;
+  uploadTracks: (id: number, files: File[], onProgress?: (pct: number) => void) => Promise<ReleaseDraftDto>;
   works: (p?: { page?: number; page_size?: number; keyword?: string; status?: string; has_content?: boolean }) => Promise<WorkAssetPageDto>;
   addTracksFromWorks: (id: number, body: TracksFromWorksDto) => Promise<ReleaseDraftDto>;
   syncStatus: (id: number) => Promise<ReleaseSyncStatusDto>;
@@ -212,6 +212,39 @@ export function DistributionProvider({ children }: { children: React.ReactNode }
         body: body === undefined ? undefined : JSON.stringify(body),
       }),
     [request],
+  );
+
+  /** multipart 提交并回报上传进度：fetch 读不到上传进度，这里用 XHR。 */
+  const uploadWithProgress = useCallback(
+    <T,>(url: string, form: FormData, onProgress?: (pct: number) => void): Promise<T> =>
+      new Promise<T>((resolve, reject) => {
+        const xhr = new XMLHttpRequest();
+        xhr.open("POST", url);
+        if (apiKey) xhr.setRequestHeader("X-API-KEY", apiKey);
+        xhr.upload.onprogress = e => {
+          if (!onProgress || !e.lengthComputable || e.total <= 0) return;
+          onProgress(Math.min(100, Math.round((e.loaded / e.total) * 100)));
+        };
+        xhr.onerror = () => reject(new DistributionApiError("API_UNREACHABLE", "网络错误", 0));
+        xhr.onabort = () => reject(new DistributionApiError("API_UNREACHABLE", "上传已取消", 0));
+        xhr.onload = () => {
+          let payload: any = null;
+          try { payload = JSON.parse(xhr.responseText); } catch { payload = null; }
+          if (xhr.status >= 200 && xhr.status < 300) {
+            resolve(payload as T);
+            return;
+          }
+          if (xhr.status === 401 || xhr.status === 403) {
+            setNeedKey(true);
+            setPromptOpen(true);
+          }
+          const code = typeof payload?.error === "string" ? payload.error : "UPSTREAM_ERROR";
+          const message = typeof payload?.message === "string" ? payload.message : `HTTP ${xhr.status}`;
+          reject(new DistributionApiError(code, message, xhr.status, payload?.detail));
+        };
+        xhr.send(form);
+      }),
+    [apiKey, setNeedKey, setPromptOpen],
   );
 
   const refresh = useCallback(async (): Promise<DistributionStatusDto | null> => {
@@ -320,10 +353,10 @@ export function DistributionProvider({ children }: { children: React.ReactNode }
       form.append("file", file);
       return request<ReleaseDraftDto>(`${BASE}/releases/${id}/declaration-evidence`, { method: "POST", body: form });
     },
-    uploadTracks: async (id, files) => {
+    uploadTracks: async (id, files, onProgress) => {
       const form = new FormData();
       for (const f of files) form.append("files", f);
-      return request<ReleaseDraftDto>(`${BASE}/releases/${id}/tracks`, { method: "POST", body: form });
+      return uploadWithProgress<ReleaseDraftDto>(`${BASE}/releases/${id}/tracks`, form, onProgress);
     },
     works: (p = {}) =>
       request<WorkAssetPageDto>(
@@ -343,35 +376,11 @@ export function DistributionProvider({ children }: { children: React.ReactNode }
       json<ReleaseDraftDto>(`${BASE}/releases/${id}/tracks/${trackId}/contributors`, "PUT", { contributors }),
     applyContributorsToAll: (id, contributors) =>
       json<ReleaseDraftDto>(`${BASE}/releases/${id}/tracks/contributors/apply-all`, "POST", { contributors }),
-    uploadTrackAudio: (id, trackId, file, onProgress) => new Promise<ReleaseDraftDto>((resolve, reject) => {
-      const xhr = new XMLHttpRequest();
-      xhr.open("POST", `${BASE}/releases/${id}/tracks/${trackId}/audio`);
-      if (apiKey) xhr.setRequestHeader("X-API-KEY", apiKey);
-      xhr.upload.onprogress = e => {
-        if (!onProgress || !e.lengthComputable || e.total <= 0) return;
-        onProgress(Math.min(100, Math.round((e.loaded / e.total) * 100)));
-      };
-      xhr.onerror = () => reject(new DistributionApiError("API_UNREACHABLE", "网络错误", 0));
-      xhr.onabort = () => reject(new DistributionApiError("API_UNREACHABLE", "上传已取消", 0));
-      xhr.onload = () => {
-        let payload: any = null;
-        try { payload = JSON.parse(xhr.responseText); } catch { payload = null; }
-        if (xhr.status >= 200 && xhr.status < 300) {
-          resolve(payload as ReleaseDraftDto);
-          return;
-        }
-        if (xhr.status === 401 || xhr.status === 403) {
-          setNeedKey(true);
-          setPromptOpen(true);
-        }
-        const code = typeof payload?.error === "string" ? payload.error : "UPSTREAM_ERROR";
-        const message = typeof payload?.message === "string" ? payload.message : `HTTP ${xhr.status}`;
-        reject(new DistributionApiError(code, message, xhr.status, payload?.detail));
-      };
+    uploadTrackAudio: (id, trackId, file, onProgress) => {
       const form = new FormData();
       form.append("file", file);
-      xhr.send(form);
-    }),
+      return uploadWithProgress<ReleaseDraftDto>(`${BASE}/releases/${id}/tracks/${trackId}/audio`, form, onProgress);
+    },
     reorderTracks: (id, body) => json<ReleaseDraftDto>(`${BASE}/releases/${id}/tracks/reorder`, "POST", body),
     deleteTrack: (id, trackId) => json<ReleaseDraftDto>(`${BASE}/releases/${id}/tracks/${trackId}`, "DELETE"),
     qcGuard: (id) => request<QcGuardResultDto>(`${BASE}/releases/${id}/qc-guard`),
@@ -396,7 +405,7 @@ export function DistributionProvider({ children }: { children: React.ReactNode }
     territories: () => request<TerritoryListDto>(`${BASE}/territories`),
     languages: () => request<LanguageListDto>(`${BASE}/languages`),
     dspRules: () => request<DspRuleListDto>(`${BASE}/dsp-rules`),
-  }), [json, request, refresh, apiKey, setNeedKey, setPromptOpen]);
+  }), [json, request, refresh, uploadWithProgress]);
 
   const value = useMemo<DistributionCtxShape>(
     () => ({ status, account: status?.account ?? null, loading, refresh, api, unreadCount, refreshUnread, markNotificationsSeen }),

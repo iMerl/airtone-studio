@@ -99,8 +99,12 @@ export class TasksService {
     if (t.output_dir_abs && isInside(t.output_dir_abs, exportDir)) {
       await fs.rm(t.output_dir_abs, { recursive: true, force: true }).catch(() => undefined);
     }
-    if (t.input_object_key && isInside(t.input_object_key, uploadDir)) {
-      await fs.rm(t.input_object_key, { force: true }).catch(() => undefined);
+    if (t.input_object_key) {
+      // input_object_key 现为绝对路径；对历史/外部传入的相对 key 也做兼容解析
+      const inputPath = path.isAbsolute(t.input_object_key) ? t.input_object_key : path.join(uploadDir, t.input_object_key);
+      if (isInside(inputPath, uploadDir)) {
+        await fs.rm(inputPath, { force: true }).catch(() => undefined);
+      }
     }
 
     await this.tasksRepo.delete({ id });
