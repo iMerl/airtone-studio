@@ -1,7 +1,0 @@
-issue_at_unix,issue_at_iso,source_ip,operator_os_user_at_deploy,ua,action,machine_id_normalized,machine_id_display,license_key_tail_8,version,result,fail_reason
-1788715830,2026-09-06T17:30:30.049Z,127.0.0.1,jamesxia,,auth_fail,,,,,auth_fail,NO_TOKEN
-1788715830,2026-09-06T17:30:30.052Z,127.0.0.1,jamesxia,,auth_fail,,,,,auth_fail,BAD_TOKEN
-1788715830,2026-09-06T17:30:30.052Z,127.0.0.1,jamesxia,,auth_fail,,,,,auth_fail,BAD_TOKEN
-1788715830,2026-09-06T17:30:30.052Z,127.0.0.1,jamesxia,,auth_fail_blacklist,,,,,blacklisted,BAD_TOKEN
-1788715830,2026-09-06T17:30:30.053Z,127.0.0.1,jamesxia,,auth_fail_blacklist,,,,,blacklisted,AUTH_FAIL_BLACKLIST
-1788715830,2026-09-06T17:30:30.053Z,127.0.0.1,jamesxia,,auth_fail_blacklist,,,,,blacklisted,AUTH_FAIL_BLACKLIST
