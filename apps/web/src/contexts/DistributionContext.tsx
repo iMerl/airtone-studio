@@ -209,7 +209,8 @@ export function DistributionProvider({ children }: { children: React.ReactNode }
     <T,>(url: string, method: string, body?: unknown): Promise<T> =>
       request<T>(url, {
         method,
-        headers: { "Content-Type": "application/json" },
+        // 无 body 时不能带 application/json：Fastify 会以 FST_ERR_CTP_EMPTY_JSON_BODY 拒绝空 JSON 请求
+        headers: body === undefined ? undefined : { "Content-Type": "application/json" },
         body: body === undefined ? undefined : JSON.stringify(body),
       }),
     [request],
