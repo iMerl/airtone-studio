@@ -4,8 +4,7 @@ import type {
   ContributorDto, DspRuleDto, EntityDetailDto, EntitySummaryDto, GenreDto, QcGuardResultDto,
   ReleaseDraftDto, ReleaseDraftTrackDto, ReleaseQuotaEstimateDto, ReleaseSubmitResultDto, ReleaseSyncStatusDto,
 } from "@airtone/shared";
-import { YOUTUBE_FALSE_EXCLUDED_STORE_IDS } from "../constants";
-import { creditIssuesFor, formatDuration, genreName, releaseTypeLabel, roleLabelKey } from "../helpers";
+import { creditIssuesFor, formatDuration, genreName, releaseTypeLabel, roleLabelKey, youtubeExcludedStoreIds } from "../helpers";
 import type { CreditIssue, ReleaseForm, Step, Tr } from "../types";
 import { Metric, Summary } from "./Primitives";
 
@@ -43,8 +42,12 @@ export function SubmitStep(props: {
 
   const missingMandatoryStores = useMemo(() => {
     const selected = new Set(form.move_music_stores);
-    return props.dspRules.filter(r => r.is_mandatory && !selected.has(r.store_id)).map(r => r.dsp_name);
-  }, [props.dspRules, form.move_music_stores]);
+    // 必选清单排除与 YouTube 声明互斥的门店（对齐上游 mandatoryStoreIds）
+    const excluded = new Set(youtubeExcludedStoreIds(form.youtube_declaration));
+    return props.dspRules
+      .filter(r => r.is_mandatory && !excluded.has(r.store_id) && !selected.has(r.store_id))
+      .map(r => r.dsp_name);
+  }, [props.dspRules, form.move_music_stores, form.youtube_declaration]);
 
   const checks = useMemo<Array<{ key: string; ok: boolean; detail?: string }>>(() => {
     const trackNames = (list: ReleaseDraftTrackDto[]): string => list.map(t => t.title || `#${t.id}`).join("、");
@@ -83,9 +86,8 @@ export function SubmitStep(props: {
       || ((form.content_declaration !== 4 || Boolean(evidence.license))
         && (form.content_declaration !== 5 || Boolean(evidence.proof_of_purchase)));
 
-    const conflictingStores = form.youtube_declaration
-      ? []
-      : form.move_music_stores.filter(id => YOUTUBE_FALSE_EXCLUDED_STORE_IDS.includes(String(id)));
+    const excludedStoreIdSet = new Set(youtubeExcludedStoreIds(form.youtube_declaration));
+    const conflictingStores = form.move_music_stores.filter(id => excludedStoreIdSet.has(String(id)));
     const conflictingStoreNames = conflictingStores.map(id =>
       props.dspRules.find(r => r.store_id === String(id))?.dsp_name ?? String(id));
 

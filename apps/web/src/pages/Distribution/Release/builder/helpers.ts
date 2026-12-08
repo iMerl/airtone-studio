@@ -1,6 +1,11 @@
 import type { ContributorDto, EntityDetailDto, GenreDto, LanguageDto } from "@airtone/shared";
-import { TRACK_REQUIRED_ROLES } from "./constants";
+import { TRACK_REQUIRED_ROLES, YOUTUBE_FALSE_EXCLUDED_STORE_IDS, YOUTUBE_PREMIUM_ONLY_STORE_ID } from "./constants";
 import type { CreditIssue, Tr } from "./types";
+
+/** YouTube 声明互斥门店：开启声明排除 YouTube Premium(87)；关闭声明排除 CID/UGC 门店(77/65/81/80)。 */
+export function youtubeExcludedStoreIds(youtubeDeclaration: boolean): string[] {
+  return youtubeDeclaration ? [YOUTUBE_PREMIUM_ONLY_STORE_ID] : [...YOUTUBE_FALSE_EXCLUDED_STORE_IDS];
+}
 
 /** 角色文案 key：Primary Artist → primary_artist。 */
 export function roleLabelKey(role: string): string {

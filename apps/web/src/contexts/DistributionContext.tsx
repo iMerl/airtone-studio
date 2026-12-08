@@ -433,9 +433,12 @@ export function useDistributionErrorMessage(): (e: unknown) => string {
         const translated = translate(key);
         const hasTranslated = Boolean(translated) && translated !== key;
         const raw = (e.message ?? "").trim();
-        // 校验/额度/冲突类错误，上游 message 带有具体的缺失项、配额数字或冲突对象，必须透传给用户
-        if (["VALIDATION_FAILED", "QUOTA_INSUFFICIENT", "CONFLICT"].includes(e.code) && raw) {
-          return hasTranslated ? `${translated} ${raw}` : raw;
+        // 校验/额度/冲突/上游异常：后端 message 带有具体缺失项、配额数字、冲突对象或上游根因，必须透传
+        // 过滤网关返回的 HTML 错误页与超长文本，避免把整页标记糊到提示里
+        const passthrough = ["VALIDATION_FAILED", "QUOTA_INSUFFICIENT", "CONFLICT", "UPSTREAM_ERROR"];
+        const safeRaw = raw && raw.length <= 300 && !raw.startsWith("<") ? raw : "";
+        if (passthrough.includes(e.code) && safeRaw) {
+          return hasTranslated ? `${translated} ${safeRaw}` : safeRaw;
         }
         if (hasTranslated) return translated;
         return raw || String(e.code);

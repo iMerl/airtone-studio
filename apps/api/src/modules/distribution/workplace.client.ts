@@ -648,7 +648,8 @@ export class WorkplaceClient {
   }
 
   async submitRelease(releaseId: number): Promise<Record<string, unknown>> {
-    const res = await this.request(`/api/release/${releaseId}/submit`, { method: "POST" });
+    // 上游提交会逐轨串行调用 ISRC Center 分配 ISRC，轨数多时远超默认 20s 超时
+    const res = await this.request(`/api/release/${releaseId}/submit`, { method: "POST", timeoutMs: 180_000 });
     return (res.body ?? {}) as Record<string, unknown>;
   }
 

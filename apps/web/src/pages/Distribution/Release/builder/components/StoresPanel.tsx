@@ -5,6 +5,7 @@ import {
   CONDITIONAL_STORE_IDS, SLA_ENABLED, YOUTUBE_CID_BUNDLE_STORE_ID,
   YOUTUBE_FALSE_EXCLUDED_STORE_IDS, YOUTUBE_PREMIUM_ONLY_STORE_ID,
 } from "../constants";
+import { youtubeExcludedStoreIds } from "../helpers";
 import type { Tr } from "../types";
 
 export function StoresPanel(props: {
@@ -38,13 +39,23 @@ export function StoresPanel(props: {
     return g;
   }, [rules]);
 
+  // 必选清单需排除与 YouTube 声明互斥的门店（对齐上游 mandatoryStoreIds）
+  const excludedIdSet = useMemo(
+    () => new Set(youtubeExcludedStoreIds(youtubeDeclaration)),
+    [youtubeDeclaration],
+  );
+  const mandatoryStores = useMemo(
+    () => groups.mandatory.filter(r => !excludedIdSet.has(r.store_id)),
+    [groups.mandatory, excludedIdSet],
+  );
+
   const mandatorySelectedCount = useMemo(
-    () => groups.mandatory.filter(r => selectedSet.has(r.store_id)).length,
-    [groups.mandatory, selectedSet],
+    () => mandatoryStores.filter(r => selectedSet.has(r.store_id)).length,
+    [mandatoryStores, selectedSet],
   );
   const missingMandatory = useMemo(
-    () => groups.mandatory.filter(r => !selectedSet.has(r.store_id)),
-    [groups.mandatory, selectedSet],
+    () => mandatoryStores.filter(r => !selectedSet.has(r.store_id)),
+    [mandatoryStores, selectedSet],
   );
 
   const ruleBadge = useCallback((r: DspRuleDto): string | null => {
@@ -118,7 +129,7 @@ export function StoresPanel(props: {
         <button type="button" className="flex items-center gap-2 text-left" onClick={() => setOpen(o => !o)}>
           <span className="label-mono">{tr("builder.metadata.stores_heading")}</span>
           <span className="font-mono text-[11px]" style={{ color: "var(--fg-muted)" }}>
-            {tr("builder.metadata.mandatory_selected")} <b style={{ color: "var(--fg-primary)" }}>{mandatorySelectedCount}</b>/{groups.mandatory.length}
+            {tr("builder.metadata.mandatory_selected")} <b style={{ color: "var(--fg-primary)" }}>{mandatorySelectedCount}</b>/{mandatoryStores.length}
           </span>
           <ChevronDown size={15} style={{ color: "var(--fg-muted)", transform: open ? "rotate(180deg)" : "none" }} />
         </button>
@@ -136,7 +147,7 @@ export function StoresPanel(props: {
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-xs" style={{ color: "var(--fg-muted)" }}>{tr("builder.metadata.stores_hint")}</p>
           <div className="font-mono text-[11px]" style={{ color: "var(--fg-muted)" }}>
-            <span>{tr("builder.metadata.mandatory_selected")} <b style={{ color: "var(--fg-primary)" }}>{mandatorySelectedCount}</b>/{groups.mandatory.length}</span>
+            <span>{tr("builder.metadata.mandatory_selected")} <b style={{ color: "var(--fg-primary)" }}>{mandatorySelectedCount}</b>/{mandatoryStores.length}</span>
             {missingMandatory.length > 0 ? (
               <span className="ml-2" style={{ color: "#f59e0b" }}>{tr("builder.metadata.missing")} {missingMandatory.map(r => r.dsp_name).join(", ")}</span>
             ) : null}
