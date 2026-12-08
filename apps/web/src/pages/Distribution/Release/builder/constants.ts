@@ -33,5 +33,8 @@ export const CONDITIONAL_STORE_IDS = ["6", "8", "12"];
 export const FREQUENT_LANGUAGE_CODES = ["zxx", "en", "zh", "cmn", "cmn_hans", "cmn_hant", "es", "es_419", "ja", "ko", "vi", "la"];
 
 // ===== 封面上传 =====
-export const MAX_COVER_BYTES = 4 * 1024 * 1024;
+/** 与上游封面校验上限一致（10MB）；OSS 直传不受网关请求体限制。 */
+export const MAX_COVER_BYTES = 10 * 1024 * 1024;
+/** 上游网关（nginx）请求体上限约 1MB：OSS 直传不可用时需压缩到该值以下重试。 */
+export const COVER_UPLOAD_MAX_BYTES = 900 * 1024;
 export const COVER_MIME = ["image/jpeg", "image/png", "image/webp"];

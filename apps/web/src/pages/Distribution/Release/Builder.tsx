@@ -239,7 +239,7 @@ export function ReleaseBuilderPage(): React.ReactElement {
     if (releaseId == null) return;
     setBusy(true); setErr(null);
     try { applyDraft(await api.uploadCover(releaseId, file)); toast.success({ title: tr("builder.cover_uploaded") }); }
-    catch (e) { setErr(errText(e)); throw new Error(errText(e)); }
+    catch (e) { setErr(errText(e)); throw e; }
     finally { setBusy(false); }
   }, [api, releaseId, applyDraft, errText, toast, tr]);
 
@@ -473,6 +473,7 @@ export function ReleaseBuilderPage(): React.ReactElement {
             finally { setBusy(false); }
           }}
           onSearchEntities={async (type, q) => (await api.entities({ entity_type: type, q, limit: 30 })).items}
+          onSyncEntity={syncEntity}
           onApplyContributorsToAll={async (contributors) => {
             setBusy(true); setErr(null);
             try { applyDraft(await api.applyContributorsToAll(releaseId, contributors)); }

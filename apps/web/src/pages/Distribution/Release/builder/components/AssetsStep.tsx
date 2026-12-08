@@ -4,8 +4,9 @@ import type {
   ContributorDto, EntityDetailDto, GenreDto, LanguageDto, ReleaseDraftDto, ReleaseDraftTrackDto,
 } from "@airtone/shared";
 import { WORKPLACE_AI_DECLARATION } from "@airtone/shared";
-import { COVER_MIME, MAX_COVER_BYTES, SMALL, borderStyle } from "../constants";
-import { creditIssuesFor, genreLabel, readImageSize } from "../helpers";
+import { DistributionApiError } from "@/contexts/DistributionContext";
+import { COVER_MIME, COVER_UPLOAD_MAX_BYTES, MAX_COVER_BYTES, SMALL, borderStyle } from "../constants";
+import { compressCoverImage, creditIssuesFor, genreLabel, readImageSize } from "../helpers";
 import type { Tr, UploadQueueItem } from "../types";
 import { TrackCreditsModal } from "./TrackCreditsModal";
 import { TrackRow } from "./TrackRow";
@@ -25,6 +26,7 @@ export function AssetsStep(props: {
   onContributors: (trackId: number, contributors: ContributorDto[]) => Promise<void>;
   onApplyContributorsToAll: (contributors: ContributorDto[]) => Promise<void>;
   onSearchEntities: (type: "artist" | "publisher" | "contributor", q: string) => Promise<EntityDetailDto[]>;
+  onSyncEntity: (id: number) => Promise<void>;
   onDeleteTrack: (trackId: number) => Promise<void>;
   onReorder: (tracks: ReleaseDraftTrackDto[]) => Promise<void>;
   onOpenCandidates: () => void;
@@ -109,6 +111,9 @@ export function AssetsStep(props: {
     setQueue(q => q.map((it, i) => (failed.includes(i)
       ? { ...it, statusText: "FAILED", progress: 100 }
       : { ...it, statusText: "DONE", progress: 100 })));
+    // 完成后自动清理队列：成功项移除，失败项保留供重试；仅清理本批次，避免误删新队列。
+    const batch = new Set(items.map(it => it.id));
+    window.setTimeout(() => setQueue(q => q.filter(it => !batch.has(it.id) || it.statusText === "FAILED")), 1500);
   }
 
   async function applyAiDeclaration(value: string): Promise<void> {
@@ -151,7 +156,16 @@ export function AssetsStep(props: {
     }
     setCoverPhase("uploading");
     try {
-      await props.onUploadCover(file);
+      try {
+        await props.onUploadCover(file);
+      } catch (e) {
+        // 上游未启用 OSS 直传时会回退普通上传并受网关 ~1MB 限制：压缩后自动重试一次。
+        if (e instanceof DistributionApiError && e.code === "PAYLOAD_TOO_LARGE") {
+          await props.onUploadCover(await compressCoverImage(file, COVER_UPLOAD_MAX_BYTES));
+        } else {
+          throw e;
+        }
+      }
       setCoverSuccess(tr("builder.assets.cover_success"));
     } catch (e) {
       setCoverError(e instanceof Error ? e.message : tr("builder.assets.cover_upload_failed"));
@@ -410,6 +424,7 @@ export function AssetsStep(props: {
           onSave={async c => { await props.onContributors(creditsTrack.id, c); setCreditsTrackId(null); }}
           onApplyAll={async c => { await props.onApplyContributorsToAll(c); setCreditsTrackId(null); }}
           onSearchEntities={props.onSearchEntities}
+          onSyncEntity={props.onSyncEntity}
         />
       ) : null}
 

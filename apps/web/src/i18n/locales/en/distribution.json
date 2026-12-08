@@ -262,6 +262,7 @@
       "title": "Title",
       "type": "Type",
       "status": "Status",
+      "release_date": "Release date",
       "catalogue": "Catalogue",
       "upc": "UPC",
       "tracks": "Tracks",
@@ -333,6 +334,10 @@
     "cover_failed": "Cover failed to load",
     "local_status": "Local status",
     "distribution_status": "Distribution status",
+    "stores_heading": "DISTRIBUTION · STORES",
+    "stores_count": "{n} stores",
+    "stores_empty": "No store information",
+    "store_links_heading": "MAIN STORE LINKS",
     "mm_status": {
       "offline": "Completeness check",
       "ready": "Ready",
@@ -634,6 +639,11 @@
       "credit_issue_entity": "{role} must use an existing entity",
       "credit_issue_type": "{role} must use an entity of the expected type",
       "credit_issue_sync": "{role} entity is not synced to Distribution",
+      "entity_required": "Every contributor must be selected from an existing entity. Create missing entities in My Entities first.",
+      "entity_type_mismatch": "The entity type does not match this role. Reselect the correct entity.",
+      "legacy_name_hint": "Legacy display name kept. Select an existing entity to continue.",
+      "entity_synced_option": "Synced",
+      "entity_not_synced_option": "Not synced",
       "credits_desc": "Per-track contributors override or differ from release-level credits when needed.",
       "select_role": "Select role",
       "ai_bulk": "GENERATIVE AI · APPLY TO ALL TRACKS",
@@ -778,6 +788,7 @@
     "not_found": "Resource not found.",
     "conflict": "An entity with this name already exists. Please use another name.",
     "upstream_unavailable": "The distribution service is temporarily unavailable. Please try again later.",
+    "file_too_large": "The file exceeds the distribution gateway limit (about 1 MB). Please compress it and retry.",
     "upstream": "The distribution service returned an error. Please try again later."
   },
   "pagination": {

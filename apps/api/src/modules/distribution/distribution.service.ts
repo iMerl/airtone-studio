@@ -27,6 +27,7 @@ import type {
   ReleaseProgressAcrMatchDto,
   ReleaseProgressAcrTrackDto,
   ReleaseQuotaEstimateDto,
+  ReleaseStoreLinkDto,
   ReleaseSubmitResultDto,
   ReleaseSummaryDto,
   ReleaseSummaryPageDto,
@@ -75,6 +76,7 @@ function toHttpException(e: WorkplaceError): HttpException {
     : e.code === "VALIDATION_FAILED" || e.status === 400 || e.status === 422 ? HttpStatus.BAD_REQUEST
     : e.code === "NOT_FOUND" || e.status === 404 ? HttpStatus.NOT_FOUND
     : e.code === "CONFLICT" || e.status === 409 ? HttpStatus.CONFLICT
+    : e.code === "PAYLOAD_TOO_LARGE" || e.status === 413 ? HttpStatus.PAYLOAD_TOO_LARGE
     : e.code === "UPSTREAM_UNAVAILABLE" || e.status === 503 ? HttpStatus.SERVICE_UNAVAILABLE
     : HttpStatus.BAD_GATEWAY;
   return new HttpException({ error: e.code, message: e.message, detail: e.detail }, status);
@@ -570,6 +572,7 @@ export class DistributionService {
       upc: this.str(r.upc),
       track_count: this.num(r.track_count),
       cover_url: this.str(r.cover_url),
+      release_date: this.str(r.release_date),
       acr_alert: this.bool(r.acr_alert),
       created_at: this.str(r.created_at),
       submitted_at: this.str(r.submitted_at),
@@ -617,6 +620,60 @@ export class DistributionService {
         total: matched.length,
       };
     });
+  }
+
+  /** 上游 store key → 展示名称（对齐上游 mm_store_links.STORE_LABELS）。 */
+  private static readonly STORE_LABELS: Record<string, string> = {
+    traxsource: "Traxsource",
+    spotify: "Spotify",
+    beatport: "Beatport",
+    deezer: "Deezer",
+    "amazon-music": "Amazon Music",
+    "apple-music": "Apple Music",
+    youtube: "YouTube",
+    tidal: "Tidal",
+  };
+
+  private static readonly STORE_ORDER = Object.keys(DistributionService.STORE_LABELS);
+
+  /** 生成主流平台已发行链接：store_urls 优先，缺失时用 Spotify / Deezer 专辑 ID 兜底。 */
+  private buildStoreLinks(mmRaw: unknown): ReleaseStoreLinkDto[] {
+    const mm = this.rec(mmRaw);
+    const urls = new Map<string, string>();
+    const raw = mm.store_urls;
+    const pairs: Array<[unknown, unknown]> = Array.isArray(raw)
+      ? raw.map((item) => {
+          const it = this.rec(item);
+          return [it.store_name, it.url];
+        })
+      : raw && typeof raw === "object"
+        ? Object.entries(raw as Record<string, unknown>)
+        : [];
+    for (const [storeRaw, urlRaw] of pairs) {
+      const store = String(storeRaw ?? "").trim().toLowerCase();
+      const url = String(urlRaw ?? "").trim();
+      if (!store || !url || urls.has(store)) continue;
+      if (!/^https?:\/\//i.test(url)) continue;
+      urls.set(store, url);
+    }
+    const links: ReleaseStoreLinkDto[] = [...urls].map(([store, url]) => ({
+      store,
+      label: DistributionService.STORE_LABELS[store] ?? store,
+      url,
+    }));
+    const spotifyId = String(mm.spotify_id ?? "").trim();
+    if (!urls.has("spotify") && /^[A-Za-z0-9]+$/.test(spotifyId)) {
+      links.push({ store: "spotify", label: DistributionService.STORE_LABELS.spotify ?? "Spotify", url: `https://open.spotify.com/album/${spotifyId}` });
+    }
+    const deezerId = String(mm.deezer_id ?? "").trim();
+    if (!urls.has("deezer") && /^\d+$/.test(deezerId)) {
+      links.push({ store: "deezer", label: DistributionService.STORE_LABELS.deezer ?? "Deezer", url: `https://www.deezer.com/album/${deezerId}` });
+    }
+    return links.sort(
+      (a, b) =>
+        (DistributionService.STORE_ORDER.indexOf(a.store) + 1 || DistributionService.STORE_ORDER.length + 1) -
+        (DistributionService.STORE_ORDER.indexOf(b.store) + 1 || DistributionService.STORE_ORDER.length + 1),
+    );
   }
 
   async releaseDetailView(releaseId: number): Promise<ReleaseDetailViewDto> {
@@ -705,11 +762,20 @@ export class DistributionService {
         status: detail.status,
         upc: detail.upc,
       });
+      const reviewNotes = this.rec(this.rec(syncRaw).review_notes);
+      // 与上游 _extract_release_move_music_meta 保持一致：兼容旧字段 stores。
+      const rawStores = Array.isArray(reviewNotes.move_music_stores)
+        ? reviewNotes.move_music_stores
+        : Array.isArray(reviewNotes.stores)
+          ? reviewNotes.stores
+          : [];
       return {
         detail,
         progress,
+        stores: rawStores.map((s) => String(s ?? "").trim()).filter(Boolean),
+        store_links: this.buildStoreLinks(reviewNotes.move_music_status),
         acr: await this.resolveAcrAssets(client, this.mapAcrView(acrRaw, { releaseId, title: detail.title, status: detail.status })),
-        acr_reason: this.str(this.rec(this.rec(syncRaw).review_notes).reason),
+        acr_reason: this.str(reviewNotes.reason),
       };
     });
   }
@@ -770,13 +836,31 @@ export class DistributionService {
       throw new BadRequestException({ error: "VALIDATION_FAILED", message: "封面仅支持 JPG / PNG / WEBP", detail: { filename: file.filename } });
     }
     return this.withClient(async (client) => {
+      const filename = `cover.${extensionForImageMime(mime)}`;
+      // 优先 OSS 直传（不受上游网关 ~1MB 请求体限制）；上游未启用 OSS 时回退普通上传。
+      try {
+        const { uploadUrl, key } = await client.coverPresign(releaseId, { filename, mimeType: mime });
+        if (!uploadUrl || !key) throw new WorkplaceError("UPSTREAM_ERROR", "上游未返回封面 OSS 预签名地址");
+        await client.putSignedObject(uploadUrl, file.buffer, mime);
+        return this.flattenDraftWithAssets(client, await client.coverConfirm(releaseId, key));
+      } catch (e) {
+        if (!this.shouldFallbackToDirectUpload(e)) throw e;
+        this.logger.warn(`封面 OSS 直传不可用，回退普通上传：${e instanceof Error ? e.message : e}`);
+      }
       const updated = await client.uploadCover(releaseId, {
         buffer: file.buffer,
-        filename: `cover.${extensionForImageMime(mime)}`,
+        filename,
         mimeType: mime,
       });
       return this.flattenDraftWithAssets(client, updated);
     });
+  }
+
+  /** 上游未启用 OSS（400/404）时回退到普通上传。 */
+  private shouldFallbackToDirectUpload(e: unknown): boolean {
+    if (!(e instanceof WorkplaceError)) return false;
+    if (e.status === 404) return true;
+    return e.status === 400 && /oss|storage/i.test(e.message ?? "");
   }
 
   /**
@@ -814,10 +898,21 @@ export class DistributionService {
       });
     }
     const ext = mimeType === "application/pdf" ? "pdf" : mimeType === "image/png" ? "png" : "jpg";
+    const filename = `declaration_${evidenceType}.${ext}`;
     return this.withClient(async (client) => {
+      // 优先 OSS 直传；上游未配置/未启用 OSS 时回退 multipart 上传。
+      try {
+        const { uploadUrl, key } = await client.evidencePresign(releaseId, { evidenceType, filename, mimeType });
+        if (!uploadUrl || !key) throw new WorkplaceError("UPSTREAM_ERROR", "上游未返回声明证据预签名地址");
+        await client.putSignedObject(uploadUrl, file.buffer, mimeType);
+        return this.flattenDraftWithAssets(client, await client.evidenceConfirm(releaseId, { evidenceType, key }));
+      } catch (e) {
+        if (!this.shouldFallbackToDirectUpload(e)) throw e;
+        this.logger.warn(`声明证据 OSS 直传不可用，回退普通上传：${e instanceof Error ? e.message : e}`);
+      }
       const updated = await client.uploadDeclarationEvidence(releaseId, evidenceType, {
         buffer: file.buffer,
-        filename: `declaration_${evidenceType}.${ext}`,
+        filename,
         mimeType,
       });
       return this.flattenDraftWithAssets(client, updated);
@@ -850,9 +945,51 @@ export class DistributionService {
           detail: { current: current.tracks.length, incoming: files.length, max: maxTracks },
         });
       }
-      const updated = await client.uploadTracks(releaseId, files);
-      return this.flattenDraftWithAssets(client, updated);
+      // 优先逐曲 OSS 分片直传；上游未启用 OSS 时回退批量 multipart 上传。
+      let last: Record<string, unknown> | null = null;
+      let uploaded = 0;
+      for (; uploaded < files.length; uploaded += 1) {
+        const result = await this.uploadTrackViaOss(client, releaseId, files[uploaded]!);
+        if (!result) break;
+        last = result;
+      }
+      if (uploaded < files.length) {
+        last = await client.uploadTracks(releaseId, files.slice(uploaded));
+      }
+      return this.flattenDraftWithAssets(client, last ?? (await client.getRelease(releaseId)));
     });
+  }
+
+  /**
+   * 单曲音频 OSS 分片直传（创建会话 → 逐片预签名 PUT → complete）。
+   * 上游未启用 OSS 或接口不可用时返回 null，由调用方回退普通上传。
+   */
+  private async uploadTrackViaOss(client: WorkplaceClient, releaseId: number, file: UploadedFile, trackId?: number): Promise<Record<string, unknown> | null> {
+    let sessionId: string | null = null;
+    try {
+      const session = await client.createAudioSession(releaseId, { filename: file.filename, trackId });
+      sessionId = String(session.session_id ?? "");
+      const mode = String(session.mode ?? "");
+      const uploadId = String(session.upload_id ?? "");
+      const partSize = Number(session.part_size ?? 0);
+      if (mode !== "oss" || !sessionId || !uploadId || !Number.isFinite(partSize) || partSize <= 0) {
+        if (sessionId) await client.abortAudioSession(releaseId, sessionId).catch(() => {});
+        return null;
+      }
+      const totalParts = Math.max(1, Math.ceil(file.buffer.length / partSize));
+      for (let partNo = 1; partNo <= totalParts; partNo += 1) {
+        const start = (partNo - 1) * partSize;
+        const end = Math.min(start + partSize, file.buffer.length);
+        const uploadUrl = await client.presignAudioPart(releaseId, sessionId, partNo);
+        if (!uploadUrl) throw new WorkplaceError("UPSTREAM_ERROR", "上游未返回音频分片上传地址");
+        await client.putSignedObject(uploadUrl, file.buffer.subarray(start, end), "application/octet-stream");
+      }
+      return await client.completeAudioSession(releaseId, sessionId);
+    } catch (e) {
+      if (sessionId) await client.abortAudioSession(releaseId, sessionId).catch(() => {});
+      if (this.shouldFallbackToDirectUpload(e)) return null;
+      throw e;
+    }
   }
 
   async patchTrack(releaseId: number, trackId: number, dto: TrackPatchDto): Promise<ReleaseDraftDto> {
@@ -902,9 +1039,12 @@ export class DistributionService {
         detail: { files: [{ filename: file.filename, reason }] },
       });
     }
-    return this.withClient(async (client) =>
-      this.flattenDraftWithAssets(client, await client.uploadTrackAudio(releaseId, trackId, file)),
-    );
+    return this.withClient(async (client) => {
+      // 优先 OSS 分片直传（指定 track_id 覆盖该曲音频）；不可用时回退普通上传。
+      const updated = (await this.uploadTrackViaOss(client, releaseId, file, trackId))
+        ?? (await client.uploadTrackAudio(releaseId, trackId, file));
+      return this.flattenDraftWithAssets(client, updated);
+    });
   }
 
   async reorderTracks(releaseId: number, dto: TrackReorderDto): Promise<ReleaseDraftDto> {

@@ -179,6 +179,7 @@ export function ReleasesPage(): React.ReactElement {
                   <Th>{tr("releases.col.title")}</Th>
                   <Th>{tr("releases.col.type")}</Th>
                   <Th>{tr("releases.col.status")}</Th>
+                  <Th>{tr("releases.col.release_date")}</Th>
                   <Th>{tr("releases.col.catalogue")}</Th>
                   <Th>{tr("releases.col.upc")}</Th>
                   <Th right>{tr("releases.col.tracks")}</Th>
@@ -197,8 +198,13 @@ export function ReleasesPage(): React.ReactElement {
                       <span className="inline-flex items-center gap-2">
                         <span style={{ color: "var(--fg-primary)" }}>{r.title || tr("releases.untitled")}</span>
                         {r.acr_alert ? (
-                          <span className="chip font-mono" style={{ color: "#f87171", borderColor: "rgba(248,113,113,0.55)" }}>
-                            {tr("releases.acr_badge")}
+                          <span
+                            className="font-mono text-sm font-bold leading-none"
+                            style={{ color: "#ef4444" }}
+                            title={tr("releases.acr_badge")}
+                            aria-label={tr("releases.acr_badge")}
+                          >
+                            !
                           </span>
                         ) : null}
                       </span>
@@ -209,10 +215,11 @@ export function ReleasesPage(): React.ReactElement {
                         {statusLabel(tr, r.status)}
                       </span>
                     </Td>
+                    <Td mono className="whitespace-nowrap">{r.release_date ?? "—"}</Td>
                     <Td mono>{r.catalogue_number ?? "—"}</Td>
                     <Td mono>{r.upc ?? "—"}</Td>
                     <Td right mono>{r.track_count != null ? r.track_count : "—"}</Td>
-                    <Td>{r.created_at ? new Date(r.created_at).toLocaleDateString() : "—"}</Td>
+                    <Td className="whitespace-nowrap">{r.created_at ? new Date(r.created_at).toLocaleDateString() : "—"}</Td>
                   </tr>
                 ))}
               </tbody>
@@ -235,9 +242,9 @@ export function ReleasesPage(): React.ReactElement {
 }
 
 function Th({ children, right }: { children: React.ReactNode; right?: boolean }): React.ReactElement {
-  return <th className={`px-6 py-3 font-mono text-[10px] uppercase tracking-widest ${right ? "text-right" : "text-left"}`} style={{ color: "var(--fg-muted)" }}>{children}</th>;
+  return <th className={`whitespace-nowrap px-6 py-3 font-mono text-[10px] uppercase tracking-widest ${right ? "text-right" : "text-left"}`} style={{ color: "var(--fg-muted)" }}>{children}</th>;
 }
 
-function Td({ children, right, mono }: { children: React.ReactNode; right?: boolean; mono?: boolean }): React.ReactElement {
-  return <td className={`px-6 py-3 ${right ? "text-right" : ""} ${mono ? "font-mono" : ""}`} style={{ color: "var(--fg-secondary)" }}>{children}</td>;
+function Td({ children, right, mono, className = "" }: { children: React.ReactNode; right?: boolean; mono?: boolean; className?: string }): React.ReactElement {
+  return <td className={`px-6 py-3 ${right ? "text-right" : ""} ${mono ? "font-mono" : ""} ${className}`} style={{ color: "var(--fg-secondary)" }}>{children}</td>;
 }

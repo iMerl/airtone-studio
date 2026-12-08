@@ -2,8 +2,9 @@ import { useEffect, useRef, useState, type ReactElement } from "react";
 import { Loader2, Plus, X } from "lucide-react";
 import type { ContributorDto, EntityDetailDto, EntitySummaryDto, ReleaseDraftTrackDto } from "@airtone/shared";
 import { SMALL, TRACK_CONTRIBUTOR_ROLES, borderStyle } from "../constants";
-import { creditIssuesFor, normalizeContributorRole, roleLabelKey } from "../helpers";
+import { creditIssuesFor, expectedEntityTypeForRole, isEntitySynced, normalizeContributorRole, roleLabelKey } from "../helpers";
 import type { Tr } from "../types";
+import { EntitySyncBadge } from "./EntityFields";
 
 export function TrackCreditsModal(props: {
   tr: Tr; track: ReleaseDraftTrackDto;
@@ -11,6 +12,7 @@ export function TrackCreditsModal(props: {
   onClose: () => void;
   onSave: (c: ContributorDto[]) => Promise<void>;
   onApplyAll: (c: ContributorDto[]) => Promise<void>;
+  onSyncEntity: (id: number) => Promise<void>;
   onSearchEntities: (type: "artist" | "publisher" | "contributor", q: string) => Promise<EntityDetailDto[]>;
 }): ReactElement {
   const { tr } = props;
@@ -35,10 +37,7 @@ export function TrackCreditsModal(props: {
 
   /** 按角色推断要搜索的实体类型：Publisher→publisher，制作角色→contributor，其余艺人角色→artist。 */
   function entityTypeForRole(role: string): "artist" | "publisher" | "contributor" {
-    const r = role.trim().toLowerCase();
-    if (r === "publisher") return "publisher";
-    if (r === "primary artist" || r === "featured artist") return "artist";
-    return "contributor";
+    return expectedEntityTypeForRole(role) as "artist" | "publisher" | "contributor";
   }
 
   function onQueryChange(idx: number, role: string, value: string): void {
@@ -55,27 +54,37 @@ export function TrackCreditsModal(props: {
     }, 500);
   }
 
-  function pickEntity(idx: number, e: EntitySummaryDto): void {
-    setList(l => l.map((x, i) => (i === idx ? { ...x, entity_id: e.id, entity_name: e.name, entity_type: e.entity_type } : x)));
+  function pickEntity(idx: number, role: string, e: EntitySummaryDto): void {
+    setList(l => l.map((x, i) => (i === idx
+      ? { ...x, entity_id: e.id, entity_name: e.name, entity_type: entityTypeForRole(role), name: e.name }
+      : x)));
     setResults(r => ({ ...r, [idx]: [] }));
     setQueries(q => ({ ...q, [idx]: "" }));
   }
 
   function serialize(items: ContributorDto[]): ContributorDto[] {
     return items
-      .filter(c => c.entity_id != null || (c.name ?? "").trim())
+      .filter(c => c.entity_id != null)
       .map(c => ({
         role: normalizeContributorRole(c.role ?? "", TRACK_CONTRIBUTOR_ROLES),
-        entity_type: c.entity_id != null ? (c.entity_type ?? "artist") : null,
+        entity_type: c.entity_id != null ? expectedEntityTypeForRole(c.role ?? "") : null,
         entity_id: c.entity_id ?? null,
         entity_name: c.entity_name ?? null,
-        name: (c.name ?? "").trim() || null,
+        name: (c.name ?? "").trim() || c.entity_name || null,
       }));
   }
 
   async function submit(): Promise<void> {
     const missingRole = list.some(c => (c.entity_id != null || (c.name ?? "").trim()) && !normalizeContributorRole(c.role ?? "", TRACK_CONTRIBUTOR_ROLES));
     if (missingRole) { setError(tr("builder.lineup.role_required")); return; }
+    // 对齐上游：演职员必须来自已有实体，不允许仅填写显示名。
+    if (list.some(c => (c.role ?? "").trim() && c.entity_id == null)) { setError(tr("builder.lineup.entity_required")); return; }
+    const mismatch = list.some(c => {
+      if (c.entity_id == null) return false;
+      const actual = (c.entity_type ?? "").trim().toLowerCase();
+      return !!actual && actual !== expectedEntityTypeForRole(c.role ?? "");
+    });
+    if (mismatch) { setError(tr("builder.lineup.entity_type_mismatch")); return; }
     setSaving(true);
     setError(null);
     try { await props.onSave(serialize(list)); }
@@ -121,55 +130,74 @@ export function TrackCreditsModal(props: {
               const role = normalizeContributorRole(c.role ?? "", TRACK_CONTRIBUTOR_ROLES);
               const roleInList = TRACK_CONTRIBUTOR_ROLES.some(r => r.toLowerCase() === role.toLowerCase());
               const opts = results[idx] ?? [];
+              const selected = c.entity_id != null ? props.entityMap.get(c.entity_id) ?? null : null;
+              const actualType = (c.entity_type ?? "").trim().toLowerCase();
+              const typeMismatch = c.entity_id != null && !!actualType && !!role && actualType !== expectedEntityTypeForRole(role);
               return (
-                <div key={idx} className="grid grid-cols-12 items-center gap-2">
+                <div key={idx} className="grid grid-cols-12 items-start gap-2">
                   <div className="col-span-3">
                     <select className={SMALL + " w-full"} style={borderStyle} value={role} disabled={saving || applying}
-                      onChange={e => setList(l => l.map((x, i) => (i === idx ? { ...x, role: e.target.value } : x)))}>
+                      onChange={e => {
+                        const nextRole = e.target.value;
+                        setList(l => l.map((x, i) => (i === idx
+                          ? { ...x, role: nextRole, entity_id: null, entity_name: null, entity_type: expectedEntityTypeForRole(nextRole), name: null }
+                          : x)));
+                        setResults(r => ({ ...r, [idx]: [] }));
+                        setQueries(q => ({ ...q, [idx]: "" }));
+                      }}>
                       <option value="" disabled>{tr("builder.lineup.select_role")}</option>
                       {TRACK_CONTRIBUTOR_ROLES.map(r => <option key={r} value={r}>{tr(`builder.roles.${roleLabelKey(r)}`)}</option>)}
                       {role && !roleInList ? <option value={role}>{role}</option> : null}
                     </select>
                   </div>
-                  <div className="relative col-span-6">
-                    {c.entity_id != null ? (
-                      <div className="flex items-center justify-between gap-2 rounded border px-3 py-1.5"
-                        style={{ borderColor: "rgba(245,158,11,0.35)", backgroundColor: "var(--bg-tertiary)" }}>
-                        <div className="min-w-0">
-                          <div className="truncate text-xs" style={{ color: "var(--fg-primary)" }}>{c.entity_name || `#${c.entity_id}`}</div>
-                          <div className="font-mono text-[10px] uppercase" style={{ color: "var(--fg-muted)" }}>{c.entity_type || "artist"}</div>
-                        </div>
-                        <button className="btn-ghost !px-2 !py-0.5 text-[10px]" disabled={saving || applying}
-                          onClick={() => setList(l => l.map((x, i) => (i === idx ? { ...x, entity_type: null, entity_id: null, entity_name: null } : x)))}>
-                          {tr("builder.lineup.clear")}
-                        </button>
-                      </div>
-                    ) : (
-                      <>
-                        <input className={SMALL + " w-full"} style={borderStyle}
-                          value={queries[idx] ?? ""} placeholder={tr("builder.lineup.search_entity")}
-                          disabled={saving || applying}
-                          onChange={e => onQueryChange(idx, role, e.target.value)} />
-                        {opts.length > 0 ? (
-                          <div className="absolute z-20 mt-1 max-h-48 w-full overflow-y-auto rounded-md border"
-                            style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-primary)" }}>
-                            {opts.map(e => (
-                              <button key={e.id} className="flex w-full items-center justify-between gap-2 border-b px-3 py-2 text-left last:border-0"
-                                style={{ borderColor: "var(--border-primary)" }}
-                                onClick={() => pickEntity(idx, e)}>
-                                <span className="truncate text-xs" style={{ color: "var(--fg-primary)" }}>{e.name}</span>
-                                <span className="font-mono text-[10px] uppercase" style={{ color: "var(--fg-muted)" }}>{e.entity_type}</span>
-                              </button>
-                            ))}
+                  <div className="col-span-8">
+                    <div className="relative">
+                      {c.entity_id != null ? (
+                        <div className="flex items-center justify-between gap-2 rounded border px-3 py-1.5"
+                          style={{ borderColor: "rgba(245,158,11,0.35)", backgroundColor: "var(--bg-tertiary)" }}>
+                          <div className="min-w-0">
+                            <div className="truncate text-xs" style={{ color: "var(--fg-primary)" }}>{c.entity_name || selected?.name || `#${c.entity_id}`}</div>
+                            <div className="font-mono text-[10px] uppercase" style={{ color: "var(--fg-muted)" }}>{selected?.entity_type || actualType || "—"}</div>
                           </div>
-                        ) : null}
-                      </>
-                    )}
-                  </div>
-                  <div className="col-span-2">
-                    <input className={SMALL + " w-full"} style={borderStyle} value={c.name ?? ""}
-                      placeholder={tr("builder.lineup.display_name")} disabled={saving || applying}
-                      onChange={e => setList(l => l.map((x, i) => (i === idx ? { ...x, name: e.target.value } : x)))} />
+                          <button className="btn-ghost !px-2 !py-0.5 text-[10px]" disabled={saving || applying}
+                            onClick={() => setList(l => l.map((x, i) => (i === idx ? { ...x, entity_type: null, entity_id: null, entity_name: null, name: null } : x)))}>
+                            {tr("builder.lineup.clear")}
+                          </button>
+                        </div>
+                      ) : (
+                        <>
+                          <input className={SMALL + " w-full"} style={borderStyle}
+                            value={queries[idx] ?? ""} placeholder={role ? tr("builder.lineup.search_entity") : tr("builder.lineup.select_role")}
+                            disabled={!role || saving || applying}
+                            onChange={e => onQueryChange(idx, role, e.target.value)} />
+                          {role && opts.length > 0 ? (
+                            <div className="absolute z-20 mt-1 max-h-48 w-full overflow-y-auto rounded-md border"
+                              style={{ borderColor: "var(--border-primary)", backgroundColor: "var(--bg-primary)" }}>
+                              {opts.map(e => (
+                                <button key={e.id} className="flex w-full items-center justify-between gap-2 border-b px-3 py-2 text-left last:border-0"
+                                  style={{ borderColor: "var(--border-primary)" }}
+                                  onClick={() => pickEntity(idx, role, e)}>
+                                  <span className="truncate text-xs" style={{ color: "var(--fg-primary)" }}>{e.name}</span>
+                                  <span className="font-mono text-[10px]" style={{ color: isEntitySynced(e) ? "var(--success)" : "var(--fg-muted)" }}>
+                                    {isEntitySynced(e) ? tr("builder.lineup.entity_synced_option") : tr("builder.lineup.entity_not_synced_option")}
+                                  </span>
+                                </button>
+                              ))}
+                            </div>
+                          ) : null}
+                        </>
+                      )}
+                    </div>
+                    {typeMismatch ? (
+                      <div className="mt-1 text-[10px]" style={{ color: "var(--danger, #ef4444)" }}>{tr("builder.lineup.entity_type_mismatch")}</div>
+                    ) : null}
+                    {selected ? (
+                      <EntitySyncBadge tr={tr} entity={selected} disabled={saving || applying}
+                        syncConfigured={props.syncConfigured} onSync={props.onSyncEntity} />
+                    ) : null}
+                    {c.entity_id == null && (c.name ?? "").trim() ? (
+                      <div className="mt-1 text-[10px]" style={{ color: "var(--fg-muted)" }}>{tr("builder.lineup.legacy_name_hint")}</div>
+                    ) : null}
                   </div>
                   <div className="col-span-1 flex justify-end">
                     <button className="inline-flex h-8 w-8 items-center justify-center rounded border"

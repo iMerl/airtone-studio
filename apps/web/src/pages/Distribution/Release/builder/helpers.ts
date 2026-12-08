@@ -80,6 +80,44 @@ export function readImageSize(file: File): Promise<{ width: number; height: numb
   });
 }
 
+/**
+ * 压缩封面到上游网关可接受的大小：保持 3000×3000，转为 JPEG 并逐步降低质量。
+ * 仅当原文件超过 maxBytes 时调用。
+ */
+export async function compressCoverImage(file: File, maxBytes: number): Promise<File> {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const el = new Image();
+      el.onload = () => resolve(el);
+      el.onerror = () => reject(new Error("invalid image"));
+      el.src = url;
+    });
+    const canvas = document.createElement("canvas");
+    canvas.width = 3000;
+    canvas.height = 3000;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) return file;
+    // 封面要求不透明：先铺白底，避免 PNG 透明区域转 JPEG 后变黑。
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+    let best: Blob | null = null;
+    for (const quality of [0.92, 0.85, 0.78, 0.7, 0.6, 0.5, 0.42, 0.35]) {
+      const blob = await new Promise<Blob | null>(resolve => canvas.toBlob(resolve, "image/jpeg", quality));
+      if (!blob) continue;
+      best = blob;
+      if (blob.size <= maxBytes) break;
+    }
+    if (!best) return file;
+    const name = `${file.name.replace(/\.[^.]+$/, "") || "cover"}.jpg`;
+    return new File([best], name, { type: "image/jpeg" });
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 export function formatClock(d: Date): string {
   const pad = (n: number): string => String(n).padStart(2, "0");
   return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;

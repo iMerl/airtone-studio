@@ -1,8 +1,8 @@
 import React, { useCallback, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useNavigate, useParams } from "react-router-dom";
-import { AlertCircle, ArrowLeft, CheckCircle2, Circle, ImageIcon, Loader2, Pencil, RefreshCw, XCircle } from "lucide-react";
-import type { GenreDto, ReleaseDetailViewDto, ReleaseProgressMoveMusicDto, ReleaseProgressTrackDto } from "@airtone/shared";
+import { AlertCircle, ArrowLeft, CheckCircle2, ChevronRight, Circle, ExternalLink, ImageIcon, Loader2, Pencil, RefreshCw, XCircle } from "lucide-react";
+import type { DspRuleDto, GenreDto, ReleaseDetailViewDto, ReleaseProgressMoveMusicDto, ReleaseProgressTrackDto } from "@airtone/shared";
 import { useDistribution, useDistributionErrorMessage } from "@/contexts/DistributionContext";
 import { AcrPanel, hasAcrContent } from "../AcrPanel.js";
 import { statusLabel } from "./index.js";
@@ -26,8 +26,11 @@ export function ReleaseDetailPage(): React.ReactElement {
 
   const [view, setView] = useState<ReleaseDetailViewDto | null>(null);
   const [genres, setGenres] = useState<GenreDto[]>([]);
+  const [dspRules, setDspRules] = useState<DspRuleDto[]>([]);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState<string | null>(null);
+  /** ACR 版权告警面板默认折叠。 */
+  const [acrOpen, setAcrOpen] = useState(false);
 
   const load = useCallback(async (): Promise<void> => {
     if (!Number.isFinite(releaseId)) return;
@@ -47,6 +50,7 @@ export function ReleaseDetailPage(): React.ReactElement {
   // 流派名录：code → 名称（含子流派及其父流派），用于把上游返回的 code 还原成名称
   useEffect(() => {
     void api.genres().then(g => setGenres(g.items)).catch(() => {});
+    void api.dspRules().then(r => setDspRules(r.items)).catch(() => {});
   }, [api]);
 
   if (loading) {
@@ -98,6 +102,13 @@ export function ReleaseDetailPage(): React.ReactElement {
     progress.move_music?.has_acr_alert ||
     progress.move_music?.distribute_error
   );
+
+  // 已提交分发 / 已上架（含 MMD 分发态）时展示分销店铺卡片
+  const DISTRIBUTED_STATUSES = new Set(["SUBMITTED_TO_DSP", "PUBLISHED"]);
+  const showStores = DISTRIBUTED_STATUSES.has(detail.status) || mmStatus === "distributed" || mmStatus === "live";
+  const stores = view.stores ?? [];
+  const storeLinks = view.store_links ?? [];
+  const storeNameById = new Map(dspRules.map(r => [r.store_id, r.dsp_name]));
 
   return (
     <div className="mx-auto max-w-5xl px-6 py-8 space-y-6">
@@ -184,15 +195,73 @@ export function ReleaseDetailPage(): React.ReactElement {
         ) : null}
       </section>
 
-      {/* ACR 版权告警 / 声明详情（对齐 Workplace） */}
+      {/* 分销店铺（已提交分发 / 已上架） */}
+      {showStores ? (
+        <section className="panel">
+          <div className="flex items-center justify-between border-b px-6 py-4" style={{ borderColor: "var(--border-primary)" }}>
+            <span className="label-mono">{tr("detail.stores_heading")}</span>
+            {stores.length > 0 ? (
+              <span className="text-xs" style={{ color: "var(--fg-muted)" }}>{tr("detail.stores_count", { n: stores.length })}</span>
+            ) : null}
+          </div>
+          {stores.length === 0 ? (
+            <div className="p-6 text-sm" style={{ color: "var(--fg-muted)" }}>{tr("detail.stores_empty")}</div>
+          ) : (
+            <div className="flex flex-wrap gap-2 p-6">
+              {stores.map((storeId, i) => (
+                <span
+                  key={`${storeId}-${i}`}
+                  className="chip"
+                  style={{ color: "var(--accent)", borderColor: "var(--accent)" }}
+                >
+                  {storeNameById.get(storeId) ?? storeId}
+                </span>
+              ))}
+            </div>
+          )}
+          {storeLinks.length > 0 ? (
+            <div className="border-t px-6 py-5" style={{ borderColor: "var(--border-primary)" }}>
+              <span className="label-mono">{tr("detail.store_links_heading")}</span>
+              <div className="mt-3 flex flex-wrap gap-x-5 gap-y-2">
+                {storeLinks.map(link => (
+                  <a
+                    key={link.store}
+                    href={link.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 text-sm hover:underline"
+                    style={{ color: "var(--accent)" }}
+                  >
+                    {link.label} <ExternalLink size={12} />
+                  </a>
+                ))}
+              </div>
+            </div>
+          ) : null}
+        </section>
+      ) : null}
+
+      {/* ACR 版权告警 / 声明详情（对齐 Workplace，默认折叠） */}
       {acr && hasAcrContent(acr) ? (
         <section className="panel">
-          <div className="border-b px-6 py-4" style={{ borderColor: "var(--border-primary)" }}>
+          <button
+            type="button"
+            className="flex w-full items-center justify-between px-6 py-4 text-left"
+            aria-expanded={acrOpen}
+            onClick={() => setAcrOpen(o => !o)}
+          >
             <span className="label-mono">{tr("acr.heading")}</span>
-          </div>
-          <div className="p-6">
-            <AcrPanel acr={acr} tr={tr} reason={view.acr_reason} />
-          </div>
+            <ChevronRight
+              size={14}
+              className={`transition-transform ${acrOpen ? "rotate-90" : ""}`}
+              style={{ color: "var(--fg-muted)" }}
+            />
+          </button>
+          {acrOpen ? (
+            <div className="border-t p-6" style={{ borderColor: "var(--border-primary)" }}>
+              <AcrPanel acr={acr} tr={tr} reason={view.acr_reason} />
+            </div>
+          ) : null}
         </section>
       ) : null}
 

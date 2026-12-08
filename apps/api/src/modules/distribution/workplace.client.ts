@@ -59,6 +59,8 @@ interface RequestOptions {
   form?: FormData;
   token?: string | null;
   redirectManual?: boolean;
+  /** 单次请求超时覆盖（大文件/服务端合并校验等耗时操作）。 */
+  timeoutMs?: number;
   /** 错误归一化上下文：登录/OTP 的 401 表示凭证错误而非会话过期 */
   authContext?: "login" | "otp" | "generic";
 }
@@ -137,7 +139,7 @@ export class WorkplaceClient {
         headers,
         body: payload,
         redirect: options.redirectManual ? "manual" : "follow",
-        signal: AbortSignal.timeout(this.timeoutMs),
+        signal: AbortSignal.timeout(options.timeoutMs ?? this.timeoutMs),
         cache: "no-store",
       } as RequestInit);
     } catch (e: any) {
@@ -183,6 +185,8 @@ export class WorkplaceClient {
       }
       case 429:
         throw new WorkplaceError("AUTH_RATE_LIMITED", message, status, detail);
+      case 413:
+        throw new WorkplaceError("PAYLOAD_TOO_LARGE", "上传文件超过上游网关体积限制，请压缩后重试", status, detail);
       case 503:
         throw new WorkplaceError("UPSTREAM_UNAVAILABLE", message, status, detail);
       case 404:
@@ -488,6 +492,89 @@ export class WorkplaceClient {
     form.append("file", new Blob([new Uint8Array(file.buffer)], { type: file.mimeType }), file.filename);
     const res = await this.request(`/api/release/${releaseId}/cover`, { method: "POST", form });
     return (res.body ?? {}) as Record<string, unknown>;
+  }
+
+  /** 封面 OSS 直传：申请预签名 PUT 地址（上游 STORAGE_BACKEND=oss 时可用）。 */
+  async coverPresign(releaseId: number, file: { filename: string; mimeType: string }): Promise<{ uploadUrl: string; key: string }> {
+    const { body } = await this.request(`/api/release/${releaseId}/cover/presign`, {
+      method: "POST",
+      body: { filename: file.filename, content_type: file.mimeType },
+    });
+    const d = (body ?? {}) as Record<string, unknown>;
+    return { uploadUrl: String(d.upload_url ?? ""), key: String(d.key ?? "") };
+  }
+
+  /** 确认 OSS 直传结果并写回发行封面。 */
+  async coverConfirm(releaseId: number, key: string): Promise<Record<string, unknown>> {
+    const { body } = await this.request(`/api/release/${releaseId}/cover/confirm`, { method: "POST", body: { key } });
+    return (body ?? {}) as Record<string, unknown>;
+  }
+
+  /** 直接 PUT 到预签名地址（绝对 URL，不带上游鉴权头）。 */
+  async putSignedObject(uploadUrl: string, buffer: Buffer, mimeType: string): Promise<void> {
+    let res: Response;
+    try {
+      res = await fetch(uploadUrl, {
+        method: "PUT",
+        headers: { "Content-Type": mimeType },
+        body: new Uint8Array(buffer),
+        signal: AbortSignal.timeout(Math.max(this.timeoutMs, 120_000)),
+      });
+    } catch (e: any) {
+      throw new WorkplaceError("UPSTREAM_ERROR", `OSS 直传失败：${e?.message ?? e}`);
+    }
+    if (!res.ok) throw new WorkplaceError("UPSTREAM_ERROR", `OSS 直传失败（HTTP ${res.status}）`, res.status);
+  }
+
+  /** 创建曲目音频上传会话（上游 OSS 模式时返回分片直传参数）。 */
+  async createAudioSession(releaseId: number, payload: { filename: string; trackId?: number }): Promise<Record<string, unknown>> {
+    const { body } = await this.request(`/api/release/${releaseId}/audio-sessions`, {
+      method: "POST",
+      body: { filename: payload.filename, track_id: payload.trackId ?? null },
+    });
+    return (body ?? {}) as Record<string, unknown>;
+  }
+
+  /** 申请音频分片直传地址。 */
+  async presignAudioPart(releaseId: number, sessionId: string, partNumber: number): Promise<string> {
+    const { body } = await this.request(`/api/release/${releaseId}/audio-sessions/${sessionId}/multipart/part`, {
+      method: "POST",
+      body: { part_number: partNumber },
+    });
+    return String((body as Record<string, unknown> | null)?.upload_url ?? "");
+  }
+
+  /** 完成音频上传会话（服务端合并分片、校验 WAV 并落库；大文件耗时较长）。 */
+  async completeAudioSession(releaseId: number, sessionId: string): Promise<Record<string, unknown>> {
+    const { body } = await this.request(`/api/release/${releaseId}/audio-sessions/${sessionId}/complete`, {
+      method: "POST",
+      timeoutMs: 180_000,
+    });
+    return (body ?? {}) as Record<string, unknown>;
+  }
+
+  /** 中止音频上传会话（尽力清理临时对象）。 */
+  async abortAudioSession(releaseId: number, sessionId: string): Promise<void> {
+    await this.request(`/api/release/${releaseId}/audio-sessions/${sessionId}`, { method: "DELETE" });
+  }
+
+  /** 声明证据 OSS 直传预签名。 */
+  async evidencePresign(releaseId: number, payload: { evidenceType: string; filename: string; mimeType: string }): Promise<{ uploadUrl: string; key: string }> {
+    const { body } = await this.request(`/api/release/${releaseId}/declaration-evidence/presign`, {
+      method: "POST",
+      body: { evidence_type: payload.evidenceType, filename: payload.filename, content_type: payload.mimeType },
+    });
+    const d = (body ?? {}) as Record<string, unknown>;
+    return { uploadUrl: String(d.upload_url ?? ""), key: String(d.key ?? "") };
+  }
+
+  /** 确认声明证据 OSS 直传结果并写回发行。 */
+  async evidenceConfirm(releaseId: number, payload: { evidenceType: string; key: string }): Promise<Record<string, unknown>> {
+    const { body } = await this.request(`/api/release/${releaseId}/declaration-evidence/confirm`, {
+      method: "POST",
+      body: { evidence_type: payload.evidenceType, key: payload.key },
+    });
+    return (body ?? {}) as Record<string, unknown>;
   }
 
   async uploadDeclarationEvidence(

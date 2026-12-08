@@ -191,6 +191,7 @@ export const RELEASE_SUMMARY_DTO_SCHEMA = z.object({
   upc: z.string().nullable(),
   track_count: z.number().nullable(),
   cover_url: z.string().nullable(),
+  release_date: z.string().nullable(),
   /** 是否存在 ACR 版权告警（列表摘要用）。 */
   acr_alert: z.boolean().nullable(),
   created_at: z.string().nullable(),
@@ -414,10 +415,22 @@ export const RELEASE_PROGRESS_DTO_SCHEMA = z.object({
 });
 export type ReleaseProgressDto = z.infer<typeof RELEASE_PROGRESS_DTO_SCHEMA>;
 
+/** 主流平台已发行链接（来自上游 review_notes.move_music_status）。 */
+export const RELEASE_STORE_LINK_DTO_SCHEMA = z.object({
+  store: z.string(),
+  label: z.string(),
+  url: z.string(),
+});
+export type ReleaseStoreLinkDto = z.infer<typeof RELEASE_STORE_LINK_DTO_SCHEMA>;
+
 // 详情页一次取回「发行信息 + 进度」
 export const RELEASE_DETAIL_VIEW_DTO_SCHEMA = z.object({
   detail: RELEASE_DETAIL_DTO_SCHEMA,
   progress: RELEASE_PROGRESS_DTO_SCHEMA,
+  /** 已选择的分销门店 store_id 列表（来自上游 review_notes.move_music_stores）。 */
+  stores: z.array(z.string()),
+  /** 主流平台已发行链接（store_urls 优先，缺失时用 Spotify / Deezer 专辑 ID 兜底）。 */
+  store_links: z.array(RELEASE_STORE_LINK_DTO_SCHEMA),
   /** 全量 ACR 告警明细（独立接口）。 */
   acr: RELEASE_ACR_VIEW_DTO_SCHEMA.nullable(),
   /** 上游 review_notes.reason（ACR 告警原因等）。 */
@@ -826,6 +839,7 @@ export const DISTRIBUTION_ERROR_CODE = [
   "AUTH_SESSION_EXPIRED",
   "UPSTREAM_UNAVAILABLE",
   "UPSTREAM_ERROR",
+  "PAYLOAD_TOO_LARGE",
   "NOT_FOUND",
   "CONFLICT",
   "QUOTA_INSUFFICIENT",

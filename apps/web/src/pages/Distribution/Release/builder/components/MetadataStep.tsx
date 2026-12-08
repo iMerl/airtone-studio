@@ -213,6 +213,8 @@ export function MetadataStep(props: {
         tr={tr} disabled={disabled} contributors={form.contributors}
         entities={props.artists}
         releaseType={form.release_type}
+        syncConfigured={props.syncConfigured}
+        onSyncEntity={props.onSyncEntity}
         onChange={c => setForm(f => f && { ...f, contributors: c })}
         heading={tr("builder.metadata.contributors_heading")}
         hint={tr("builder.metadata.contributors_hint")}

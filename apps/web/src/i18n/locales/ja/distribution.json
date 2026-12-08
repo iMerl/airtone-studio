@@ -262,6 +262,7 @@
       "title": "タイトル",
       "type": "種類",
       "status": "ステータス",
+      "release_date": "リリース日",
       "catalogue": "カタログ番号",
       "upc": "UPC",
       "tracks": "曲数",
@@ -333,6 +334,10 @@
     "cover_failed": "カバーの読み込みに失敗しました",
     "local_status": "自社ステータス",
     "distribution_status": "配信ステータス",
+    "stores_heading": "DISTRIBUTION · 配信ストア",
+    "stores_count": "{n} ストア",
+    "stores_empty": "ストア情報はありません",
+    "store_links_heading": "MAIN STORE LINKS · 主要配信リンク",
     "mm_status": {
       "offline": "完全性チェック中",
       "ready": "配信待ち",
@@ -634,6 +639,11 @@
       "credit_issue_entity": "{role} は既存の実体を選択してください",
       "credit_issue_type": "{role} は対応する種別の実体を使用してください",
       "credit_issue_sync": "{role} の実体が配信に同期されていません",
+      "entity_required": "すべてのクレジットは既存の実体から選択してください。先に「マイ実体」で作成してください。",
+      "entity_type_mismatch": "実体の種別がロールと一致しません。正しい実体を選択し直してください。",
+      "legacy_name_hint": "以前の表示名を保持しています。続行するには既存の実体を選択してください。",
+      "entity_synced_option": "同期済み",
+      "entity_not_synced_option": "未同期",
       "credits_desc": "トラック単位のクレジットは、必要に応じてリリース単位のクレジットを上書き・差分設定できます。",
       "select_role": "ロールを選択",
       "ai_bulk": "生成 AI · 全トラックに一括適用",
@@ -778,6 +788,7 @@
     "not_found": "リソースが見つかりません。",
     "conflict": "同名のエンティティが既に存在します。別の名前を使用してください。",
     "upstream_unavailable": "配信サービスが一時的に利用できません。しばらくしてからお試しください。",
+    "file_too_large": "ファイルが配信ゲートウェイの上限（約 1MB）を超えています。圧縮してから再試行してください。",
     "upstream": "配信サービスでエラーが発生しました。しばらくしてからお試しください。"
   },
   "pagination": {

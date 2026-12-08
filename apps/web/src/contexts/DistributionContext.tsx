@@ -80,6 +80,7 @@ export function distributionErrorKey(code: string): string {
     case "RELEASE_NOT_EDITABLE": return "errors.release_not_editable";
     case "VALIDATION_FAILED": return "errors.validation";
     case "UPSTREAM_UNAVAILABLE": return "errors.upstream_unavailable";
+    case "PAYLOAD_TOO_LARGE": return "errors.file_too_large";
     case "API_UNREACHABLE": return "errors.api_unreachable";
     case "NOT_CONNECTED": return "account.err.not_connected";
     case "AUTH_INVALID_CREDENTIALS": return "account.err.invalid_credentials";

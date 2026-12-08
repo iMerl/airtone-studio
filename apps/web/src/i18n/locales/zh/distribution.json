@@ -262,6 +262,7 @@
       "title": "标题",
       "type": "类型",
       "status": "状态",
+      "release_date": "发行日期",
       "catalogue": "目录号",
       "upc": "UPC",
       "tracks": "曲目",
@@ -333,6 +334,10 @@
     "cover_failed": "封面加载失败",
     "local_status": "本系统状态",
     "distribution_status": "分发状态",
+    "stores_heading": "DISTRIBUTION · 分销店铺",
+    "stores_count": "{n} 个店铺",
+    "stores_empty": "暂无店铺信息",
+    "store_links_heading": "MAIN STORE LINKS · 主流已发行链接",
     "mm_status": {
       "offline": "完整性校验中",
       "ready": "待分发",
@@ -634,6 +639,11 @@
       "credit_issue_entity": "{role} 必须选择已有实体",
       "credit_issue_type": "{role} 需使用对应类型的实体",
       "credit_issue_sync": "{role} 实体尚未同步至分销",
+      "entity_required": "每位贡献者都必须选择已有实体，请先在「我的实体」中创建。",
+      "entity_type_mismatch": "实体类型与角色不匹配，请重新选择。",
+      "legacy_name_hint": "已保留历史显示名；请选择已有实体以继续。",
+      "entity_synced_option": "已同步",
+      "entity_not_synced_option": "未同步",
       "credits_desc": "音轨级贡献者在需要时可覆盖或区别于发行级演职员。",
       "select_role": "选择角色",
       "ai_bulk": "生成式 AI · 批量应用于全部曲目",
@@ -778,6 +788,7 @@
     "not_found": "未找到该资源。",
     "conflict": "已存在同名实体，请更换名称。",
     "upstream_unavailable": "发行服务暂时不可用，请稍后再试。",
+    "file_too_large": "文件超过发行服务网关的大小限制（约 1MB），请压缩后重试。",
     "upstream": "发行服务返回异常，请稍后再试。"
   },
   "pagination": {
