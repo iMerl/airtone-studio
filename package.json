@@ -1,7 +1,7 @@
 {
   "name": "airtone-studio",
   "private": true,
-  "version": "0.3.0",
+  "version": "0.3.1",
   "description": "AirTone Studio - 单机版流媒体母带 & AeroTone 音色增强工作站（全 TS · B/S 架构）",
   "packageManager": "pnpm@9.15.0",
   "engines": {

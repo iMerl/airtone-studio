@@ -4,7 +4,7 @@
 
 [简体中文](README.md) · [English](README.en.md) · [日本語](README.ja.md)
 
-![Version](https://img.shields.io/badge/version-0.3.0-amber)
+![Version](https://img.shields.io/badge/version-0.3.1-amber)
 ![Architecture](https://img.shields.io/badge/architecture-B%2FS-amber)
 ![Stack](https://img.shields.io/badge/stack-TypeScript-amber)
 ![License](https://img.shields.io/badge/license-EULA%20v1.0.0-amber)
@@ -34,7 +34,7 @@ AirTone Studio 面向 AIGC 创作者、MCN 机构与独立音乐人，覆盖 **�
 | GitHub Pages（站点镜像） | https://imerl.github.io/airtone-studio/ |
 | 官方下载页 | https://airtone.melosian.com/download.html |
 
-- 当前版本：**v0.3.0**（macOS Apple Silicon 安装包已发布，Windows 包按需构建）
+- 当前版本：**v0.3.1**（macOS Apple Silicon 安装包已发布，Windows 包按需构建）
 - 官网 `version.json` 为更新检查的权威清单；GitHub Release 作为镜像分发渠道
 - 站点目录 [airtone.melosian.com](airtone.melosian.com) 通过 [.github/workflows/pages.yml](.github/workflows/pages.yml) 自动发布到 GitHub Pages
 
@@ -337,7 +337,7 @@ pnpm diagnose-models --warmup
 # ================ 桌面打包 / 发布 ================
 pnpm desktop:pack:mac -- --arm64   # 构建 macOS Apple Silicon 安装包
 pnpm desktop:pack:win              # 构建 Windows 安装包
-gh release upload v0.3.0 release/AirTone-Studio-*-macOS-AppleSilicon-arm64.zip
+gh release upload v0.3.1 release/AirTone-Studio-*-macOS-AppleSilicon-arm64.zip
 ```
 
 ---
@@ -368,7 +368,7 @@ gh release upload v0.3.0 release/AirTone-Studio-*-macOS-AppleSilicon-arm64.zip
 - **Windows**：`.exe` + zip，可选 SHA-256 签名
 - 启动后拉起 `127.0.0.1:4000` 并自动打开浏览器
 
-产物命名包含架构与日期，例如 `AirTone-Studio-20261207-macOS-AppleSilicon-arm64.zip`。
+产物命名包含架构与日期，例如 `AirTone-Studio-20261209-macOS-AppleSilicon-arm64.zip`。
 
 更新检查：桌面端请求 `/api/app/update-check`，读取官方清单 `https://airtone.melosian.com/version.json`；如需改用 GitHub Releases，打包时设置 `AIRTONE_UPDATE_GITHUB_REPO=iMerl/airtone-studio`。
 

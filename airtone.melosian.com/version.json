@@ -1,11 +1,11 @@
 {
-  "latest": "0.3.0",
-  "released_at": "2026-12-07",
+  "latest": "0.3.1",
+  "released_at": "2026-12-09",
   "download_page": "https://airtone.melosian.com/download.html",
   "notes": {
-    "zh": "本次更新：新增音乐发行模块（四步发行工作流、我的实体与 DSP 关联、发行收益与额度导出、ACR 内容识别告警、曲目音频上传与批量演职员继承）；母带模块修复响度计算并新增 4 个预设，支持批量音频上传与任务进度实时刷新；修复语言下拉框空白问题并统一国际化占位符格式。",
-    "en": "This release: added the music distribution module (4-step release builder, entities with DSP profiles, revenue and quota export, ACR content-match alerts, track audio upload with batch credits inheritance); mastering now fixes loudness calculation and adds 4 presets, with batch audio uploads and live task progress; fixed the blank language dropdown and unified i18n placeholder syntax.",
-    "ja": "今回の更新：音楽配信モジュールを追加（4 ステップのリリースビルダー、エンティティと DSP 連携、収益・クォータのエクスポート、ACR コンテンツ一致アラート、トラック音声アップロードとクレジット一括適用）。マスタリングはラウドネス計算を修正し 4 つのプリセットを追加、バッチアップロードとタスク進捗のリアルタイム更新に対応。言語ドロップダウンの空白表示を修正し、i18n プレースホルダー記法を統一。"
+    "zh": "本次更新：完善中英日三语项目文档，新增 GitHub 仓库、Pages 站点镜像与 Releases 分发渠道；优化桌面打包与发布流程。无功能性变更。",
+    "en": "This release: improved trilingual project documentation, added the GitHub repository, Pages mirror and Releases distribution channel; refined desktop packaging and publishing. No functional changes.",
+    "ja": "今回の更新：中英日の三言語ドキュメントを整備し、GitHub リポジトリ・Pages ミラー・Releases 配布チャネルを追加。デスクトップのパッケージングと公開フローを改善。機能変更はありません。"
   },
   "downloads": {
     "win": {

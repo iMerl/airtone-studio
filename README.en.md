@@ -4,7 +4,7 @@
 
 [简体中文](README.md) · [English](README.en.md) · [日本語](README.ja.md)
 
-![Version](https://img.shields.io/badge/version-0.3.0-amber)
+![Version](https://img.shields.io/badge/version-0.3.1-amber)
 ![Architecture](https://img.shields.io/badge/architecture-B%2FS-amber)
 ![Stack](https://img.shields.io/badge/stack-TypeScript-amber)
 ![License](https://img.shields.io/badge/license-EULA%20v1.0.0-amber)
@@ -34,7 +34,7 @@ The B/S architecture supports both a local single-machine mode and intranet mult
 | GitHub Pages (site mirror) | https://imerl.github.io/airtone-studio/ |
 | Official download page | https://airtone.melosian.com/download.html |
 
-- Current version: **v0.3.0** (macOS Apple Silicon build published; Windows build on demand)
+- Current version: **v0.3.1** (macOS Apple Silicon build published; Windows build on demand)
 - The official `version.json` is the authoritative update manifest; GitHub Releases is a mirror channel
 - The [airtone.melosian.com](airtone.melosian.com) folder is published to GitHub Pages via [.github/workflows/pages.yml](.github/workflows/pages.yml)
 
@@ -337,7 +337,7 @@ pnpm diagnose-models --warmup
 # ================ Desktop packaging / release ================
 pnpm desktop:pack:mac -- --arm64   # macOS Apple Silicon installer
 pnpm desktop:pack:win              # Windows installer
-gh release upload v0.3.0 release/AirTone-Studio-*-macOS-AppleSilicon-arm64.zip
+gh release upload v0.3.1 release/AirTone-Studio-*-macOS-AppleSilicon-arm64.zip
 ```
 
 ---
@@ -368,7 +368,7 @@ The desktop build uses `@yao-pkg/pkg` to bundle the NestJS backend, Vite output,
 - **Windows**: `.exe` + zip, optional SHA-256 signing
 - On launch it serves `127.0.0.1:4000` and opens the default browser
 
-Artifact names include architecture and date, e.g. `AirTone-Studio-20261207-macOS-AppleSilicon-arm64.zip`.
+Artifact names include architecture and date, e.g. `AirTone-Studio-20261209-macOS-AppleSilicon-arm64.zip`.
 
 Update check: the desktop client calls `/api/app/update-check` and reads the official manifest `https://airtone.melosian.com/version.json`. To use GitHub Releases instead, set `AIRTONE_UPDATE_GITHUB_REPO=iMerl/airtone-studio` when packaging.
 

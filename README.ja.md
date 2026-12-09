@@ -4,7 +4,7 @@
 
 [简体中文](README.md) · [English](README.en.md) · [日本語](README.ja.md)
 
-![Version](https://img.shields.io/badge/version-0.3.0-amber)
+![Version](https://img.shields.io/badge/version-0.3.1-amber)
 ![Architecture](https://img.shields.io/badge/architecture-B%2FS-amber)
 ![Stack](https://img.shields.io/badge/stack-TypeScript-amber)
 ![License](https://img.shields.io/badge/license-EULA%20v1.0.0-amber)
@@ -34,7 +34,7 @@ B/S アーキテクチャにより、ローカル単体運用とイントラネ�
 | GitHub Pages（サイトミラー） | https://imerl.github.io/airtone-studio/ |
 | 公式ダウンロードページ | https://airtone.melosian.com/download.html |
 
-- 現在のバージョン：**v0.3.0**（macOS Apple Silicon 版を公開済み、Windows 版は必要に応じてビルド）
+- 現在のバージョン：**v0.3.1**（macOS Apple Silicon 版を公開済み、Windows 版は必要に応じてビルド）
 - 公式 `version.json` がアップデート確認の正規マニフェストで、GitHub Releases はミラー配布チャネルです
 - [airtone.melosian.com](airtone.melosian.com) ディレクトリは [.github/workflows/pages.yml](.github/workflows/pages.yml) により GitHub Pages へ自動公開されます
 
@@ -337,7 +337,7 @@ pnpm diagnose-models --warmup
 # ================ デスクトップパッケージ / リリース ================
 pnpm desktop:pack:mac -- --arm64   # macOS Apple Silicon 版
 pnpm desktop:pack:win              # Windows 版
-gh release upload v0.3.0 release/AirTone-Studio-*-macOS-AppleSilicon-arm64.zip
+gh release upload v0.3.1 release/AirTone-Studio-*-macOS-AppleSilicon-arm64.zip
 ```
 
 ---
@@ -368,7 +368,7 @@ gh release upload v0.3.0 release/AirTone-Studio-*-macOS-AppleSilicon-arm64.zip
 - **Windows**：`.exe` + zip、任意で SHA-256 署名
 - 起動すると `127.0.0.1:4000` でサービスを開始し、既定のブラウザを開きます
 
-成果物名にはアーキテクチャと日付が入ります（例：`AirTone-Studio-20261207-macOS-AppleSilicon-arm64.zip`）。
+成果物名にはアーキテクチャと日付が入ります（例：`AirTone-Studio-20261209-macOS-AppleSilicon-arm64.zip`）。
 
 アップデート確認：デスクトップ版は `/api/app/update-check` を呼び、公式マニフェスト `https://airtone.melosian.com/version.json` を参照します。GitHub Releases を更新元にする場合は、パッケージ時に `AIRTONE_UPDATE_GITHUB_REPO=iMerl/airtone-studio` を設定してください。
 
